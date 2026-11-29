@@ -126,6 +126,16 @@ uses `SpinPartId` and `MuzzlePartId` `GatlingBarrel`, `AzimuthPartId` `GatlingTu
 (1 = X, 2 = Y, 3 = Z; the gatling uses 3), and `Loading.SpinFree = true` spins it while not firing. So any
 subpart names work for a WeaponCore turret, including a spinning barrel under a missile-style chain; keep the
 barrels along the spin axis and the muzzles on the spin part.
+Several guns on one turret [HARD, WeaponCore `PlatformInit.cs`, `WeaponController.cs`, `SessionUpdate.cs`]: part
+ids are found by name anywhere in the subpart tree, so one gun's azimuth part can sit under another gun's
+elevation part. WeaponCore reads each parent's world matrix every tick and turns a part about its own origin,
+round the subpart empty's Up (azimuth) or Left (elevation). A yaw-only part, such as a convergence mount on a
+pitching cradle, names the same subpart as azimuth and elevation part, with `MinElevation == MaxElevation`;
+`"None"` as the elevation part measures the aim from the block instead. Give each gun its own `MuzzlePartId`:
+it keys the gun within the block subtype. A gun with `TrackTargets = false` and `TurretAttached = true` shares
+the primary's target, and when it reaches one of its own limits it resets that target for the primary too.
+Keep its limits out of reach in normal play: wide limits, or a rotate rate too slow to get there during the
+primary's slews.
 
 **ToolCore** [wiki: Definition Fields, Turret Fields, Example Turret Definition, Required Files]:
 tools are also sorters. A turret lists one or two `Subpart` entries with `Name` (no `subpart_` prefix),
