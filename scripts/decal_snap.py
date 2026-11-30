@@ -12,7 +12,9 @@ triangle broken also looks for a surface along each of its faces' normals, not j
 edge those rays find different faces. Run it as the last step of a scripted build, in the pose that is exported,
 on the exported coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns,
 per object: triangles broken by rounding before, after, and triangles already under KEEP in the design itself
-(reported, not chased). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`.
+(reported, not chased). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`. It stops with
+an error when SEUT is not loaded or a material's library is missing: every technique would read empty, and the
+snap would find no decals and report nothing.
 """
 import bpy
 import numpy as np
@@ -46,7 +48,13 @@ def grid(w, k):
 
 
 def tech(m):
-    return getattr(getattr(m, "seut", None), "technique", "") if m else ""
+    if not m:
+        return ""
+    if not hasattr(m, "seut"):
+        raise RuntimeError("SEUT is not loaded (was Blender started with --factory-startup?): no technique to read")
+    if getattr(m, "is_missing", False):
+        raise RuntimeError("material %r is missing from its library: its technique reads empty" % m.name)
+    return m.seut.technique
 
 
 def surfaces(col):

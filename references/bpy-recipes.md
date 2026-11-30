@@ -139,6 +139,16 @@ with bpy.context.temp_override(window=win, area=area, region=region, scene=scn):
     result = bpy.ops.scene.export()
 ```
 
+**From a background Blender** [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-29]:
+`blender -b <file>.blend --python export.py` exports without touching the user's open Blender. There
+`bpy.context.window` is None, but the file's saved windows load with their screens, so the override above works
+with `win = bpy.context.window or bpy.context.window_manager.windows[0]`, `win.scene = scn`, and
+`view_layer=scn.view_layers[0]` added to `temp_override`. The file must have been saved with a 3D viewport in
+that window. Unhide the collision collection and its objects first ("Cannot edit hidden object",
+`errors.md`) and restore them in a `finally`. Leave out `--factory-startup`: it turns SEUT off, the SEUT
+materials load as missing, and no technique can be read. A copy of the file in another folder kept its
+materials.
+
 **Base section names on the LODs** [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]: object names are
 unique across the file, so a LOD's copy of `Tubes_section_01` is `Tubes_section_01.001`, and SEUT writes that
 into the LOD `.mwm`. Export once into a scratch mod folder per LOD, with that LOD's section objects (and their
@@ -804,6 +814,11 @@ def export_lod_with_base_names(lod_collection, export_fn):
 - **Hide LOD and collision objects in preview renders** [HARD, seen]: once `LOD1`/`LOD2` and collision are filled
   they render on top of Main in the same place, and the z-fighting shows as hatched streaks that look like a
   shading fault. Set `hide_render` on everything outside Main for the render and restore it afterwards.
+- **A render that saves nothing** [HARD, run on Blender 5.3 with SEUT 1.2.2-alpha.3, 2026-11-29]: a SEUT scene
+  has a compositor node group set (`scene.compositing_node_group`), and while `render.use_compositing` is on,
+  `bpy.ops.render.render(write_still=True)` returns FINISHED and writes no file. Turn `use_compositing` off for
+  the render (the sequencer made no difference), set `image_settings.file_format = 'PNG'`, and pass
+  `scene=scn.name`, or the operator renders the window's scene.
 - **Preview renders:** Workbench in Texture mode shows only one image of a SEUT material (often the mask) and
   exaggerates wear; EEVEE (`BLENDER_EEVEE_NEXT` in 4.5) with a sun lamp and a grey world reads closer to the
   game, but the in-game shader still differs.

@@ -56,7 +56,8 @@ and exporting a kitbashed block (model, LODs, collision) also works on SEUT 1.2.
 7. **Check before export.** Run the checklist in `references/errors.md`; most failures are UVs,
    non-ASCII names, unapplied collision modifiers, or geometry outside the bounding box.
 8. **Export** (`scene.export`) needs a saved .blend, a mod path and an `...\Models\...` export folder, and a
-   3D viewport context override through the MCP. Tested end to end on SEUT 1.2.1 (model, LODs, collision, SBC);
+   3D viewport context override, through the MCP or from a background `blender -b` run that borrows the
+   file's saved window (which leaves the user's open Blender alone). Tested end to end on SEUT 1.2.1 (model, LODs, collision, SBC);
    the exact recipe and its traps are in `references/bpy-recipes.md` ("Export through the MCP"). Loading the
    result in game is a separate check the owner does; say what has and has not been tested in game.
    **Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In

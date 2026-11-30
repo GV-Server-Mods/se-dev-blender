@@ -597,10 +597,14 @@ seams running front to back, and the same side (inside or outside) all the way r
 when building each strip (reverse the polyline when its first segment's `v1` side breaks the rule), then check
 it: from each seam face's positions and UVs, solve the world direction V increases in and count the faces that
 break the rule. Piece 58 is one-sided by design; measure 54 the same way before using it.
-**Mirrored faces** [HARD, rendered]: to copy a face's decals onto its mirror (the bottom deck of a two-sided
-plate, the far side of a symmetric block), negate the mirrored axis, reverse each face's vertex order and keep
-the UVs. Negating alone flips the face to point inward and mirrors the art; with the winding reversed, (U, V,
-normal) stays right-handed, text and arrows read the right way and the groove keeps its side.
+**Mirrored faces** [HARD, rendered 2026-11-29]: to copy a face's decals onto its mirror (the bottom deck of a
+two-sided plate, the far side of a symmetric block), negate the mirrored axis, reverse each face's vertex order,
+keep the UVs, and negate the same axis in each corner's custom normal. Negating alone leaves the face pointing
+inward. With the winding reversed it points out, but the copy is still a mirror image: (U, V, normal) turns
+left-handed, and a TextAtlas "R" copied this way read backwards from outside. Seams, outlines, bolts and other
+symmetric pieces come out right, and each groove shades as the mirror of its original, so the two sides match.
+Text, signs, arrows and other one-handed art read backwards: lay those again on the new face, or reverse U
+inside the piece's own region (`u = u0 + u1 - u`, the fix for a mirrored sign in `bpy-recipes.md`).
 **Overlap order inside one decal mesh** [SOFT: GPUs draw a mesh's triangles in index order; seen in a render,
 not yet in game]: where a stem's tip overlaps its cross seam, the face drawn later shows. Sort the faces so the
 cross seams and outlines come first (`bm.faces.sort(key=...)`, then `bm.faces.index_update()`), and keep the 1 mm
