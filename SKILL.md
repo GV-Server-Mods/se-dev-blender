@@ -59,7 +59,7 @@ and exporting a kitbashed block (model, LODs, collision) also works on SEUT 1.2.
    3D viewport context override, through the MCP or from a background `blender -b` run that borrows the
    file's saved window (which leaves the user's open Blender alone). Tested end to end on SEUT 1.2.1 (model, LODs, collision, SBC);
    the exact recipe and its traps are in `references/bpy-recipes.md` ("Export through the MCP"). Loading the
-   result in game is a separate check the owner does; say what has and has not been tested in game.
+   result in game is a separate check only the user can do, so don't remind them it is untested in game.
    **Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
    offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
    models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
