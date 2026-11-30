@@ -12,7 +12,7 @@ triangle broken also looks for a surface along each of its faces' normals, not j
 edge those rays find different faces. Run it as the last step of a scripted build, in the pose that is exported,
 on the exported coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns,
 per object: triangles broken by rounding before, after, and triangles already under KEEP in the design itself
-(reported, not chased). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`. It stops with
+(reported, not chased unless `lift=True`; a lifted fault counts in before and after too). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`. It stops with
 an error when SEUT is not loaded or a material's library is missing: every technique would read empty, and the
 snap would find no decals and report nothing.
 """
@@ -103,15 +103,17 @@ def gaps(bvh, o, kind, rounded=True):
     return out
 
 
-def snap(col, passes=4):
-    """Snap every decal in col; returns {object: (broken by rounding before, after, design faults)}."""
+def snap(col, passes=4, lift=False):
+    """Snap every decal in col; returns {object: (broken by rounding before, after, design faults)}. With lift=True
+    the design faults are chased too: they stand off further until rounding leaves them clear."""
     rb, tb, dec = surfaces(col); report = {}
     for o, kind in dec:
         me = o.data; M = o.matrix_world; Mi = M.inverted_safe(); N = Mi.transposed().to_3x3()
         W0 = np.array([M @ v.co for v in me.vertices], np.float32).reshape(-1, 3)
         cn = [tuple(c.vector) for c in me.corner_normals]   # shading as built, restored after the move
         design = {i for i, (v, g) in gaps(tb, o, kind, False).items() if g is not None and g < KEEP}
-        was = sum(1 for i, (v, g) in gaps(rb, o, kind).items() if g is not None and g < KEEP and i not in design)
+        skip = set() if lift else design
+        was = sum(1 for i, (v, g) in gaps(rb, o, kind).items() if g is not None and g < KEEP and i not in skip)
         groups = {}
         for p in me.polygons:
             if kind(p.material_index) in DEC:
@@ -139,7 +141,7 @@ def snap(col, passes=4):
                 for i in idx:
                     v = Mi @ Vector(c); moved |= (v - me.vertices[i].co).length > 0; me.vertices[i].co = v
             me.update()
-            left = [v for i, (v, g) in gaps(rb, o, kind).items() if g is not None and g < KEEP and i not in design]
+            left = [v for i, (v, g) in gaps(rb, o, kind).items() if g is not None and g < KEEP and i not in skip]
             if not left:
                 break
             bad = {i for v in left for i in v}

@@ -757,6 +757,14 @@ def export_lod_with_base_names(lod_collection, export_fn):
     `snap()` reports is taken before it moves anything; counted again after a snap against the unrounded surface it
     comes out several times higher (42 became 181), since snapped corners sit on the grid in front of the rounded
     surface, not the modelled one. To compare a later edit, count gaps after rounding (`gaps(rb, ...)`).
+    `snap(col, lift=True)` chases the design faults as well, standing them off like any broken triangle [HARD, run
+    2026-11-29: it cleared the 8 left on a 7.5 m plate and its last build stage]; use it once the faults are known
+    to be shallow wraps, not a decal under another part.
+  - **Diagonal faces over a sharp corner** [HARD, run 2026-11-29]: `snap()` clears a vertex only from a surface
+    within about 45 degrees of its normal (`base()` needs a dot above 0.7). A 45-degree decal face over a sharp
+    90-degree edge (a bevel piece moved onto a LOD without the bevel) has neither face of the corner inside that,
+    so rounding pushed it into the corner, and more passes did not help. Give such faces about 3.5 mm in the design
+    where the grid step is 2.9 mm (the game moves the decal and the corner by up to half a step each).
   - **Folds over a convex edge** [HARD, run]: a vertex where decal faces fold (a weld bead's end on a bevel
     crease, a seam over an edge) was cleared only from the surface its averaged normal's ray hit, and on a convex
     edge it rounded onto the other face. Where a fold still leaves a triangle broken after the first pass,
