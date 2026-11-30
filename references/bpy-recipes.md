@@ -747,6 +747,13 @@ def export_lod_with_base_names(lod_collection, export_fn):
     `snap()` reports is taken before it moves anything; counted again after a snap against the unrounded surface it
     comes out several times higher (42 became 181), since snapped corners sit on the grid in front of the rounded
     surface, not the modelled one. To compare a later edit, count gaps after rounding (`gaps(rb, ...)`).
+  - **Folds over a convex edge** [HARD, run]: a vertex where decal faces fold (a weld bead's end on a bevel
+    crease, a seam over an edge) was cleared only from the surface its averaged normal's ray hit, and on a convex
+    edge it rounded onto the other face. Where a fold still leaves a triangle broken after the first pass,
+    `snap()` now casts a ray along each face's normal too and clears every surface they find. On one turret model
+    that fixed the last 18 broken triangles (10 of them weld-bead ends); those corners now stand about 3 mm off the
+    modelled surface instead of 0.6 to 1.25 mm. Folds that were not broken keep the old placement: casting every
+    face normal everywhere lifted 13 sound seam corners from 1.0 to 2.5 mm for nothing.
   - **Small decal faces far out** [HARD, run]: at 3 m from the origin the grid is 2.9 mm on every axis, so decal
     rows a few mm apart come out scrambled (a seam tip built in 4 mm rows over a rounded corner broke into
     shards). Keep faces there 15 mm or more across, and follow a curve with rows about 25 mm apart.

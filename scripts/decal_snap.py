@@ -5,12 +5,14 @@ SE stores each vertex as half floats times floor(max |x|, |y|, |z|) (`VRage.Impo
 along that axis: 3.9 mm at 4 m, 5.9 mm at 6 m. Model decals write no depth and draw only where they test in front of
 the surface, so a decal 1.5 mm up can round onto or behind it and vanish, or break into wedges.
 
-snap(collection) moves every decal vertex to the nearest stored grid point at least GMIN in front of the rounded
+snap(collection) moves every decal vertex to the nearest stored grid point at least GMIN in front of every rounded
 surface under it, so the game's rounding leaves it where it was checked, then restores the shading normals the
-decal was built with. Run it as the last step of a scripted build, in the pose that is exported, on the exported
-coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns, per object:
-triangles broken by rounding before, after, and triangles already under KEEP in the design itself (reported, not
-chased). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`.
+decal was built with. A vertex where decal faces fold (a weld bead or a seam over an edge) that still leaves a
+triangle broken also looks for a surface along each of its faces' normals, not just their average: on a convex
+edge those rays find different faces. Run it as the last step of a scripted build, in the pose that is exported,
+on the exported coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns,
+per object: triangles broken by rounding before, after, and triangles already under KEEP in the design itself
+(reported, not chased). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`.
 """
 import bpy
 import numpy as np
@@ -93,7 +95,7 @@ def gaps(bvh, o, kind, rounded=True):
     return out
 
 
-def snap(col, passes=3):
+def snap(col, passes=4):
     """Snap every decal in col; returns {object: (broken by rounding before, after, design faults)}."""
     rb, tb, dec = surfaces(col); report = {}
     for o, kind in dec:
@@ -107,18 +109,24 @@ def snap(col, passes=3):
             if kind(p.material_index) in DEC:
                 n = (N @ p.normal).normalized()
                 for i in p.vertices:
-                    g = groups.setdefault(tuple(np.round(W0[i] * 1e5).astype(np.int64)), [Vector(), set(), GMIN])
+                    g = groups.setdefault(tuple(np.round(W0[i] * 1e5).astype(np.int64)), [Vector(), set(), GMIN, [], False])
                     g[0] += n; g[1].add(i)
+                    if all(n.dot(m) < 0.98 for m in g[3]):
+                        g[3].append(n)
         todo, left, moved = list(groups), [], False
         for _ in range(passes):
             for key in todo:
-                n, idx, need = groups[key]; w = W0[min(idx)]; hit = base(rb, w, n.normalized()); c = pack(w[None])[0]
-                if hit is not None:
-                    H, nh = hit
-                    for k in (1, 2, 3):
-                        C = grid(w, k); ok = (C - H) @ nh >= need
+                n, idx, need, fn, fold = groups[key]; w = W0[min(idx)]; c = pack(w[None])[0]
+                hits = [h for h in (base(rb, w, m) for m in [n.normalized()] + (fn if fold else [])) if h is not None]
+                if hits:
+                    # Clear every surface found; where no nearby grid point can, clear the one under the average.
+                    for want in (hits, hits[:1]):
+                        for k in (1, 2, 3):
+                            C = grid(w, k); ok = np.logical_and.reduce([(C - H) @ nh >= need for H, nh in want])
+                            if ok.any():
+                                c = C[ok][np.argmin(np.linalg.norm(C[ok] - w, axis=1))]
+                                break
                         if ok.any():
-                            c = C[ok][np.argmin(np.linalg.norm(C[ok] - w, axis=1))]
                             break
                 for i in idx:
                     v = Mi @ Vector(c); moved |= (v - me.vertices[i].co).length > 0; me.vertices[i].co = v
@@ -129,7 +137,12 @@ def snap(col, passes=3):
             bad = {i for v in left for i in v}
             todo = [key for key, g in groups.items() if g[1] & bad]
             for key in todo:
-                groups[key][2] += RAISE
+                # A fold still broken tries its faces' own normals first; anything else stands further off.
+                g = groups[key]
+                if len(g[3]) > 1 and not g[4]:
+                    g[4] = True
+                else:
+                    g[2] += RAISE
         # The move tilts small faces by up to ~10 degrees; keep every corner's built normal so nothing shades in facets.
         # Only after a real move: re-setting unchanged custom normals drifts them a little on every rebuild.
         if moved:
