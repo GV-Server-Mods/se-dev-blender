@@ -60,11 +60,9 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
    from Blender's side panel (or restart Blender) and reconnect `blender` in `/mcp`, and to keep one MCP client on
    Blender at a time. Blender's own MCP server (tools `mcp__Blender__*`, below) connected while the old one
    still timed out.
-- **Two Blender MCP servers exist** [HARD, both used]: `mcp-for-blender` (tools `get_addon_status`,
-  `get_scene_info`, `look`, `execute_blender_code` that returns what it prints) and Blender's own MCP add-on
-  (tools `mcp__Blender__execute_blender_code`, `get_objects_summary`, `get_screenshot_of_window_as_image`,
-  `render_viewport_to_path`). Blender's own one returns only a dict assigned to `result` (a list is refused),
-  plus the console output; it has no `look`, so check visually with a window screenshot or a render to a file.
+- **Two kinds of Blender MCP server** [HARD, both used]: SKILL.md, "Driving the live Blender", step 1. Blender
+  Lab's refuses a `result` that is not a dict (a list is refused) and also returns the console output; with it,
+  check visually with `scripts/views.py` or a 3D-view screenshot.
   Recipes in this skill run on both; swap `print` for `result = {...}`.
 - **"Cannot relocate indirectly linked library ...SEUT.blend"** when opening a SEUT file on Blender 5.3 [HARD,
   seen 2026-11-26] is harmless: `Materials.blend` links `SEUT.blend` itself, both libraries load and none is

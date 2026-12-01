@@ -7,7 +7,8 @@ description: >-
   instead of baking new textures, collision (HKT) objects, LODs and build stages, mountpoints, mirroring,
   subpart and dummy empties, turret and weapon models (ConveyorSorter, WeaponCore, ToolCore), interaction
   highlights, emissive and paintable materials, and SEUT error codes (E0xx / W0xx). Also covers driving a live
-  Blender through the Blender MCP (execute_blender_code, look, get_scene_info): hard-surface modeling with
+  Blender 4.x or 5.x through a Blender MCP (Blender Lab's or a community one: execute_blender_code, look or
+  scripts/views.py, get_scene_info): hard-surface modeling with
   bmesh and modifiers, working from reference images, and visual checking. Use it even when the user only says
   "make a block", "armor piece", "turret model", "SE model", "model this from the picture", "export to MWM",
   or "why does SEUT say E032", and not SEUT by name.
@@ -76,9 +77,16 @@ and exporting a kitbashed block (model, LODs, collision) also works on SEUT 1.2.
 The user's real Blender session is the workspace, and every call changes their file. Work in small,
 checkable steps and leave the scene tidy.
 
-1. `get_addon_status` once (Blender version, add-on match), then `get_scene_info`. With Blender's own MCP
-   add-on instead (`mcp__Blender__*`, no `look`), read the same facts with `execute_blender_code` and return a
-   `result` dict; calls that time out on an idle Blender: `references/errors.md`, step 5.
+1. **Which MCP.** Two kinds connect to a live Blender, and everything here works with either [HARD, both used]:
+   - **Blender Lab's MCP** (tools `mcp__Blender__*`; Blender 5.1 and later, blender.org/lab/mcp-server): run code
+     with `execute_blender_code` and assign a dict to `result` (prints and lists do not come back);
+     `execute_blender_code_for_cli` runs code on a saved .blend in a background Blender. It has no `look`.
+   - **A community MCP** such as `mcp-for-blender` (Blender 3.0 and later, so the one for 4.x): `get_addon_status`,
+     `get_scene_info`, `look`, and an `execute_blender_code` that returns what the code prints.
+   Start with one short call that returns the Blender version, `bpy.data.filepath` and whether SEUT is loaded
+   (`hasattr(bpy.types.Scene, "seut")`). Ask for facts with a short script that returns only the fields you need:
+   it costs far fewer tokens than a whole-scene or hierarchy dump. Recipes here print; with Blender Lab's MCP,
+   return `result = {...}` instead. Calls that time out on an idle Blender: `references/errors.md`, step 5.
 2. Plan from dimensions and the reference before writing geometry. With a picture, read
    `references/reference-images.md` first: extract proportions into a dimension table, then build to it.
    With straight-on views, measure every blockout pass and have a separate critic review it:
@@ -86,8 +94,18 @@ checkable steps and leave the scene tidy.
    decal positions), draw it over an ortho render and get a yes first [owner]: `references/design-detailing.md`,
    step 2.
 3. One change per script; print only what you need (names, counts, dimensions).
-4. `look` after each meaningful change: `mode=angles` with `views` for shape, `shading=wireframe` for
-   topology, `max_size` 400-512 for quick checks. Compare with the reference, fix the largest difference first.
+4. `look` after each meaningful change. In this skill that means either tool:
+   - the MCP's own `look`: `mode=angles` with `views` for shape, `shading=wireframe` for topology, `max_size`
+     400-512 for quick checks;
+   - without one, `scripts/views.py`, which tiles the same kind of views into one small PNG to read back. Run it
+     through any MCP's code tool (sees unsaved edits) or in a background Blender (sees the saved file) [HARD on
+     Blender 5.3, both ways; written for 4.x too, not yet run there]:
+     `ns = {"__name__": "views"}; exec(open(r"<skill>/scripts/views.py").read(), ns)`, then
+     `result = ns["shoot"](r"<scratch>/v.png", collection="Main", views=["three_quarter", "graze"], size=512)`.
+     Views include `graze` (the low-angle view below), `camera` and any direction; shading solid, material,
+     wireframe, xray or rendered; `center` with `distance` for close-ups. It puts every setting back.
+   To see the user's screen as it is, take a 3D-view screenshot (Blender Lab: `get_screenshot_of_area_as_image`).
+   Compare with the reference, fix the largest difference first.
    For milestone and critic reviews, include a **low-angle / mount-face grazing view** (catches floating, sunken
    or overhanging parts) and a **wireframe shot** (catches intersecting geometry) alongside the 3/4 and close-up
    views (`design-detailing.md`, `measured-modelling.md`).
@@ -97,7 +115,8 @@ checkable steps and leave the scene tidy.
    opens: it stays open, and closing it closes Blender. Launch the UI with `blender-launcher.exe`, which has none
    (`references/errors.md`).
    LOD copies and collision sit on top of the Main model, so a bare `look` shows them stacked: hide the other
-   collections (`layer_collection.hide_viewport`) or offset the objects temporarily before checking one.
+   collections (`layer_collection.hide_viewport`) or offset the objects temporarily before checking one
+   (`views.py` renders only the `collection` or `objects` you pass).
    A render (`bpy.ops.render.render`) ignores that viewport hide: set `hide_render` on the collision and LOD
    objects for the render and back afterwards [HARD: a collision cylinder drew over a cut-in bay, filled its gaps
    and put false lines and notches on every part, and two critic rounds reported them as modelling faults].
@@ -118,7 +137,7 @@ Script hygiene:
 - After `bmesh.to_mesh`, call `bm.free()`; return to Object Mode before reading mesh data.
 - Setting a name-synced property (SEUT SubtypeId) renames the datablock; look it up again by its new name.
 - Apply scale before rigid bodies, mirror modifiers or normal edits. Switch scenes with
-  `bpy.context.window.scene = sc`; `look` shows the active scene.
+  `bpy.context.window.scene = sc`; `look` shows the active scene (`views.py` takes `scene=`).
 - Never print a mesh's material list or every custom property of an imported FBX: tens of thousands of
   characters. Print counts, then a short slice.
 - Study vanilla imports in a throwaway scene, then delete the scene, objects, meshes, images and unused

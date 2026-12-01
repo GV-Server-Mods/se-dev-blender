@@ -52,7 +52,7 @@ cargo crate and a WeaponCore gatling turret with subparts.
 | `references/keen-style.md` | Keen's measured block style: sizes, spacing and placement on newer and classic vanilla blocks |
 | `references/design-detailing.md`, `turret-design.md` | Designing and detailing a block (design doc, blockout, decals, review checks); turret specifics |
 | `references/measured-modelling.md` | Blockouts measured from straight-on views: reference sheet, silhouette and landmark checks, critic |
-| `scripts/` | Atlas region map generators; `rebuild_check.py` (whole-model drift check), `decal_snap.py` (snaps decals to the game's vertex grid), `ortho_measure.py` (silhouette and landmark check), `mwm_dummies.py` (reads an exported model's dummies), `mwm_normals_vs_vanilla.py` (compares an exported model's normals with the vanilla model it was built from), `restore_cut_normals.py` (rebuilds a vanilla mesh an Exact boolean welded, from its pre-cut copy), `icon_render_bg.py` (SEUT-style icon from a background Blender, no window; Blender 4.x and 5.x, optional subparts and auto-framing), `keen_check.py` (checks a model against `keen-style.md` on its visible surface, using the vanilla ranges in `references/keen-rules.json`) |
+| `scripts/` | Atlas region map generators; `rebuild_check.py` (whole-model drift check), `decal_snap.py` (snaps decals to the game's vertex grid), `ortho_measure.py` (silhouette and landmark check), `mwm_dummies.py` (reads an exported model's dummies), `mwm_normals_vs_vanilla.py` (compares an exported model's normals with the vanilla model it was built from), `restore_cut_normals.py` (rebuilds a vanilla mesh an Exact boolean welded, from its pre-cut copy), `icon_render_bg.py` (SEUT-style icon from a background Blender, no window; Blender 4.x and 5.x, optional subparts and auto-framing), `views.py` (the model from several angles in one small tiled image, live through any MCP or in a background Blender; fills in for `look` on MCPs without one), `keen_check.py` (checks a model against `keen-style.md` on its visible surface, using the vanilla ranges in `references/keen-rules.json`) |
 | `references/errors.md` | SEUT error codes and fixes |
 | `references/hard-surface.md`, `reference-images.md` | Modeling technique and working from pictures |
 | `references/sources.md` | Provenance and verification status |
@@ -70,8 +70,9 @@ Clone into your agent's skills folder, for example for Claude Code:
 git clone https://github.com/GV-Server-Mods/se-dev-seut.git ~/.claude/skills/se-dev-seut
 ```
 
-The Blender sections assume the [Blender MCP](https://mcp-for-blender.com/) add-on and a SEUT install; the
-vanilla material paths assume SEUT's default asset folder, read from the add-on preferences.
+The Blender sections assume a Blender MCP add-on and a SEUT install. On Blender 5.1 and later that can be
+[Blender Lab's MCP](https://www.blender.org/lab/mcp-server/); on 4.x, a community one such as
+[mcp-for-blender](https://mcp-for-blender.com/). The skill works with either. The vanilla material paths assume SEUT's default asset folder, read from the add-on preferences.
 
 ## Credits
 

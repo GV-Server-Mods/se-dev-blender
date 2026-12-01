@@ -109,6 +109,10 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   walkaround video references, and `progress.html` milestone gallery (`SKILL.md`, `measured-modelling.md`,
   `design-detailing.md`, `reference-images.md`): adapted from Google AI Studio's *Building 3D Games and Procedural
   Worlds with Gemini 4 Argon* guide (2026-10-13), tagged `[SOFT]`.
+- `scripts/views.py` (2026-11-30, Blender 5.3): every shading, the `camera` view and close-ups rendered in a
+  background Blender on a 3x3x1 kitbashed block; run live once through Blender Lab's MCP 1.0.3 in a turret file,
+  where render engine, camera, world, resolution, object counts and render visibility all came back unchanged.
+  Not yet run on Blender 4.x.
 
 ## Not yet verified
 
@@ -124,4 +128,5 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 - Confirmed in game by the owner (probe cube): the exported mod loads with no mod errors, the highlight outlines the linked mesh, a 2.5 m collision box matches the model, paint and vanilla materials work, the keypad panel maps correctly, and `IsAirTight` in the SBC clears the BuildInfo hint.
 - Atlas region names: every atlas was re-catalogued at full resolution and its boxes and groupings checked against owner markup, but the piece names were read by eye; the X-panel triangle depths come from edge steepness in the normal map.
 - Dummy and subpart presets other than the vanilla-type turret names the gatling used; ToolCore subparts.
-- Behaviour on SEUT 1.2.2-alpha / Blender 5.x.
+- Behaviour on SEUT 1.2.2-alpha / Blender 5.x beyond export (model, LODs, collision) and `views.py`.
+- `views.py` on Blender 4.x; a community MCP on Blender 5.x beyond the port timeouts in `errors.md`.

@@ -24,8 +24,10 @@ add-on source are kept. Guide pages:
 The agent cannot install Blender or Windows components for the user. Check what exists, then walk the user
 through only what is missing:
 
-1. Is Blender open and reachable (`get_addon_status`)? If there is no Blender MCP, this skill still helps
-   with rules and file contents, but live modelling needs the MCP add-on.
+1. Is Blender open and reachable through an MCP (any short call)? On Blender 5.1 and later, Blender Lab's MCP
+   add-on (blender.org/lab/mcp-server); on 4.x, a community one such as `mcp-for-blender` (SKILL.md, "Driving the
+   live Blender", step 1, says how each works). If there is no Blender MCP, this skill still helps with rules and
+   file contents, and `blender -b` runs its scripts on saved files, but live modelling needs an MCP add-on.
 2. Is SEUT enabled (a "SEUT" tab in the 3D viewport sidebar, N key)? Is the Space Engineers version 1
    game installed (Steam)?
 3. Are the preferences set (below)? A model that exports fine but has grey or missing textures usually means

@@ -85,7 +85,8 @@ the table; when the user corrects something, update the table first.
   known dimension matches, placed behind the model, display opacity about 0.5. `look` through
   `view=[0,-1,0]` style directions to compare.
 - Perspective photos: use as a visual guide only; compare with `look` at a similar angle.
-- `look(image="<path>")` shows a reference file next to renders; useful for side-by-side checks.
+- `look(image="<path>")` shows a reference file next to renders; useful for side-by-side checks. Without `look`,
+  read the reference file and the `views.py` sheet one after the other.
 - Remove reference empties (or move them to a hidden collection) before export.
 
 ## 4. Check loop

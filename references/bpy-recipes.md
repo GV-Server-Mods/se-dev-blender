@@ -215,7 +215,7 @@ def export_lod_with_base_names(lod_collection, export_fn):
      frame the shot (they move the `Icon Render` empty and camera).
   3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
      activates every other scene's render setup (the video author calls that an unfortunate side effect; it
-     does no damage). `look` through the `ICON` camera to check the framing.
+     does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
   4. `bpy.ops.scene.icon_render_preview()` under the same override; it opens a render window and ends with
      `I018` and the file path. Then `renderToggle = 'off'`, which removes the helper objects again.
      **Leave the preview window open; the user closes it** [owner, 2026-11-01]: it is a small extra window
