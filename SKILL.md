@@ -92,8 +92,10 @@ checkable steps and leave the scene tidy.
    or overhanging parts) and a **wireframe shot** (catches intersecting geometry) alongside the 3/4 and close-up
    views (`design-detailing.md`, `measured-modelling.md`).
    `look`, `mode=angles` included, opens no new window in the Windows taskbar [owner: none seen over a session
-   of angle checks]. The window the owner minded is the console window `blender.exe` opens: it stays open, and
-   closing it closes Blender. Launch the UI with `blender-launcher.exe`, which has none (`references/errors.md`).
+   of angle checks]. The windows the owner minded were SEUT's icon render previews, one per render and about ten
+   in a session (render icons in a background Blender instead, rule below), and the console window `blender.exe`
+   opens: it stays open, and closing it closes Blender. Launch the UI with `blender-launcher.exe`, which has none
+   (`references/errors.md`).
    LOD copies and collision sit on top of the Main model, so a bare `look` shows them stacked: hide the other
    collections (`layer_collection.hide_viewport`) or offset the objects temporarily before checking one.
    A render (`bpy.ops.render.render`) ignores that viewport hide: set `hide_render` on the collision and LOD
@@ -192,9 +194,11 @@ shape reference at most, and ask before spending credit.
   saved into a checkpoint that way]: check `m.users == 0` before `bpy.data.meshes.remove(m)`, and run helper
   scripts with `exec(code, {...})` in their own namespace, since a helper's loop variable can rebind yours.
   `references/bpy-recipes.md` ("Moving parts between .blend files").
-- **Leave the icon render preview window open after `icon_render_preview`** [owner]: do not close windows
-  from script (a render-and-close session crashed Blender); save before each render and tell the user to
-  close the preview windows when you are done. Subparts need manual collection instancing to
+- **Render icons in a background Blender, not with `icon_render_preview`** [owner]: each preview render adds a
+  window to the user's Blender (about ten piled up in one session), and closing them from script crashed Blender.
+  `scripts/icon_render_bg.py` renders the saved .blend with no window (`references/bpy-recipes.md`, "Without a
+  window"). If you do use the preview, leave its windows open, save before each render and tell the user to
+  close them when you are done. Subparts need manual collection instancing to
   appear in the icon, and `scene.update_subpart_instances` crashed Blender on nested subparts. Recipe in
   `references/bpy-recipes.md` (icons, step 4).
 - **Do not call `scene.export_all_scenes` on a file with several scenes from script** [HARD, crashed Blender
