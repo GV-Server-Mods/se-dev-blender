@@ -144,6 +144,18 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   cutter's UV map removed, all 33 wall and floor faces of the hole had every UV at (0, 0); with it kept, none did. The
   cutter-distance check in `bpy-recipes.md` (0.1 mm) picked out exactly those 33 faces. A UV map removed from Python
   needs `mesh.update()` before the cut, or the boolean still reads the cutter's old UVs.
+- Four W3 items settled (2026-12-01, issue #2 follow-up):
+  - Maintenance panel frames: read in `MyTranslationAnimator` (the axis turned by the subpart's base relative
+    transform), `MyRotationAnimator` (the rotation applied before the subpart's own transform) and
+    `MyMaintenancePanelComponent` (the detector's swing applied in block space). The vanilla `TorpedoLauncher.mwm`
+    `subpart_Hatch` dummy was read with `mwm_dummies.py` to check it.
+  - Hatch and visual-ammo components: both classes are absent from the 1.210.014 game build in the decompiled
+    game-code repo and present in 1.211.017, where `DefaultOpened` also first appears.
+  - Plural `Constructions`: Import Complete run on a scratch copy of the SDK `ArtilleryCannon` files in a background
+    Blender 5.3 with SEUT 1.2.2-alpha.3, once as shipped and once with the stages renamed.
+  - Materials with no textures: `MyTextureStreamingManager.GetOrMakeTexture` and
+    `MyFileTextureManager.GetTexture` / `ReturnDefaultTexture` read for empty names, and `MyGeneratedTextureManager`
+    for the default colours. A stray in Keen's XML (`ZenUV_Generic_Material.002`) has only `Technique` MESH.
 
 ## Not yet verified
 
@@ -163,7 +175,5 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 - `views.py` on Blender 4.x; a community MCP on Blender 5.x beyond the port timeouts in `errors.md`.
 - Warfare III items (issue #2): SE Icon Studio was not run by an agent, only by the owner (its user-data path, render
   folder, mod output and capture size are unconfirmed, and no headless mode was found); the Atlas2 changes come from a pixel diff, not the game;
-  VoidMaterial's purpose is read from its texture and the copied-material route for it is not run; plural
-  `Constructions` files in `import_complete` are a code read; whether the hatch and visual-ammo components are new in
-  1.211 rests on their absence from the 1.210 server code; which frame a maintenance panel's `OpenDirection` uses; what
-  the game draws for a material with no textures.
+  VoidMaterial's purpose is read from its texture and the copied-material route for it is not run. The maintenance
+  panel frames and the look of a material with no textures are code reads, not seen in game.

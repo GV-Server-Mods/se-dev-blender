@@ -105,13 +105,28 @@ III, for the large torpedo launcher's hatch.
   false), `OpenDirection` (slide: `Base6Directions` index, 0 Forward, 1 Backward, 2 Left, 3 Right, 4 Up, 5 Down;
   swing: rotation axis, 0 X, 1 Y, 2 Z, 3 the custom axis in `HingePosition`), `MinPosition` and `MaxPosition`
   (metres for a slide, degrees for a swing), `HingePosition`, `UseobjectHingePosition` and `UseobjectOpenDirection`
-  (the hinge and axis the detector swings about, so it follows a swinging panel), `OpenSpeed`, `CloseSpeed`, `DefaultOpened`, `DefaultOpeningDirectionRevert`. The block's entity container
-  in `EntityContainers.sbc` adds the component by subtype.
+  (the hinge and axis the detector swings about, so it follows a swinging panel), `OpenSpeed`, `CloseSpeed`,
+  `DefaultOpened` (new in 1.211), `DefaultOpeningDirectionRevert`. The block's entity container in
+  `EntityContainers.sbc` adds the component by subtype.
+- **Which frame the fields use** [HARD, `MyTranslationAnimator`, `MyRotationAnimator` and
+  `MyMaintenancePanelComponent`; checked against Keen's torpedo launcher model, not seen in game]:
+  - `OpenDirection`, the swing axis and `HingePosition` are read in the subpart's own frame, the
+    `subpart_` dummy's axes as the exported model stores them. In the directions `scripts/mwm_dummies.py` prints,
+    Forward is the dummy's `fwd`, Up its `up`, and Right is `fwd` x `up`; Backward, Down and Left are their
+    opposites.
+  - For a swing about X, Y or Z, `HingePosition` is the pivot point in that frame. For the custom axis (3), it is
+    both the axis direction and the pivot, which cancel, so that axis always runs through the subpart's origin.
+  - `UseobjectHingePosition` and `UseobjectOpenDirection` are in the block's frame, because the detector belongs to
+    the main model. A sliding panel needs neither: the detector slides along `OpenDirection`, turned into the
+    block's frame.
+  - Keen's torpedo launcher shows this. Its `subpart_Hatch` dummy has `fwd (0, -1, 0)` and `up (0, 0, -1)`, so
+    `OpenDirection` 1 (Backward) is the block's +Y, and the hatch on the front face slides 1.4 m up.
+  - An unrotated SEUT subpart empty in a main scene exports turned half round (`modeling-rules.md`, "Which way a
+    subpart faces"). With one, Forward and Backward swap against the block, Left and Right swap, and Up and Down
+    stay. Read the exported dummy with `mwm_dummies.py` before picking a direction.
 - **Torpedo launcher hatch**: `IsRotation` false, `OpenDirection` 1, `MaxPosition` 1.4 (a 1.4 m slide), speeds 2.3,
   `DefaultOpened` true, `SubpartName` `Hatch`. Its container adds `MissileLauncherHatchComponent` too, which opens the
   panel when the launcher is switched on and closes it when off (`weapons-turrets.md`).
-- Whether `OpenDirection` is read in the subpart's frame or the block's, given the 180-degree turn of subpart scenes
-  (`modeling-rules.md`, "Which way a subpart faces"), is not established: check the direction in game.
 
 ## Gotchas
 

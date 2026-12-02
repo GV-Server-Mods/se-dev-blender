@@ -168,10 +168,10 @@ Definitions list in `Data\ToolCoreFiles.txt`, one file name per line, all direct
   definition. Put the listed muzzle where the loaded missile should sit, pointing the way it fires.
 - **A launcher hatch** (`MyMissileLauncherHatchComponent`, used by the large torpedo launcher): opens the block's
   maintenance-panel subpart while the launcher is switched on and closes it when off. The large torpedo launcher's
-  `subpart_Hatch` slides 1.4 m. The subpart and its fields: `doors-subparts.md`, "Maintenance panels and launcher
-  hatches".
-- Both components are new in 1.211 as far as the code shows: they are missing from the 1.210 dedicated server's
-  code (no 1.210 client was compared).
+  `subpart_Hatch` slides 1.4 m up the block's front face. The subpart and its fields: `doors-subparts.md`, "Maintenance
+  panels and launcher hatches".
+- Both components are new in 1.211 [HARD, decompiled game builds 1.210.014 and 1.211.017]: neither class is in
+  1.210.014, and both are in 1.211.017. A mod that uses them needs 1.211 or later.
 - Other W3 dummy names: `muzzle_missile_left` / `_right` and `barrel_left` / `_right` (assault turret reskin's
   `Part2`), `explosion` (Prototech micro emitter), `detector_conveyorline_small`.
 

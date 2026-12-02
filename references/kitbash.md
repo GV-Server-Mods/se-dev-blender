@@ -79,7 +79,9 @@ Gotchas:
   yet: `vanilla-materials.md`) and strays with no textures at all in Keen's XML (`ZenUV_Generic_Material.002` in
   `WarheadReskinSmall`, `SE_Blocks_PBR Slot #1`). After an import, list the mesh materials with no `library` and
   deal with each before export: VoidMaterial as described there, a stray by moving its faces to the material it
-  should have been (what the game draws for a stray is not established).
+  should have been. Left as it is, a stray draws a dull black that takes no paint [HARD, VRage.Render11 code read; not
+  seen in game]: a texture with an empty name gets the renderer's defaults, which are black with no metalness
+  (`ZeroTex`), a flat normal with zero gloss, ambient occlusion 1 with no glow and no paint, and fully opaque.
 - **SEUT leaves a `.glb` beside every FBX it imports** [HARD, SEUT source `seut_ot_import.py`; seen in the ModSDK
   folder]: it converts through glTF, and the add-on preference **Keep GLB Files** (on by default) keeps the
   file to make the next import faster. So the SDK's `OriginalContent\Models` collects `.glb` files that are not Keen's.
@@ -98,11 +100,15 @@ model, its LOD1-3, every build stage and each stage's LODs, and sets the collisi
 - In a small-grid scene it can leave `gridScale` on `'large'` (seen twice). Set `gridScale = 'small'` again after it.
 - Setting `subtypeId` on a scene that is not the window's scene did not rename it. Make the scene active
   (`window.scene = sc`) first.
-- **Plural `Constructions` file names make it fail** [HARD, SEUT 1.2.1 and 1.2.2 source; not run]: most W3 stages are
-  `<Name>Construction_N[_LODm]`, which it reads, but `ArtilleryCannon` and `ArtilleryTurret` use
-  `<Name>_ConstructionsN`. Its `determine_fbx_type` looks for digits right after `_Construction`, finds the `s`, and
-  raises a `TypeError`. Import those stages one by one with `scene.import` into their BS collections, or run it on a
-  scratch copy of the files with the stages renamed `<Name>Construction_N` [SOFT, not run].
+- **Plural `Constructions` file names make it fail** [HARD, SEUT 1.2.1 and 1.2.2 source; run on SEUT 1.2.2-alpha.3 /
+  Blender 5.3 on `ArtilleryCannon`, 2026-12-01]: most W3 stages are `<Name>Construction_N[_LODm]`, which it reads,
+  but `ArtilleryCannon` and `ArtilleryTurret` use `<Name>_ConstructionsN`. Its `determine_fbx_type` looks for digits
+  right after `_Construction`, finds the `s`, and raises `TypeError: 'NoneType' object is not subscriptable`. The
+  import stops at the first stage file, so only Main is filled: no LODs, no stages. Run it on a scratch copy of the
+  files with the stages renamed `<Name>Construction_N` (`ArtilleryCannon_Constructions1_LOD2.fbx` becomes
+  `ArtilleryCannonConstruction_1_LOD2.fbx`): that run imported 17 of 17 files and filled LOD1-3, BS1-3 and every BS
+  LOD. A second Import Complete in the same Blender after the failed one crashed it once (access violation, cause
+  not established), so rerun it in a fresh Blender, and save first in a live one.
 - **To keep Keen's build stages unchanged**, delete the BS and BS LOD contents after the import [HARD, run]:
   `recreate_collections` brings back empty BS collections, the export skips them, and the SBC keeps Keen's
   `BuildProgressModels` entries.
