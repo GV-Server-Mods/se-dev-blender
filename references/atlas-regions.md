@@ -285,6 +285,14 @@ as for panel lines. At about 5 cm wide one U span covers about 1.4 m (the strip 
   - In a concave groove the lifted point is nearer the other face: push it out along that face's normal until it
     clears both. Check every bead's gap at face centres and edge midpoints: aim for at least 0.7 mm with a 1.5 mm
     lift [SOFT].
+- **Three beads in one inside corner: mitre them, no cap** [owner: "broken weld seams inside corners"; HARD, the fix
+  rendered clean]. A fillet bead is bent across (toe, body, toe), so a flat triangle through the three beads' outer
+  corners leaves slivers at each bead's end and catches the light as a pale shard. Run each bead on to the third
+  face and cut it on two mitres, one per face it shares with a neighbour: the plane square to that face through the
+  three faces' corner point and the point where the two beads' outer edges cross on it. The three then meet like a
+  picture frame. Cut with `bmesh.ops.bisect_plane(..., clear_outer=True)` on the strip's end faces only (those with
+  a vertex near the third face), before the clearance check, and give the fallbacks (plain strip, higher lift) the
+  same cut. Beads with very different legs may leave a hairline where their bodies meet [SOFT].
 
 Round joints get a ring of short quads; a fillet weld in an inside corner is a strip at 45 degrees across the
 corner, one edge on each face. Which joints get a weld: `design-detailing.md`, "Every joint says how it was
