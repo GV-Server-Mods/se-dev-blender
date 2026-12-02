@@ -5,8 +5,8 @@ turret subpart chains (rotor-style movement driven by the game) see `weapons-tur
 
 Sources: Chipstix213's two-part Advanced Door tutorial (auto-generated transcripts, so wording is uncertain),
 checked against the decompiled game code (`MyObjectBuilder_AdvancedDoorDefinition`, `MyAdvancedDoorDefinition`,
-`MyAdvancedDoor`). Nothing here has been built or loaded by this skill. Tags: [HARD] read in the game code,
-[SOFT] video claim not yet reproduced.
+`MyAdvancedDoor`). Nothing here has been built or loaded by this skill. Tags as in `SKILL.md`; most [SOFT]
+items here are video claims.
 
 ## Contents
 - The three door kinds
@@ -29,7 +29,7 @@ checked against the decompiled game code (`MyObjectBuilder_AdvancedDoorDefinitio
   Space Engineers also has animated entity components (simple scripted slide and rotate, documented by Digi on the
   official modding wiki) that can be attached to any model [SOFT, not read].
 
-## Model side (Blender) [SOFT, video; SEUT operators verified in source]
+## Model side (Blender) [SOFT, video; SEUT operators HARD, read in source]
 
 1. The main scene holds the door frame mesh and the dummies; everything else moves as subparts.
 2. Each moving piece is its own scene of type **Subpart**, holding a mesh in its Main collection **and a
@@ -44,19 +44,20 @@ checked against the decompiled game code (`MyObjectBuilder_AdvancedDoorDefinitio
    door highlights its moving panels.
 5. Subparts of an advanced door are all referenced to the main model's origin, so each subpart is modelled at
    its final position relative to the main origin and its empty sits at (0, 0, 0). To place a part off-centre,
-   model it off-centre. Identical-looking parts (two mirrored locks) therefore need two separate meshes and
-   scenes; they cannot be duplicates of one instance.
+   model it off-centre: first where it sits in the block, then turn the subpart scene's content 180 degrees
+   about Z through the origin ("Orientation quirk"), so a part at block (x, y, z) ends up at (-x, -y, z) in its
+   subpart scene. Identical-looking parts (two mirrored locks) therefore need two separate meshes and scenes;
+   they cannot be duplicates of one instance.
 6. An advanced door can give subparts their own build stages (BS collections in the subpart scenes), where vanilla
    doors only use whole-door stages [SOFT, video].
 
 ## Orientation quirk [HARD, SEUT source and game code; door result not seen in game]
 
-A subpart scene exports turned 180 degrees about the up axis relative to a main scene, and door code rebuilds
-each subpart's matrix from the block origin (`MyDoor` slides from identity, `MyAdvancedDoor` starts every part
-from identity), so the subpart empty's rotation never reaches the game. Turn the content of each door subpart
-scene 180 degrees about Z (its front toward +Y) instead of turning the empty. The rule and the evidence:
-`modeling-rules.md`, "Which way a subpart faces". The video's fix (rotate the empty) changes only the Blender
-preview. Check the door in game.
+Door code rebuilds each subpart's matrix from the block origin (`MyDoor`, `MyAdvancedDoor`), so the empty's
+rotation never reaches the game: turn the content of each door subpart scene 180 degrees about Z (its front
+toward +Y) instead, as in `modeling-rules.md`, "Which way a subpart faces". The video's fix (rotate the empty)
+changes only the Blender preview. In-game test steps for the user: open and close the door, and check that
+every part starts and moves where it was modelled.
 
 ## SBC side: advanced door definition [HARD fields, SOFT XML element names]
 
@@ -122,8 +123,8 @@ III, for the large torpedo launcher's hatch.
   - Keen's torpedo launcher shows this. Its `subpart_Hatch` dummy has `fwd (0, -1, 0)` and `up (0, 0, -1)`, so
     `OpenDirection` 1 (Backward) is the block's +Y, and the hatch on the front face slides 1.4 m up.
   - An unrotated SEUT subpart empty in a main scene exports turned half round (`modeling-rules.md`, "Which way a
-    subpart faces"). With one, Forward and Backward swap against the block, Left and Right swap, and Up and Down
-    stay. Read the exported dummy with `mwm_dummies.py` before picking a direction.
+    subpart faces"), so Forward and Backward swap against the block, as do Left and Right; Up and Down stay.
+    Read the exported dummy with `mwm_dummies.py` before picking a direction.
 - **Torpedo launcher hatch**: `IsRotation` false, `OpenDirection` 1, `MaxPosition` 1.4 (a 1.4 m slide), speeds 2.3,
   `DefaultOpened` true, `SubpartName` `Hatch`. Its container adds `MissileLauncherHatchComponent` too, which opens the
   panel when the launcher is switched on and closes it when off (`weapons-turrets.md`).
@@ -135,5 +136,5 @@ III, for the large torpedo launcher's hatch.
   with no collision [SOFT, video]. Use generic scene names (`subpart_1` to `subpart_8` in the video) and
   descriptive empty names.
 - Every subpart needs collision (above), and subpart changes need a full game restart, not a model reload
-  (`SKILL.md`, step 8).
+  (`SKILL.md`, Workflow step 8).
 - Keep a subpart scene on the same grid scale and export settings as the main scene (W001, W020).

@@ -22,18 +22,18 @@
   usually keep a small inset on faces that do not need to touch [SOFT, vanilla convention].
 - Set the grid scale to match the block, since it also scales SBC values [HARD].
 
-- Which Blender side is the block's in-game front is not verified. SEUT's FBX export uses forward `Z` and up
-  `Y` [HARD, `seut_export_utils.py`], but no test has placed a block and checked its front. Ask the owner, or
-  test with an obvious marker, before putting a port on "the front".
+- A main scene's -Y side is the block's front in game (the model's forward, -Z) [HARD: SEUT's export axes and a
+  shipped turret that faces correctly in game]. Details and the subpart case: "Which way a subpart faces".
 
 ## Geometry and shading
 
 - Hard-surface with bevels: SEUT's `Add Bevels` quick tool adds bevel modifiers with Harden Normals on
-  [HARD]. The same setup works from script: Bevel modifier, `harden_normals = True`, then apply.
+  [HARD]. The same setup works from script: Bevel modifier, `harden_normals = True`. When to apply the
+  modifiers: `pipeline.md`, rule 4 ("Freeze at stage 8 at the latest").
 - Shade curved and bevelled parts smooth [HARD, owner saw faceted cylinders in game]. Blender creates meshes
   flat shaded, and the exported model keeps that: a cylinder reads as a stack of flat panels. After
   building each part (and after applying bevels), run, with the object selected and active:
-  `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` [tested, Blender 4.5]. That smooths faces
+  `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` [HARD, run on Blender 4.5]. That smooths faces
   and marks edges sharper than 30 degrees as sharp, so box corners stay crisp. Check with
   `sum(p.use_smooth for p in me.polygons)`, which should be close to the polygon count, and do it for LOD
   meshes too. Flat decal quads can stay flat. Smoothing alone tilts the normals of a big flat face that meets
@@ -62,8 +62,8 @@
   bevel, run `bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges[:])`, delete faces with
   `f.calc_area() < 1e-9`, and re-project the UVs. Read `<SubtypeId>.mwm.log` (export with
   `export_deleteLooseFiles = False`) and fix every WARNING; the clean run's `I007` does not mean the log is
-  clean. One run still logged 5 identical-UV warnings after all measurable zero-area faces were gone and the
-  source was not found, so treat that warning as unresolved until the block is seen in game.
+  clean. One run still logged 5 identical-UV warnings after all measurable zero-area faces were gone, and the
+  source was not found. If that warning stays, give the user an in-game check for parts drawn without shading.
 - **Bent bars and handles: straight runs joined by true arcs** [owner: a U handle swept along a Catmull-Rom spline
   through eight points looked "really ugly and bent" in game]. A spline through sparse points bows the straight
   legs and flattens the corners; compute the centre line as lines and circular arcs (a few degrees a step). Give the
@@ -73,7 +73,8 @@
 - Triangulation is handled at export; model in quads where practical [SOFT].
 - Recalculate normals outward and check Face Orientation before export [SOFT].
 - LOD meshes may drop bevels (`Remove Bevels` exists for this) [HARD].
-- Origin is the block centre unless the block is a subpart, whose origin is its pivot [SOFT].
+- Origin is the block centre. A turret-style subpart's origin is its pivot [SOFT]; advanced-door subparts sit
+  at the main model's origin instead (`doors-subparts.md`, "Model side (Blender)").
 - Keep object and material names ASCII [HARD, E033].
 
 ## Design style
@@ -84,7 +85,7 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
 ## Collision
 
 - Collection `Collision - Main (<SubtypeId>)`; SEUT creates it. Build stages fall back to Main's collision
-  [HARD].
+  [HARD] (`block-scenes.md`, "Collision").
 - Max 10 objects (E022). Each must be convex. Use as few as possible.
 - Allowed rigid body shapes: Box, Sphere, Capsule, Cylinder, Convex Hull. Never Cone, Mesh or Compound
   Parent (E054). Cost, high to low: Convex Hull, Box, Cylinder, Capsule, Sphere [HARD, wiki].
@@ -106,7 +107,8 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   (2.5 m box for a full cube) and shrink only if it blocks neighbours.
 - Debug in game: offline singleplayer, F11, Debug Draw, Physics Primitives. Red = hull, blue = box,
   white = sphere, orange = cylinder, yellow = capsule.
-- Subparts only get collision if vanilla blocks of that type have it on subparts too.
+- Subparts only get collision if vanilla blocks of that type have it on subparts too. Door subparts all need
+  it (`doors-subparts.md`).
 - An external `.hkt` file set on the collection overrides objects and errors if objects also exist (E055).
 
 ## LODs and build stages
@@ -118,7 +120,9 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   main model if there are no LODs) stays in memory for intersection checks (use objects, bullet decals,
   aiming), so keep LOD1 recognisably the same shape. Model quality "medium" and "low" cap at LOD1 and shorten
   the distances, so LOD1 is what many players see. Distances are metres at high quality, 1080p and 70 degree
-  FOV; the game scales them by `tan(FovH/2) / tan(70/2) * 1080 / verticalResolution`. LOD links in the XML are
+  FOV; the game scales them by `tan(FovH/2) / tan(70/2) * 1080 / verticalResolution`, where `FovH` is the
+  game's field-of-view setting, a vertical angle despite the name [HARD, `MyCamera`, `MyRender11`,
+  `MyCommon.MoveToNextFrame`; `block-scenes.md`, "LODs"]. LOD links in the XML are
   relative to the mod root, so moving the `.mwm` files breaks them. The mod root must contain a `Models`
   folder; the game cuts the path at the first `Models`.
 - What vanilla does [HARD, read from the SDK `CargoContainerSmall*.xml` / FBX]: LOD1 at 5 m is nearly the full
@@ -128,15 +132,17 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   decimate pass delete decal or accent faces (`bpy-recipes.md`, "LOD from script").
 - Newer vanilla blocks (1.211) mostly switch at 8 / 25 / 45 m on large grid, give big weapons four LODs, and give
   every build stage its own LODs: table in `block-scenes.md`, "Vanilla reference numbers".
-- Without a collision model the game makes a box from the bounding box. Construction (BS) models should share
-  the main block's collision. Collision, subpart and dummy changes need a full game restart [collision: wiki;
-  subparts: owner; dummies: game code, even when the meshes changed too]; mesh and texture changes only need
-  the Debug Draw "Reload models" / "Reload textures" buttons [HARD, owner].
+- Without a collision model the game makes a box from the bounding box. Construction (BS) models share the
+  main block's collision (`block-scenes.md`, "Collision"). Collision, subpart and dummy changes need a full game
+  restart; mesh and texture changes only a Debug Draw reload (`SKILL.md`, Workflow step 8).
 - `BS1..BS3` are construction stages (typically shells with less geometry). `Apply Construction` assigns
   the Construction material; `Cut and Solidify` makes the scaffold look [HARD]. Both were run: Cut and Solidify
   leaves zero-area UVs that need a re-unwrap, `Add Bevels` uses a hairline 2.5 mm width whatever you ask for,
   and `Apply Transformations` strips the rigid body (details in `bpy-recipes.md`, "Quick tools").
-- Armor blocks vanilla-style use build stages; simple blocks may skip them [SOFT].
+- Every vanilla armor block has build stages [HARD, `CubeBlocks_Armor*.sbc`, `CubeBlocks_ArmorPanels.sbc`]:
+  three on large grid and on most small-grid armor, two (0.50 / 1.00) on the 14 basic small-grid blocks and
+  slopes in `CubeBlocks_Armor.sbc`, one on armor panels (`block-scenes.md`, "Build stages"). Simple
+  modded blocks may skip them [SOFT].
 
 ## Empties, subparts, dummies
 
@@ -163,8 +169,8 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
     proxy until checked against the pre-split model]. Before trusting an assembly, compare one muzzle or camera
     dummy with the same point in a pre-split checkpoint.
   - WeaponCore sorter turrets keep the empty's rotation (`AzimuthPart.OriginalPosition` in
-    `WeaponController.AimBarrel`), so the half turn reaches the game there; the right arrangement for them is
-    unverified, so check the facing in game.
+    `WeaponController.AimBarrel`), so the half turn reaches the game there. The right arrangement for them is
+    not settled: give the user in-game test steps for the facing (`weapons-turrets.md`).
   Turret steps: `weapons-turrets.md`, "Splitting a turret into subpart scenes". Door SBC fields: `doors-subparts.md`.
 - Highlight empties need an object in `Main` (E025) and share its parent (W007).
 - Dummy and preset subpart empties come from `scene.add_dummy` / `scene.add_preset_subpart`. The wiki

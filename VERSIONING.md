@@ -21,7 +21,7 @@ Bump the **Patch** number for backward-compatible corrections.
 Bump the **Minor** number when adding capability or coverage without breaking existing workflows.
 
 **Qualifying changes:**
-- A new reference guide (for example atlas region maps, animation, planets) or a new section in `SKILL.md`.
+- A new reference guide (for example planets or voxel props) or a new section in `SKILL.md`.
 - Regenerating `references/vanilla-materials.md` and the table in `references/materials-catalog.md` after a SEUT asset update.
 - Support for a new SEUT or Blender version, once re-verified against it.
 - Verifying a previously unverified workflow (export, mirroring, mountpoints, in-game checks) and documenting it.
@@ -41,20 +41,24 @@ Bump the **Major** number when changes break paths or expectations that agents r
 1. **Verify against the install.** Open Blender with the SEUT version named in `references/sources.md` and re-run any
    recipe you changed in `references/bpy-recipes.md`. Do not tag changes you did not check.
 2. **Keep shared content generic.** No server-specific profile names; server values only as labelled suggestions.
-   Tag claims `[HARD]` (read in source or docs), `[SOFT]` (inferred or field-tested) or `[owner]` (seen in game
-   or asked for by the user). One user's taste is not a rule: write it as a choice to ask about.
-3. **Commit** with conventional messages and push (the git hooks run `sync-skills.ps1` to refresh the install clone):
+   Tag claims as `SKILL.md` defines them: **[HARD]** read in SEUT source, game code, docs or game files, or run,
+   measured or seen and recorded; **[SOFT]** inferred, or seen once without a check: verify before relying on
+   it; **[owner]** what the user the model was built for (the owner) saw in game or asked for. One user's taste
+   is not a rule: write it as a choice to ask about.
+3. **Commit** the files you changed with a conventional message and push. (In the maintainer's local setup, git
+   hooks then run `sync-skills.ps1` to refresh the installed copy; other installs pull or re-clone.)
    ```bash
-   git add -A
-   git commit -m "docs: add atlas region maps for the Atlas materials"
+   git add SKILL.md references/planets.md
+   git commit -m "docs: add a planets reference"
    git push origin main
    ```
 4. **Tag the release** with an annotated tag and push it:
    ```bash
-   git tag -a v1.1.0 -m "v1.1.0 - Atlas region maps"
-   git push origin v1.1.0
+   git tag -a vX.Y.0 -m "vX.Y.0 - Planets reference"
+   git push origin vX.Y.0
    ```
-5. **Publish a GitHub Release** with `gh release create v1.1.0 --title "..." --notes-file release_notes.md`.
+   Use the next version that has not shipped (`git tag -l` lists the released ones).
+5. **Publish a GitHub Release** with `gh release create vX.Y.0 --title "..." --notes-file release_notes.md`.
 
 ---
 

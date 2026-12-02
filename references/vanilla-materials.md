@@ -1,7 +1,12 @@
 # Vanilla SEUT materials (165)
 
-From `<SEUT Assets>\Materials\Materials.blend` (SEUT assets 1.7.3), all tagged `is_vanilla`. Generated from the live file; regenerate if the assets update.
-Techniques: MESH 117, DECAL_CUTOUT 19, GLASS 18, ALPHA_MASKED 7, HOLO 4. Texture names are TIF/DDS base names under `Textures\Models\...`.
+From `<SEUT Assets>\Materials\Materials.blend` (SEUT assets 1.7.3), all tagged `is_vanilla`. Generated from the live
+file. No script ships for it: after an assets update, open `Materials.blend` in a background Blender with SEUT and list
+each material's `mat.seut.technique` and the images of its `CM`, `ADD`, `NG` and `ALPHAMASK` nodes.
+Techniques [HARD, read from `Materials.blend`]: MESH 117, DECAL_CUTOUT 19,
+GLASS 18, ALPHA_MASKED 7 (`CargoNet`, `Fish`, `Grating`, `GratingMetallic`, `IngotsAtlas`, `MonolithText`,
+`StereolithText`), HOLO 4. The game adds VoidMaterial (MESH) from 1.211, which is not in SEUT's library (below).
+Texture names are TIF/DDS base names under `Textures\Models\...`.
 
 ## Not in SEUT's library: VoidMaterial (Warfare III, 1.211)
 
@@ -21,18 +26,20 @@ Techniques: MESH 117, DECAL_CUTOUT 19, GLASS 18, ALPHA_MASKED 7, HOLO 4. Texture
   those TIFs (`materials.md`, "A vanilla decal piece with changed values", step 2). The export then writes the game's own
   `Textures\Models\Cubes\VoidMaterial_*.dds` paths, so the mod ships no textures.
 
-## Where Keen's SDK library differs from SEUT's [HARD, diff of the two `Materials.xml` files; may predate W3]
+## Where Keen's SDK library differs from SEUT's [HARD, diff of the two `Materials.xml` files; scratched, RustyMetal and WarningSignsEaster entries rechecked for 1.211]
 
 - `PaintedMetalScratched_Colorable`, `_Darker`, `_VeryDark` and `_Yellow`: Keen points them at the clean textures
   (`PaintedMetalColorable_*`, `PaintedMetalDarker_cm`, `PaintedMetal_VeryDark_cm`, `PaintedMetalYellow_cm`), with the
   scratched texture lines commented out; SEUT's library (table below) uses the scratched ones. The vanilla `.mwm` files
   store the clean textures under the scratched names [HARD, read in `CargoContainerSmall_LOD0.mwm`], so vanilla parts
-  look clean in game while a mod part linked to SEUT's `PaintedMetalScratched_*` shows scratches. SEUT's importer swaps
-  these names for the clean materials on import (`kitbash.md`, "Match the vanilla look").
+  look clean in game while a mod part linked to SEUT's `PaintedMetalScratched_*` shows scratches (bare under paint:
+  `materials-catalog.md`, "Paintable (colorable) families"). SEUT's importer swaps these names for the clean materials
+  on import (`kitbash.md`, "Match the vanilla look").
 - `RustyMetal` and `RustyMetalScratched` have no ADD texture in Keen's file.
 - `WarningSignsEaster` is ALPHA_MASKED in Keen's file and MESH in SEUT's.
-- Keen's file also has `Armor_construction`, `FakeWater` (SHIELD), `RockDebris`, `SafeZoneShield` and
-  `SafeZoneShieldGlass`, which SEUT lacks. No W3 block uses them.
+- Keen's file also has `Armor_construction`, `FakeWater` (SHIELD), `RockDebris`, `SafeZoneShield`,
+  `SafeZoneShieldGlass` and, from 1.211, `VoidMaterial` (section above), which SEUT lacks. No W3 block uses the first
+  five.
 
 ## SEUT's library (165)
 

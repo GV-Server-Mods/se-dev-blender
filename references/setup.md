@@ -1,13 +1,14 @@
 # Setup from scratch, first model, testing in game
 
 Read this when the user has not installed Blender or SEUT yet, when an export fails on a path or missing tool
-(E012, E013, missing textures), or when they ask how to get a first block into the game.
+(E012, E013, missing textures), or when they ask how to get a first block into the game or onto the Workshop.
 
 Sources: the SEUT Installation Guide and Addon Preferences wiki pages, plus the YouTube series by
 **Chipstix213** (SEUT setup for Blender, The First Model, The Next Steps), read from auto-generated
-transcripts. The series used Blender 3.0; the wiki now says 4.0 or newer and this skill was tested on 4.5 with
-SEUT 1.2.1, so menus differ a little. Transcript errors are likely, so only steps that agree with the wiki or the
-add-on source are kept. Guide pages:
+transcripts. The series used Blender 3.0; the wiki now says 4.0 or newer, and this skill was run on SEUT 1.2.1 /
+Blender 4.5.10 and SEUT 1.2.2-alpha.3 / Blender 5.3 (what ran where: `sources.md`), so menus differ a little from
+the videos. Transcript errors are likely, so only steps that agree with the wiki or the add-on source are kept.
+Tags as in SKILL.md. Guide pages:
 `spaceengineers.wiki.gg/wiki/Modding/Tutorials/Tools/SEUT/Installation_Guide` and
 `.../Modding/Reference/Tools/SEUT/Addon_Preferences`.
 
@@ -18,16 +19,16 @@ add-on source are kept. Guide pages:
 - Checking the install works
 - First model to game
 - Testing in game
+- Publishing to the Workshop
 
 ## What to check first
 
 The agent cannot install Blender or Windows components for the user. Check what exists, then walk the user
 through only what is missing:
 
-1. Is Blender open and reachable through an MCP (any short call)? On Blender 5.1 and later, Blender Lab's MCP
-   add-on (blender.org/lab/mcp-server); on 4.x, a community one such as `mcp-for-blender` (SKILL.md, "Driving the
-   live Blender", step 1, says how each works). If there is no Blender MCP, this skill still helps with rules and
-   file contents, and `blender -b` runs its scripts on saved files, but live modelling needs an MCP add-on.
+1. Is Blender open and reachable through an MCP (any short call)? Which MCP fits which Blender: SKILL.md,
+   "Driving the live Blender", step 1. If there is no Blender MCP, this skill still helps with rules and file
+   contents, and `blender -b` runs its scripts on saved files, but live modelling needs an MCP add-on.
 2. Is SEUT enabled (a "SEUT" tab in the 3D viewport sidebar, N key)? Is the Space Engineers version 1
    game installed (Steam)?
 3. Are the preferences set (below)? A model that exports fine but has grey or missing textures usually means
@@ -41,7 +42,8 @@ through only what is missing:
 2. **Havok Content Tools** (old software, link on the wiki page): install it like any other program and note
    the exact install folder. Do not move it afterwards, or collision export breaks.
 3. **.NET Framework 3.5** and the **Visual C++ 2012 redistributable**, needed by the build tools.
-4. **Blender** (4.0 or newer; 4.5 is what this skill was tested on).
+4. **Blender** (4.0 or newer; Blender Lab's MCP needs 5.1 or newer). The SEUT and Blender pairs this skill was
+   run on are in `sources.md`.
 5. **The SEUT zip** (latest release from the SEUT GitHub releases page). Do not extract it. In Blender:
    Edit > Preferences > Add-ons > Install (the install button is under the dropdown arrow on newer Blender),
    pick the zip, tick the add-on ("Scene: Space Engineers Utilities").
@@ -84,17 +86,26 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
    Recreate Collections.
 2. Model, UV, collision, LODs, build stages (`modeling-rules.md`, `block-scenes.md`).
 3. Mirroring and mountpoints (`modeling-rules.md`): turn the mode on, adjust, turn it off to save.
-4. Export panel options: `Export All Scenes` or just the current one; `Delete Temporary Files`; the SBC mode
-   none, update or new (the video author leaves it on update; details in `bpy-recipes.md`); the export size.
-   Export size large to large, large to small (scales the model down and shrinks the box size for the small
-   grid), or large to medium (no scaling). A normal large block exports large to large. Export Materials is
-   an advanced option for adding materials to the asset manager.
+4. Export panel options [HARD, SEUT source `seut_scene.py`, `seut_ot_export.py`]:
+   - `Export All Scenes` or just the current one. From a script, export each scene on its own
+     (`bpy-recipes.md`, "`import_complete` and `export_all_scenes`").
+   - `Delete Temporary Files`.
+   - The SBC mode: `update` (the default, and what the video author uses) rewrites only the fields SEUT owns in
+     an existing entry and keeps your edits, or writes a new file when there is none; `new` always writes a new
+     file (`<SubtypeId>_1.sbc` when one exists); `none` writes no SBC. Keep `update` after the first export.
+     Details: `bpy-recipes.md`, "Export through the MCP".
+   - The export size. The scene's grid scale only says what size it was built at; Large and Small are separate
+     export passes, each writing its own model and SBC entry. From a large scene, Small scales the model down
+     0.2x for the small grid (0.6x with Medium, which shows only while Small is on); from a small scene, Large
+     scales it up 5x (3x with Medium). Large is on by default, so a normal large block needs nothing changed and
+     a small block needs Small on and Large off.
+   - Export Materials is an advanced option for adding materials to the asset manager.
 5. Import options: Import FBX for one model (for example from the ModSDK), and `Import Complete` for a block
    with all its build-stage and LOD files in one step; pointing it at the parent model finds the rest.
-6. Icon: `bpy-recipes.md` ("Icons") describes SEUT's icon render mode and SE Icon Studio, Keen's own icon tool in
-   the ModSDK. DDS is the best format: it loads fast and uses less memory. Icon style: since Warfare III (1.211)
-   vanilla icons are full colour with no blue filter, 128 x 128 BC7 sRGB [HARD, game files], so turn on SEUT's
-   full-colour option (`renderColorOverlay`); the blue filter is SEUT's default and now matches only older icons.
+6. Icon: render it with `scripts/icon_render_bg.py` in a background Blender; SEUT's icon render mode is the
+   fallback (it adds a window per render), and SE Icon Studio, Keen's own icon tool in the ModSDK, renders whole
+   mods. How, and the full-colour style vanilla icons use since Warfare III: `bpy-recipes.md`, "Icons". DDS is
+   the best format: it loads fast and uses less memory.
 7. Put the exported `Data` and `Models` folders (and `Textures` for the icon) in a mod folder under
    `%APPDATA%\SpaceEngineers\Mods\<ModName>`. The SBC `Icon` path must point at the `.dds`.
 8. For real use replace the raw `{LOC:...}` or plain names with a localization file, which also makes the
@@ -108,10 +119,20 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
 - In the advanced world settings switch off what a block test does not need (asteroids, weather, bounty
   contracts, respawn ships and similar) so the world loads faster. Space Engineers does not accept most model
   changes on the fly, so the video author reloads the world often.
-- The owner's faster loop for simple model and texture changes: the Debug Draw "Reload models" and "Reload
-  textures" buttons (Alt+F11 offline singleplayer); a full game restart is still needed for subpart, dummy
-  and collision changes, even when the meshes changed too (`SKILL.md`, step 8).
+- For simple model and texture changes the Debug Draw "Reload models" and "Reload textures" buttons are faster;
+  when a full game restart is needed instead: SKILL.md, Workflow step 8.
 - Search the block by name in the G menu, drag it to the toolbar, place it, check collision, and use a
   grinder to step through the build stages. A new block with no localization shows its raw `DisplayName`.
 - Inventory size changes need a newly placed block, because blocks already in the world keep the inventory
   they were built with.
+
+## Publishing to the Workshop
+
+A Workshop item another Steam account created, with the user as a contributor, is refused in game with "not the
+owner of this mod", and SEWorkshopTool refuses it too. Steam itself accepts the update; the game's check only looks
+at a subscribed copy of the item and at the mod list of the world the Mods screen was opened from [HARD, game
+code; SOFT, worked in game]. To publish such an item:
+
+1. Unsubscribe from the item and restart the game.
+2. Open the Mods screen from a world that does not load the item.
+3. Publish the local mod, keeping the `modinfo.sbmi` that names the item's Workshop ID.

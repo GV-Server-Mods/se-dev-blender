@@ -7,6 +7,7 @@ Measured on SEUT assets 1.7.3 textures and SE game files; tags as in `SKILL.md`.
 - Reading the ADD texture
 - Paintable (colorable) families
 - Decal families
+- DLC materials (W012)
 - Emissive materials and state-driven glow
 - Emissive presets and colors
 - Screens, glass, holo
@@ -20,24 +21,41 @@ colour). A texture can carry several of these at once, so one material can be pa
 glowing. The table at the end shows the share of each texture that is paintable (alpha > 0.15) or emissive
 (green > 0.15), measured at 128 x 128. A 4 x 4 ADD texture is a flat value for the whole material.
 
+Those paint shares read the ADD alpha only. In game, metalness also cuts paint: the shader scales the paint amount
+down above metalness 0.4 (the `_cm` alpha) and to zero at 0.7, unless an armor skin sets `MetalnessColorable`
+[HARD, `RemoveMetalnessFromColoring` in `Shaders\Geometry\Materials\PixelUtilsMaterials.hlsli`;
+`MyCubeBlock.UpdateVisual`]. So the bright-metal parts of a "100% paintable" texture stay bare.
+
 ## Paintable (colorable) families
 
 | Family | Technique | Behaviour |
 |---|---|---|
 | `PaintedMetal_Colorable`, `PaintedMetalScratched_Colorable`, `PaintedMetalColorableGlossy`, `PaintedMetal_Clean` | MESH | tiling metal, 100% paintable (flat ADD). Default for armor-style surfaces |
-| `Atlas1Colorable`, `Atlas3_Colorable`, `Atlas4_Colorable` | DECAL_CUTOUT | cube detail atlases, 57-77% paintable; unpainted parts keep their own colour |
+| `Atlas1Colorable`, `Atlas3_Colorable`, `Atlas4_Colorable` | DECAL_CUTOUT | cube detail atlases, 56-77% paintable; unpainted parts keep their own colour |
 | `PanelingColorable`, `ButtonsAtlas_Colorable` | DECAL_CUTOUT | panelling and buttons decals, 45-82% paintable |
 | `Doodads`, `InteriorWall`, `FabricColorable`, `SolarPanel_colorable`, `Stereolith`, `Monolith` | MESH | 79-100% paintable |
-| `Grating`, `cockpit_*` | MESH | 68-78% paintable, with AO baked in |
+| `Grating` | ALPHA_MASKED | 70% paintable, AO baked into the ADD red channel; `Grating_alphamask` cuts the holes |
+| `Cockpit`, `CockpitSmall`, `CockpitFighter_Interior` | MESH | `Cockpit` 68% paintable; `CockpitSmall` 78%, AO baked in; `CockpitFighter_Interior` 64%, emissive 36%. `CockpitLarge` takes no paint (emissive 22% only) |
+
+The `cockpit_*` names (`cockpit_exterior_*`, `cockpit_small_*`) are texture files, not materials. Only `Grating` and
+`CockpitSmall` bake AO into the ADD red channel; `Cockpit`, `CockpitLarge` and `CockpitFighter_Interior` have flat AO
+[HARD, ModSDK `Materials.xml`; ADD maps read].
 
 Fixed-colour siblings share the same atlas and UVs but are not paintable: `*_Darker`, `*_VeryDark`, `*_Yellow`,
 `*_Chrome`, `Atlas3_Darker`, `Atlas4_Chrome`. Swap between a Colorable and a fixed sibling without changing
 UVs [SOFT, same atlas file names in the table].
 
-`PaintedMetalScratched_*` looks clean on vanilla blocks: Keen's own library points those names at the clean
-`PaintedMetal*` textures, and the vanilla `.mwm` files store those [HARD, `vanilla-materials.md`, "Where Keen's SDK
-library differs"]. SEUT's library keeps the scratched textures, so on a mod block the Scratched variant really shows
-scratched edges. Pick it for that look; to match a vanilla part, use the clean material.
+`PaintedMetalScratched_*` looks clean on vanilla blocks, which use the clean textures under those names
+(`vanilla-materials.md`, "Where Keen's SDK library differs from SEUT's"). SEUT's library keeps the scratched textures, so on a mod
+block the Scratched variant shows scratched edges, and paint does not cover them [HARD, shader and textures read]:
+about 35% of `PaintedMetalScratchedColorable_cm`'s texels have metalness 0.7 or more (75th percentile 0.965), so the
+metalness rule above leaves those scratches bare metal, while the clean `PaintedMetalColorable_cm` sits at 0.40. Paint
+also keeps the colour map's brightness, and the scratched map varies about three times as much (std 0.026 against
+0.009). Its 100% paint share in the table is the flat 4 x 4 ADD alone. Pick it for that look; to match a vanilla
+part, use the clean material.
+One in-game look showed no wear on a paintable part [owner, `bpy-recipes.md`, "Edge-only wear"]; that part may have
+carried the clean material SEUT's importer swaps in for Scratched names [SOFT]. Before changing edge-wear advice,
+give the user an in-game test with a part freshly linked to SEUT's `PaintedMetalScratched_Colorable`.
 
 Paint keeps a colour map's brightness: the painted value is the colour map's value plus half the paint's value
 offset [HARD, `colorize_1` read in the export colorize shader; owner saw the result in game]. So a paintable
@@ -82,9 +100,7 @@ lines, vents, hazard stripes, buttons, text, labels. Vanilla list: `Atlas1`, `At
 `PanelingDarkerNoReskin`, `TextAtlas`, `TextAtlasDark`. Decal quads need an offset from the base surface to
 avoid z-fighting: about 1.5 mm (SKILL.md, "Decals before geometry"; `bpy-recipes.md`, "Decal offset").
 `DECAL` and `DECAL_NOPREMULT` are other techniques for decal-style transparency (no vanilla library material
-uses them). Technique count over the 165 library materials [HARD, read from `Materials.blend`]: `MESH` 119,
-`DECAL_CUTOUT` 19, `GLASS` 18, `ALPHA_MASKED` 7 (`CargoNet`, `Fish`, `Grating`, `GratingMetallic`,
-`IngotsAtlas`, `MonolithText`, `StereolithText`), `HOLO` 4.
+uses them). How many library materials use each technique, and which are `ALPHA_MASKED`: `vanilla-materials.md`.
 
 **Decal materials are for flat quads only** [HARD, seen in game; cause SOFT]. A dome built from real geometry
 with `ButtonsAtlas_Darker` rendered with broken transparency (parts of the dome were cut off by objects
@@ -123,7 +139,7 @@ SEUT flags these 17 and prints W012 when a model uses one: `AquariumGlass`, `Bra
   `AquariumGlass`, `Emissive` for `LightPanel_Light` (41 vanilla lights use it). For a small red lamp, a red
   region from `ButtonsAtlas_*` on a flat decal quad (never on a 3D dome). A local copy of a flagged material
   that still points at the same textures only hides W012. Re-read the flag with a background Blender
-(`blender -b Materials.blend --python ...`) after SEUT asset updates.
+  (`blender -b Materials.blend --python ...`) after SEUT asset updates.
 
 ## Emissive materials and state-driven glow
 
@@ -156,7 +172,7 @@ which walks every subpart recursively; seen in game on a WeaponCore turret built
 `Emissive` face on an azimuth or elevation subpart changed colour with power on and off, with no WeaponCore
 emissive definition. So moving parts can carry state lights without script work.
 
-**Glow needs real geometry**: no decal sheet glows except `TextAtlas` (faintly). Put `Emissive` on a real
+**Glow needs real geometry**: no decal sheet glows except `TextAtlas` and `TextAtlasDark` (faintly; 21% emissive). Put `Emissive` on a real
 face (a lens recessed in a bezel, a window plate), not on a decal quad.
 
 **`EmissiveAtlas` layout** (the texture behind `Emissive`) [HARD, read from the textures]: the top half
@@ -232,8 +248,8 @@ face shows the same colour; for a lamp in the player's paint colour use `Emissiv
 ## Screens, glass, holo
 
 `ScreenArea*` / `TransparentScreenArea*` mark LCD surfaces (the rotated variants orient the screen).
-`GLASS`, `HOLO`, `SHIELD` materials must match a TransparentMaterials SubtypeId [HARD, wiki]; the library has
-18 GLASS and 4 HOLO materials. `Terminal` is the keypad / terminal panel look (MESH, 50% emissive).
+`GLASS`, `HOLO`, `SHIELD` materials must match a TransparentMaterials SubtypeId [HARD, wiki]; counts per technique are in
+`vanilla-materials.md`. `Terminal` is the keypad / terminal panel look (MESH, 50% emissive).
 
 For glass the player should see through, use `WindowRectangularOutside` (the window blocks' outer glass,
 reflectivity 0.1), not `GlassOutside` (0.7, otherwise the same settings): it read as a dark mirror that hid the
@@ -364,10 +380,10 @@ to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along 
 | PaintedMetal_VeryDark | MESH | no ADD texture |
 | PaintedMetal_Yellow | MESH | no ADD texture |
 | PaintedMetalColorableGlossy | MESH | paint 100% |
-| PaintedMetalScratched_Colorable | MESH | paint 100% |
+| PaintedMetalScratched_Colorable | MESH | paint 100% by the ADD; the scratches stay bare metal under paint ("Paintable (colorable) families") |
 | PaintedMetalScratched_Darker | MESH | no ADD texture |
 | PaintedMetalScratched_VeryDark | MESH | no ADD texture |
-| PaintedMetalScratched_Yellow | MESH | no ADD texture. Worn edges; vanilla blocks that name it render the clean `PaintedMetal_Yellow` textures (Keen's library), so use `PaintedMetal_Yellow` to match them (`kitbash.md`) |
+| PaintedMetalScratched_Yellow | MESH | no ADD texture. Worn edges on a mod block; vanilla blocks render it clean (`vanilla-materials.md`), so use `PaintedMetal_Yellow` to match them |
 | PanelingColorable | DECAL_CUTOUT | paint 45% |
 | PanelingDarker | DECAL_CUTOUT | fixed color |
 | PanelingDarkerNoReskin | DECAL_CUTOUT | fixed color |

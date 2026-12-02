@@ -21,11 +21,16 @@ allowed-tools: Read
 SEUT turns a Blender scene into an `.mwm` model plus an SBC block definition. The game ignores Blender's
 look: shape, UVs, material *name*, collision, bounding box and empties are what ship. Model for those.
 
-Tags: **[HARD]** read in SEUT source or the wiki. **[SOFT]** inferred or field-tested, verify before relying on it.
-**[owner]** what the user the model was built for saw in game or asked for in a review.
-Everything below was checked against SEUT 1.2.1 on Blender 4.5 unless marked "unverified". Opening, editing
-and exporting a kitbashed block (model, LODs, collision) also works on SEUT 1.2.2-alpha.3 with Blender 5.3
-(2026-11-26); the rest is not rechecked there.
+Tags: **[HARD]** read in SEUT source, game code, docs or game files, or run, measured or seen and recorded.
+**[SOFT]** inferred, or seen once without a check: verify before relying on it. **[owner]** what the user the
+model was built for (the owner) saw in game or asked for.
+Two setups were used: SEUT 1.2.1 on Blender 4.5.10 for most of the skill, and SEUT 1.2.2-alpha.3 on Blender 5.3
+for a kitbashed block's edit and export (model, LODs, collision), `scripts/views.py`, Blender Lab's MCP, the Keen
+style survey, boolean cutter UVs and Import Complete on a vanilla model. `references/sources.md` says what ran where.
+
+Contents: Use these tools first; Workflow; Driving the live Blender (MCP); Rules that fail silently or late;
+Reusing SE textures; Decals before geometry (default); Interaction points highlight real geometry (default style);
+Reference files.
 
 ## Use these tools first
 
@@ -85,9 +90,10 @@ Background: `blender -b <file>.blend --python <skill>/scripts/<script>.py -- <ar
    non-ASCII names, unapplied collision modifiers, or geometry outside the bounding box.
 8. **Export** (`scene.export`) needs a saved .blend, a mod path and an `...\Models\...` export folder, and a
    3D viewport context override, through the MCP or from a background `blender -b` run that borrows the
-   file's saved window (which leaves the user's open Blender alone). Tested end to end on SEUT 1.2.1 (model, LODs, collision, SBC);
-   the exact recipe and its traps are in `references/bpy-recipes.md` ("Export through the MCP"). Loading the
-   result in game is a separate check only the user can do, so don't remind them it is untested in game.
+   file's saved window (which leaves the user's open Blender alone). Run end to end on SEUT 1.2.1 (model, LODs,
+   collision, SBC) and on SEUT 1.2.2-alpha.3 (model, LODs, collision); the exact recipe and its traps are in
+   `references/bpy-recipes.md` ("Export through the MCP"). Only the user can load the result in game: give them
+   in-game test steps.
    **Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
    offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
    models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
@@ -106,14 +112,16 @@ checkable steps and leave the scene tidy.
 
 1. **Which MCP.** Two kinds connect to a live Blender, and everything here works with either [HARD, both used]:
    - **Blender Lab's MCP** (tools `mcp__Blender__*`; Blender 5.1 and later, blender.org/lab/mcp-server): run code
-     with `execute_blender_code` and assign a dict to `result` (prints and lists do not come back);
+     with `execute_blender_code`, which returns `{status, result, stdout}`: assign return data to `result` as a dict
+     (a list is refused); printed output comes back as `stdout` [HARD, run 2026-12-01].
      `execute_blender_code_for_cli` runs code on a saved .blend in a background Blender. It has no `look`.
    - **A community MCP** such as `mcp-for-blender` (Blender 3.0 and later, so the one for 4.x): `get_addon_status`,
      `get_scene_info`, `look`, and an `execute_blender_code` that returns what the code prints.
    Start with one short call that returns the Blender version, `bpy.data.filepath` and whether SEUT is loaded
    (`hasattr(bpy.types.Scene, "seut")`). Ask for facts with a short script that returns only the fields you need:
-   it costs far fewer tokens than a whole-scene or hierarchy dump. Recipes here print; with Blender Lab's MCP,
-   return `result = {...}` instead. Calls that time out on an idle Blender: `references/errors.md`, step 5.
+   it costs far fewer tokens than a whole-scene or hierarchy dump. Recipes here print, which works with both; with
+   Blender Lab's MCP, `result = {...}` gives structured data. Calls that time out on an idle Blender:
+   `references/errors.md`, "Calls time out though Blender is idle".
 2. Plan from dimensions and the reference before writing geometry. With a picture, read
    `references/reference-images.md` first: extract proportions into a dimension table, then build to it.
    With straight-on views, measure every blockout pass and have a separate critic review it:
@@ -123,7 +131,7 @@ checkable steps and leave the scene tidy.
 3. One change per script; print only what you need (names, counts, dimensions).
 4. **Check after each meaningful change** with the first tool in "Use these tools first". The MCP's own `look`:
    `mode=angles` with `views` for shape, `shading=wireframe` for topology, `max_size` 400-512 for quick checks.
-   `scripts/views.py` [HARD on Blender 5.3, live and background; written for 4.x too, not yet run there] tiles the
+   `scripts/views.py` [HARD on Blender 5.3, live and background; SOFT on 4.x, written for it] tiles the
    views into one small PNG: `graze` (the low-angle view below), `camera` or any direction; solid, material,
    wireframe, xray or rendered shading; `center` with `distance` for close-ups.
    Compare with the reference, fix the largest difference first.
@@ -131,16 +139,12 @@ checkable steps and leave the scene tidy.
    or overhanging parts) and a **wireframe shot** (catches intersecting geometry) alongside the 3/4 and close-up
    views (`design-detailing.md`, `measured-modelling.md`).
    `look`, `mode=angles` included, opens no new window in the Windows taskbar [owner: none seen over a session
-   of angle checks]. The windows the owner minded were SEUT's icon render previews, one per render and about ten
-   in a session (render icons in a background Blender instead, rule below), and the console window `blender.exe`
-   opens: it stays open, and closing it closes Blender. Launch the UI with `blender-launcher.exe`, which has none
-   (`references/errors.md`).
-   LOD copies and collision sit on top of the Main model, so a bare `look` shows them stacked: hide the other
-   collections (`layer_collection.hide_viewport`) or offset the objects temporarily before checking one
-   (`views.py` renders only the `collection` or `objects` you pass).
-   A render (`bpy.ops.render.render`) ignores that viewport hide: set `hide_render` on the collision and LOD
-   objects for the render and back afterwards [HARD: a collision cylinder drew over a cut-in bay, filled its gaps
-   and put false lines and notches on every part, and two critic rounds reported them as modelling faults].
+   of angle checks]. The windows the owner minded were SEUT's icon previews (rule below) and the console window
+   of `blender.exe` (launch with `blender-launcher.exe` instead: `references/errors.md`).
+   LOD copies and collision sit on top of the Main model, so a bare `look` or render shows them stacked: check
+   one collection at a time. For `look`, hide the others (`layer_collection.hide_viewport`) or offset the objects
+   for a moment; `views.py` renders only the `collection` or `objects` you pass; for a render, hide the rest as in
+   `references/bpy-recipes.md`, "Preview renders" [HARD].
 5. Build new work in its own scene; do not delete or reshuffle the user's objects unless asked.
 6. **Checkpoint before every risky edit** (reducing segments, deleting faces, moving or re-splitting parts,
    anything that rewrites existing meshes): commit the .blend if the folder is under git, otherwise
@@ -204,15 +208,14 @@ shape reference at most, and ask before spending credit.
   the section no longer matches the main model's. Export each LOD once with its section objects renamed to the
   base name and the clashing ones moved aside, then put the names back: `references/bpy-recipes.md` ("Export
   through the MCP"). Check the result with `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <lod>.mwm`.
-- **A `detector_conveyor*` empty is also the conveyor connection point** [HARD, game code]: put it in the cell
-  it belongs to, facing the neighbour. `references/interaction-highlights.md`.
-- **Conveyor-only blocks: no crossbars, yellow shutter, no mesh highlight** [SOFT, owner]: if a block is conveyored
-  only for structural routing and has no inventory (similar to the vanilla Structural Platform Conveyor or conveyor pipes),
-  it does not need the yellow crossbars, latch strips, or full cargo hatch dressing. Keep the recessed shutter clean,
-  use `Conveyor_Yellow` material for the shutter face (not grey `Conveyor`), and do NOT configure a mesh highlight on the conveyor
-  empty (highlighting tricks players into thinking the block has an inventory). `references/keen-style.md`,
-  `references/interaction-highlights.md`.
-- **Linking a subpart scene from script can crash Blender** [HARD, seen once on 4.5.10]: save first, set
+- **A `detector_conveyor*` empty is also the conveyor connection point** [HARD, game code]: put it inside the
+  cell whose face carries the port, offset from that cell's centre toward the neighbour; it need not reach the
+  neighbour. `references/interaction-highlights.md`, "Conveyor connection points".
+- **A port with no inventory behind it gets a bare connection point** [HARD, game code and vanilla models; look
+  SOFT, owner]: an unlinked `detector_conveyorline_N` empty, as on vanilla conveyor junctions and tubes, links the
+  line and draws nothing when aimed at; `detector_conveyor_N` opens the inventory and terminal. Give its shutter
+  the `Conveyor_Yellow` material. `references/interaction-highlights.md`, "Conveyor connection points".
+- **Linking a subpart scene from script can crash Blender** [SOFT, seen once on 4.5.10]: save first, set
   `linkSubpartInstances = False` on the main scene, make the subpart empty the active object, then set
   `empty.seut.linkedScene`. The add-dummy and add-subpart operators also leave the new empty unparented.
   `references/bpy-recipes.md` ("Subparts, dummies, mirroring and mountpoints from script").
@@ -226,39 +229,32 @@ shape reference at most, and ask before spending credit.
   came into Blender with every muzzle a quarter turn about X, and the re-exported blocks fired up or down out of
   the block [owner, in game]. After export, compare each muzzle with the vanilla `.mwm` using `scripts/mwm_dummies.py`,
   turn wrong ones in their local frame, then restart the game.
-- **Never loop over a live `collection.all_objects` / `bpy.data.objects` while creating or removing data, or
-  while changing visibility** [HARD, three Blender 4.5.10 crashes in `pyrna_prop_collection_iter_next`; the third
-  set `hide_render` in a loop over `all_objects` right after toggling `layer_collection.hide_viewport`]: copy first,
-  `objs = list(col.all_objects)`, then build meshes, remove temp meshes, link objects, hide. Save before each step.
-  `references/bpy-recipes.md` ("Moving parts between .blend files, LODs from script"). At session start record
+- **Copy a live collection before looping over it** [HARD, three Blender 4.5.10 crashes]: `objs =
+  list(col.all_objects)` before creating or removing data or changing visibility in the loop.
+  `references/bpy-recipes.md`, "Moving parts between .blend files, LODs from script". At session start record
   `bpy.app.binary_path` and `bpy.data.filepath`; after a crash see `references/errors.md` ("When Blender
   crashes or the MCP connection drops").
-- **Removing a mesh also deletes every object still using it** [HARD, a model's main object vanished and was
-  saved into a checkpoint that way]: check `m.users == 0` before `bpy.data.meshes.remove(m)`, and run helper
-  scripts with `exec(code, {...})` in their own namespace, since a helper's loop variable can rebind yours.
-  `references/bpy-recipes.md` ("Moving parts between .blend files").
-- **Render icons in a background Blender, not with `icon_render_preview`** [owner]: each preview render adds a
-  window to the user's Blender (about ten piled up in one session), and closing them from script crashed Blender.
-  `scripts/icon_render_bg.py` renders the saved .blend with no window (`references/bpy-recipes.md`, "Without a
-  window"). If you do use the preview, leave its windows open, save before each render and tell the user to
-  close them when you are done. Subparts need manual collection instancing to
-  appear in the icon, and `scene.update_subpart_instances` crashed Blender on nested subparts. Recipe in
-  `references/bpy-recipes.md` (icons, step 4). Vanilla icons are full colour since Warfare III. Keen's SE Icon
-  Studio (ModSDK `Tools\SEIconStudio`) renders whole mods with no Blender and gets a turret's azimuth and elevation
-  right, but usually turns other animated subparts wrong [owner]: render those in Blender (`bpy-recipes.md`, "SE Icon Studio").
-- **Do not call `scene.export_all_scenes` on a file with several scenes from script** [HARD, crashed Blender
-  4.5.10 twice]: export each scene with `scene.export` instead. `references/bpy-recipes.md`.
+- **Removing a mesh also deletes every object still using it** [HARD]: check `m.users == 0` first.
+  `references/bpy-recipes.md`, "Moving parts between .blend files, LODs from script".
+- **Render icons with `scripts/icon_render_bg.py` in a background Blender** [owner]: SEUT's `icon_render_preview`
+  adds a window to the user's Blender per render. Subparts, Warfare III's full-colour icons and Keen's SE Icon
+  Studio: `references/bpy-recipes.md`, "Icons".
+- **On a file with several scenes, export each scene with `scene.export`, not `scene.export_all_scenes`, from
+  script** [HARD, crashed Blender 4.5.10 twice with two scenes; worked with one].
+  `references/bpy-recipes.md`, "import_complete and export_all_scenes".
 - **A decal face whose corners all share one U (or one V) renders its normal map flipped** [HARD, seen on
   mitred seam tips]: the face has no tangent direction. Give every decal face real UV area in both directions.
-  `references/atlas-regions.md` ("Panel lines").
+  `references/atlas-regions.md` ("Joins and ends").
 - **Panel seam grooves are lopsided, so a seam laid the other way round shows a jog** [HARD, read from the
   normal map; owner saw it where seams wrapped over an edge]: lay every seam strip by one direction rule for the
   whole model, and carry seams over edges onto the bevel instead of stopping them short. `references/atlas-regions.md`
   ("Groove direction", "Seams over edges and bevels").
-- **Tiling texture scale depends on the kind of block** [HARD, owner-observed]: armor-style blocks want about
-  0.05 UV per metre, functional blocks about 0.40 to 0.5. `references/materials.md`.
-- **Re-exporting with `export_sbc_type = 'new'` writes `<SubtypeId>_1.sbc`** instead of overwriting. Use
-  `'new'` once, then `'none'`.
+- **Tiling texture scale depends on the kind of block**: armor-style blocks start at about 0.05 UV per metre
+  [SOFT, extrapolated: `references/materials.md`], functional blocks at Keen's measured 0.40 [HARD:
+  `references/keen-style.md`].
+- **Re-exporting with `export_sbc_type = 'new'` writes `<SubtypeId>_1.sbc`** [HARD, SEUT source] instead of
+  overwriting. Use `'new'` or `'update'` for the first export, then `'update'`.
+  `references/bpy-recipes.md`, "Export through the MCP".
 - **A component `Count` above 65,535 skips the whole mod at load** [HARD, `ushort` in game code; seen in game]:
   the error names some other file. Split big counts into several entries of the same subtype.
   `references/errors.md` ("Game load errors from the block SBC").
@@ -266,8 +262,8 @@ shape reference at most, and ask before spending credit.
 - **Collision outside the bounding box** makes the game fall back to cube collision [HARD, wiki].
 - **Concave collision** gets filled in by Havok; split it into convex pieces [HARD, wiki].
 - **Collision shapes ignore rotation.** Apply transforms, then add the rigid body; redo it after any edit
-  [HARD, wiki]. Collision loads at game start, so restart the game to see collision changes (a model or texture reload does
-  not cover it [SOFT, wiki; not tested]).
+  [HARD, wiki]. Collision loads at game start, so restart the game to see collision changes [SOFT, wiki;
+  Workflow step 8].
 - **Custom shader node trees are ignored** and flagged (E053). Appearance comes from texture files plus
   the SEUT technique and parameters only [HARD].
 - **One collision model per block.** Separate Main and BS collision models misbehave [HARD, wiki].
@@ -328,8 +324,9 @@ did once the two lay side by side, until the decals were snapped.)
 
 Terminals, inventories, keypads and conveyor ports get a detector empty linked to a separate mesh
 (the screen panel, keypad or port frame), so aiming at them outlines that part instead of a bare box.
-Model the part as its own object, then use `add_highlight_empty`. Details and the vanilla small cargo
-container breakdown: `references/interaction-highlights.md`.
+Model the part as its own object, then use `add_highlight_empty`. A conveyor port with no inventory behind it is
+the exception: a bare connection point (rule above). Details and the vanilla small cargo container breakdown:
+`references/interaction-highlights.md`.
 
 ## Reference files
 
@@ -338,22 +335,22 @@ container breakdown: `references/interaction-highlights.md`.
 | `references/hard-surface.md` | building geometry: blockout, cuts, bevels, topology checks, bmesh snippets |
 | `references/reference-images.md` | the user supplies a picture, blueprint or photo to match |
 | `references/measured-modelling.md` | a blockout from straight-on views: signed-off reference sheet, silhouette and landmark (detail placement) check per pass (`scripts/ortho_measure.py`), separate critic |
-| `references/bpy-recipes.md` | scripting scenes, collections, materials, collision through the Blender MCP |
+| `references/bpy-recipes.md` | scripting scenes, collections, materials, collision, export, icons, shaped parts, bevels, decals and preview renders through the Blender MCP |
 | `references/modeling-rules.md` | geometry, bevels and normals, collision, LOD, build stages, empties, mountpoints, mirroring |
 | `references/materials.md` | picking or creating materials, texture types, techniques, atlas UV workflow |
 | `references/setup.md` | the user has not installed Blender, SEUT, Havok or the ModSDK yet; first model; testing in game (credits Chipstix213's tutorial series) |
 | `references/kitbash.md` | Reusing parts of vanilla models (crates, frames, ports, panels) instead of modelling them from scratch: import recipe |
-| `references/atlas-regions.md` | UV-mapping a decal quad onto a specific piece of Atlas1-4, ButtonsAtlas, Decals or TextAtlas (UV boxes per piece); finding a decal by kind, shape or relief (tags; `scripts/find_decal.py vent round`) |
+| `references/atlas-regions.md` | UV-mapping a decal quad onto a specific piece of Atlas1-4, ButtonsAtlas, Decals or TextAtlas (UV boxes per piece); laying seams, joins and welds; finding a decal by kind, shape or relief (tags; `scripts/find_decal.py vent round`) |
 | `references/materials-catalog.md` | choosing a material by behaviour: paintable, decal, or emissive and state-driven glow; emissive presets and colours |
 | `references/vanilla-materials.md` | choosing one of the 165 vanilla materials by name |
 | `references/block-scenes.md` | laying out Main, LODs, build stages and collision for a complete block; vanilla LOD distances |
 | `references/doors-subparts.md` | doors, hatches or any block with animated subparts: scene setup, orientation quirk, advanced door SBC fields |
 | `references/characters-and-animation.md` | a playable/NPC character, creature, or handheld weapon animation controller (outline only) |
-| `references/weapons-turrets.md` | turrets, weapons or tools (ConveyorSorter, WeaponCore, ToolCore): subpart chain, muzzle and camera dummies |
+| `references/weapons-turrets.md` | turrets, weapons or tools (ConveyorSorter, WeaponCore, ToolCore): block type, subpart tree, clearance, muzzle and camera dummies, config names, splitting into subpart scenes |
 | `references/pipeline.md` | any build past a plain box: stage order and gates, builder scripts vs the .blend as source of truth, the freeze, telling the user where the job stands |
 | `references/design-detailing.md` | designing and detailing any block: design doc, blockout, shaped parts, openings, equipment, bolts, wear, seams, decals, labels, review checks |
 | `references/keen-style.md` | making a block look vanilla: Keen's measured sizes for chamfers, layers, surface layout, standard parts (ports, terminals, vents, hatches), panel lines, bolts, signs and materials, large and small grid, newer and classic style |
-| `references/turret-design.md` | turret or weapon specifics on top of that: subpart chain, clearance, gun and muzzle, ammo path |
+| `references/turret-design.md` | designing a turret or weapon's look on top of `design-detailing.md`: what the design doc adds, structure and moving parts, gun and muzzle, ammo path (the technical setup is in `weapons-turrets.md`) |
 | `references/interaction-highlights.md` | any terminal, inventory, keypad, conveyor port or door interaction point |
 | `references/errors.md` | any SEUT error or warning, and the pre-export checklist |
-| `references/sources.md` | where each fact came from, and what is still unverified |
+| `references/sources.md` | where each fact came from, what the owner confirmed in game, and what is still open |

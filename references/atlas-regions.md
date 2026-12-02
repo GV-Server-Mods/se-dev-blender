@@ -2,6 +2,11 @@
 
 Where each piece sits in the vanilla decal atlases, so a decal quad can be UV-mapped to a known piece instead of guessing.
 
+Contents: Which materials use which atlas; Tags; Mapping a piece onto a quad; Laying seams, joins and welds
+(Panel lines, Joins and ends, Overlap order, Lines on a material border, Inherited seams, Pointing a vanilla half
+strip, Groove direction, Seams over edges and bevels, Mirrored faces, Riveted bands, Weld lines); Atlas1; Atlas2;
+Atlas3; Atlas4; ButtonsAtlas; Decals_Atlas_A_01; TextAtlas; Regenerating.
+
 - UV values use Blender's convention: (0, 0) is the **bottom left** of the image, so they can be typed straight into the UV editor.
 - Boxes are bounding boxes of the piece's pixels in the `_alphamask` texture, reported as fractions of the full image.
 - `px` is the piece size at the texture's full resolution.
@@ -13,6 +18,9 @@ Where each piece sits in the vanilla decal atlases, so a decal quad can be UV-ma
   that cannot be boxed without catching a neighbour (diamonds, nested chevrons, diagonal splits, an L-shaped
   pipe, the X-panel triangles) have outlines, and a repeating pattern or a multi-part panel is one decal.
   The raw numbers, outlines included, are in `atlas-regions.json`.
+- An outline is listed under its atlas's table: use it as the decal face's shape, with the same points as
+  positions and UVs, then triangulate. `inside` rows sit within a larger opaque piece, so their boxes are measured
+  from the colour or normal map instead of snapped.
 
 ## Which materials use which atlas
 
@@ -92,47 +100,199 @@ where the normal map's z is lowest and the colour darkest. Atlas3 10 (concentric
 k = 0.4675; its alpha runs out at 0.497.
 
 **Cropping a piece without Pillow** (for a contact sheet or a pixel check) [HARD, run on Windows]: PowerShell's
-`System.Drawing` reads the asset TIFs (`<SEUT Assets>\Textures\Models\Cubes\*.TIF`, 2048 px). Pixel rows count
-from the top, so a box's top row is `(1 - v1) * 2048`:
+`System.Drawing` reads the asset TIFs (`<SEUT Assets>\Textures\Models\Cubes\*.TIF`). Atlas4 and TextAtlas are
+1024 px square, the other sheets 2048 px (each section's "Full size" line); `Decals_Atlas_A_02_alphamask` is
+1024 px though its colour map is 2048 (`PanelingDarker` uses A_01's alphamask, so the boxes still fit). Pixel rows
+count from the top, so a box's top row is `(1 - v1) * size`:
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
-$src = [System.Drawing.Image]::FromFile('C:\SE_Assets\Textures\Models\Cubes\Decals_Atlas_A_01_cm.TIF')
+$src = [System.Drawing.Image]::FromFile('<SEUT Assets>\Textures\Models\Cubes\Decals_Atlas_A_01_cm.TIF')
 $box = [System.Drawing.Rectangle]::new(0, 1689, 2048, 74)        # piece 55: x, top row, width, height
 $out = [System.Drawing.Bitmap]::new($box.Width, $box.Height, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
 [System.Drawing.Graphics]::FromImage($out).DrawImage($src, [System.Drawing.Rectangle]::new(0, 0, $box.Width, $box.Height), $box, [System.Drawing.GraphicsUnit]::Pixel)
 $out.Save("$env:TEMP\piece55_cm.png", [System.Drawing.Imaging.ImageFormat]::Png)
 ```
 
-## Regenerating
+## Laying seams, joins and welds
 
-1. In Blender, run `scripts/extract_atlas_regions.py` through the Blender MCP (set `ASSET_TEXTURES` and `OUT_DIR` first). It writes `regions.json` and `<atlas>_prev.png`.
-2. Run `python scripts/annotate_atlas.py <OUT_DIR>` to draw numbered boxes.
-3. Read the annotated images and fix descriptions. For touching pieces, add rough rectangles to `SPLIT_HINTS`.
+How to lay line decals (panel seams, rivet bands, weld beads) so that joins, ends and edges read as one cut. The
+pieces are in the tables below: `Decals_Atlas_A_01` 49-61 and `Atlas4` 3.
 
-How the full-resolution pass worked, and what the owner's review caught [HARD]:
-- Draw a generous rectangle per piece, then snap it to the pixels inside at 2048 px. Snapping only shrinks a box,
-  so a hint drawn too small stays clipped; draw them large but clear of neighbours.
-- Snap at a low alpha (0.02), grown only through pixels connected to the piece: a 0.5 cutoff dropped soft edges
-  (bolt halos, faded grunge borders, bevel strips), while a global low cutoff caught haze and neighbours.
-- Where pieces touch (a gauge tile against a chain strip, grime drips under a scratched strip), cut both boxes on
-  the emptiest row or column between them, then check every pair of boxes for overlap.
-- Use an outline when a box cannot avoid a neighbour: a diamond's four corners, nested chevrons, a square or
-  diamond split along a diagonal, an L-shaped pipe, a tile stepping around a strip's end. Cut a diagonal pair
-  down the middle of the gap between its halves, which need not run corner to corner (Atlas2 85-88).
-- Check every box and every outline for alpha it cuts, down to 1 px: the owner saw 1-2 px cuts on letter
-  bottoms, triangle corners and diagonal halves that a check hiding growth under 3 px had passed. Widen an
-  outline until it holds every texel of its piece and none of a neighbour's.
-- Pieces inside a sign or panel cannot be snapped (the background is opaque): measure them from the colour
-  texture (dark pixels for a barcode, red for a prohibition circle) and give icons a square centred on the icon.
-- Tiles laid edge to edge (four food icons on one strip, colour bands in one stripe row) get equal boxes from the
-  strip they sit on, split at the real colour changes, not by eye.
-- Draw review outlines just outside each box; a line on the box edge hides the piece's outermost pixels and makes
-  the box look clipped.
+### Panel lines
+
+`Decals_Atlas_A_01` strips 51, 54 and 58 and Atlas4 piece 3 are panel seams [HARD, read from the `_ng` and `_cm`
+textures, used on a model]. Their colour is a flat mid grey and the line comes from the normal map, so put
+them on the paintable variant (`PanelingColorable`, `Atlas4_Colorable`) on painted surfaces or the dark one
+(`PanelingDarker`, `Atlas4_Darker`) on dark fixed metal, not on `Decals` (which would paint a grey band).
+Keen's choice [HARD, measured on 60 vanilla models]: newer blocks use Atlas4 piece 3, in the variant that matches
+the surface under it; classic blocks use strip 58 or 61; no vanilla model uses 51 or 54 as a seam. Keen's line width:
+13-23 mm (median 16) on newer large-grid blocks, 7-12 mm (median 10) on small grid, 29-51 mm (median 37) on classic
+blocks (one user also found 1 cm right and 2 cm heavy on a part about 1.3 m across [SOFT]). Map V exactly across
+the piece's box (Atlas4 piece 3 is transparent outside it, so a quad whose V runs past the box draws narrower than
+the quad) and U along its length; U past 1 wraps within the same strip, so a long ring or seam can use
+`u = length * 0.5`. Where Keen puts lines (insets, spacing, corners, how much of a face): `keen-style.md`, "Panel
+lines". Build the band from many short quads that follow the surface (rings, meridians, radial lines), 1.5 mm off
+it like every decal (SKILL.md). On a curved surface a flat quad's middle sits about `length² / (8 × radius)` below
+its corners, so keep the quads short enough that this sag stays well under the offset, and check with a ray cast
+(`bpy-recipes.md`, "Decal offset").
+
+### Joins and ends
+
+A stem that stops square at a cross seam looks pasted on [HARD, rendered; owner asked]. Stop the stem's band half a
+cross-width short, then close it with two triangles meeting at a tip on the cross seam's centre line, tip UV at the
+middle of the strip (`v = (v0 + v1) / 2`), side corners at `v0` and `v1`. Give the tip its own U as well (offset by
+its distance along the seam times the U scale): with one U for all three corners the triangle has no tangent
+direction and the groove renders flipped (seen in a render). That compresses each half of the groove into a
+45-degree mitre against the cross groove. Where the tip overlaps the cross seam, face order decides which one shows
+("Overlap order"). Free ends get the same pointed cap, extended half a width past the end. Polyline corners mitre by
+themselves when each row's side vector comes from the averaged tangent.
+
+The same cap works at any angle [HARD, rendered; owner: square T-ends were wrong]: end the stem's centre line on
+the cross seam's centre line, stop each side of the band where it reaches the cross seam's near edge (a line in
+the face), and close the end with the tip at the centre-line point. A stem that runs into the corner of two
+seams (a diagonal into a T) stops each side on whichever near edge it reaches last and puts its tip where the
+centre lines cross. A square end, even one cut flush along the cross seam, still reads as pasted on.
+
+The exception is a very shallow meeting (about 20 degrees) far from the origin [SOFT, rendered, not seen in game]:
+the tip becomes a sliver several centimetres long, and the vertex rounding breaks its thin rows into shards. There,
+run the stem on in rows about 25 mm long and end it flush along the cross seam's near edge; pull back any corner that
+already lies past that edge.
+
+### Overlap order
+
+Inside one decal mesh, where a stem's tip overlaps its cross seam, the face drawn later shows [SOFT: GPUs draw a
+mesh's triangles in index order; seen in a render, not yet in game]. Sort the faces so the cross seams and outlines
+come first (`bm.faces.sort(key=...)`, then `bm.faces.index_update()`). Face order, not height, decides what shows:
+keep stem and cross seam at the one decal offset (SKILL.md, "Decals before geometry"). A stem lifted about 1 mm
+more only changes what the Blender viewport shows.
+
+### Lines on a material border
+
+A seam line that separates two textures (a plate's outline where the material changes, the foot of a raised part)
+is centred on that border, half on each side, never inset inside one of them [owner, rendered: a chrome plate
+outlined in a dark gap]. Inset, the strip leaves a sliver of the inner surface between its outer edge and the
+border, and the sliver shows as a thin light (or dark) edge on the wrong side of the line. Build the material
+border and the line from the same centre polyline so they cannot drift apart. At the foot of a raised part (a pad,
+a lip) lay only the half strip on the open side: centre line on the foot, V from the middle of the box to its outer
+edge; the other half would lie under the part. Keen's centred door does the same (`keen-style.md`, "Panel lines",
+Examples).
+
+### Inherited seams
+
+These rules cover every seam on the model, not only the ones you lay [owner: had to ask for every junction to be
+mitred on a deck another author laid]. When you take over a model (another author's pass, a vanilla kitbash), list
+its seam junctions and line ends first and fix them before adding decals. Seen: single quads with square ends
+overlapping at every join, rim lines stopping inside a corner pad, and a vanilla joint line tapering to nothing just
+past a cross seam. Rebuild such a network as closed, mitred outlines plus pointed stems, outlines first in the mesh.
+
+### Pointing a vanilla half strip
+
+Keen often lays a line as two half-width strips whose outer V runs past the piece's box into transparent atlas, so
+only part of each quad's width shows [HARD, rendered]. Cut to a point the plain way, its visible edge ends short of
+the tip and leaves a dark notch. Move each side corner back from the tip by the cross seam's half-width divided by
+`frac`, the visible share of the strip's width: `frac = (box_edge - v_centre) / (v_outer - v_centre)` in V.
+
+### Groove direction
+
+Piece 51's groove is lopsided [HARD, read from the `_ng` texture of `Decals_Atlas_A_01`; owner saw the jog]. Across
+the strip its normal map tilts towards `v1` over the first 11 px and towards `v0` over the last 16 px, so the wide
+wall is on the `v1` side. Two strips laid in opposite directions meet with a visible jog, most often where one seam
+wraps from one face onto the next. Pick one rule in world space and use it for the whole model, for example `v1`
+towards the rear for seams running across the block, `v1` towards +X for seams running front to back, and the same
+side (inside or outside) all the way round a closed outline. Apply it when building each strip (reverse the polyline
+when its first segment's `v1` side breaks the rule), then check it: from each seam face's positions and UVs, solve
+the world direction V increases in and count the faces that break the rule. Piece 58 is one-sided by design; measure
+54 the same way before using it.
+
+### Seams over edges and bevels
+
+A seam that stops short of an edge leaves a gap at each bevel, and it shows from most angles [HARD, rendered; owner
+saw a gap at every edge]. Run every seam that crosses a plate edge right up to the edge, and carry it on across the
+next face at the same place along the edge (over a chamfer face too) so the plates read as one cut. To follow the
+bevel, draw the strip flat up to the sharp edge, cut its last 4 cm into 1 cm steps, then move each vertex to the
+nearest point of the bevelled mesh (`BVHTree.FromObject(obj, depsgraph).find_nearest` on the object with its Bevel
+modifier, in object space) and lift it 1.5 mm along that point's normal. The sharp corner lands on the middle of the
+bevel, so the strips from the two faces meet there. Treat a vertex more than 3 cm from the surface as an error and
+report it. A seam end that sits on a face edge needs no cap.
+
+### Mirrored faces
+
+To copy a face's decals onto its mirror (the bottom deck of a two-sided plate, the far side of a symmetric block),
+negate the mirrored axis, reverse each face's vertex order, keep the UVs, and negate the same axis in each corner's
+custom normal [HARD, rendered 2026-11-29]. Negating alone leaves the face pointing inward. With the winding reversed
+it points out, but the copy is still a mirror image: (U, V, normal) turns left-handed, and a TextAtlas "R" copied
+this way read backwards from outside. Seams, outlines, bolts and other symmetric pieces come out right, and each
+groove shades as the mirror of its original, so the two sides match. Text, signs, arrows and other one-handed art
+read backwards: lay those again on the new face, or reverse U inside the piece's own region (`u = u0 + u1 - u`,
+which also fixes a sign laid mirrored by mistake).
+
+### Riveted bands
+
+`Decals_Atlas_A_01` pieces 50 and 53 look alike in colour but not in relief [HARD, read from the `_ng` and alpha
+textures; owner saw the difference]. In 53 (and band 60) both normal channels tilt in towards each dot, as in
+`Atlas4` piece 2's bolt holes and opposite to piece 6's raised blocks, so they are recessed dimples. In 50 (and
+band 59) the green channel tilts out like a dome, so with light from above or below the heads read raised; the
+red channel still tilts in, so light from the side makes them read recessed [SOFT: 50 looks like 53 flipped top
+to bottom with its green values left as they were]. Use 59 for raised rivets, 60 for dimples. Both rows: 23 px
+dots every 68.27 px (30 per U span, the first centred at 6 px), filling the 26 px strip and centred in the
+109 px band; the ends match, so they wrap cleanly. The band's pitch is `0.626` times its width (at `0.171` m
+wide, one rivet per side of a 48-sided, 0.82 m radius drum).
+
+### Weld lines
+
+`Decals_Atlas_A_01` piece 55 is a weld bead (overlapping ripples in the colour and normal maps, ragged alpha edges)
+[HARD, read from the A_01 and A_02 colour, normal and alpha textures, and rendered; owner saw beads in game], and the
+bead sits at the same place on the `Decals_Atlas_A_02` sheet, so it works on `PanelingDarker` (dark metal),
+`PanelingColorable` (paint) and `Decals`; compare them in the first render. Map V across the bead and U along it,
+as for panel lines. At about 5 cm wide one U span covers about 1.4 m (the strip is 2048 x 74 px).
+
+- **Repeat one way, from a window inside the capped ends** [owner: mirrored spans read as breaks where the bead
+  turns round]. The ripples point one way, so alternate spans run backwards (U 0 to 1, then 1 to 0) show a break
+  every span. The piece's ends are capped: texels 0 and 2047 are a crease in the normal map and the
+  `PanelingDarker` colour fades dark from about texel 2020, so repeating the full width shows a dark crease at
+  every joint. Repeat texels 62 to 1931 (u 0.0303 to 0.9429): that pair joins as smoothly as two neighbouring
+  columns (A_01 normal, A_02 colour and alpha), about 1.26 m per repeat at 5 cm wide. Seam pieces 51 and 54 have
+  no caps and wrap as they are. For another strip, compare each map's end columns with its median column, and
+  search for the column pair that joins as smoothly as neighbours do.
+- **One direction per line.** Lay every bead along one direction of its edge (say, the edge direction with its
+  first non-zero component positive) and measure U from the world origin along it,
+  `U = position · direction × UV per metre`, so separate beads on one line run on in step.
+- **Joints between repeats.** Put a row of vertices at each repeat boundary and give each face the repeat it lies
+  in, `u = u0 + U - n × window`. Cut those rows square across the strip, each side's vertex where its own U
+  reaches the boundary: a mitred end shifts the side corners along the strip (5 cm seen), and a row lerped
+  between them straddles the joint. Keep the window a few dozen texels inside the caps so a tip that reaches past
+  a joint still lands on clean texture, then check that every bead UV lies in the clean range.
+- **Beads round a bevel** [owner: the harsh welded edge needed "a little bevel", on the corner and on the weld
+  decal both]. A rounder bevel alone changed nothing: the bead was still drawn in flat facets with a crease down
+  its middle. Bevel welded corners rounder than plate edges (2.5 cm in 6 segments, each step under the 30 degree
+  smoothing angle), lay the bead on the bevelled surface as in "Seams over edges and bevels" with 8 rows across
+  (seams need 4), then merge its vertices and shade it smooth.
+  - **Check the bevel is there under every weld** [HARD, measured; owner saw welded corners with no bevel at all]:
+    the Bevel modifier's `use_clamp_overlap` (on by default) shrinks a bevel to fit the shortest neighbouring
+    edge, and on a part with short edges near its welded corners it shrank them to zero width. Turn it off on
+    welded parts, then check the evaluated mesh for flipped and self-intersecting faces. Take a cross-section
+    under a few beads to confirm the bevel's steps are there.
+  - **Keep the laid bead off the surface between its vertices** [HARD, measured; owner saw a bead 0.06 mm off the
+    surface z-fight in game as a jagged line]. Each face is flat, so it dips into the bevel between vertices
+    laid on it. Across the bead, a row crossing one of a 4-segment bevel's folds dipped about 1.1 mm; 6 segments
+    fixed it. Along the bead, a long face dips wherever the bevel bends along the weld: corner patches where
+    bevels meet, and mitred ends. Before laying, add cross-steps along the strip wherever an edge between two
+    laid vertices dips more than 0.25 mm below its ends (sample every cm, halve the step until it passes). Give
+    every row the same steps so the strip stays in one piece, and let a mitred end face blend into its tip across
+    the steps so it can split too. Do not split faces after laying (bmesh `subdivide_edges`): faces that get only
+    some edges cut become many-sided polygons, and they fold once their new vertices are laid.
+  - In a concave groove the lifted point is nearer the other face: push it out along that face's normal until it
+    clears both. Check every bead's gap at face centres and edge midpoints: aim for at least 0.7 mm with a 1.5 mm
+    lift [SOFT].
+
+Round joints get a ring of short quads; a fillet weld in an inside corner is a strip at 45 degrees across the
+corner, one edge on each face. Which joints get a weld: `design-detailing.md`, "Every joint says how it was
+made".
 
 ## Atlas1
 
-Full size 2048 x 2048 px, 12 pieces, re-catalogued at full resolution and checked against the owner's markup. The schematic panel (11) is one decal: its plates, rings, bars, discs and cable run are not separate pieces. The X inside the octagon frame (8) also works on its own. Repeating patterns (five dimples, six slots, 25 holes) are one decal each.
+Full size 2048 x 2048 px, 12 pieces. The schematic panel (11) is one decal: its plates, rings, bars, discs and cable run are not separate pieces. The X inside the octagon frame (8) also works on its own. Repeating patterns (five dimples, six slots, 25 holes) are one decal each.
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |
 |---|---|---|---|---|---|---|---|
@@ -155,13 +315,14 @@ Outlines (UV points in order; the piece's polygon uses the same points as positi
 
 ## Atlas2
 
+Full size 2048 x 2048 px, 89 pieces. `inside` rows are pieces within a larger sign.
+
 Warfare III (1.211) re-exported all four Atlas2 textures on 2026-11-16 with the layout unchanged [HARD, pixel diff
 against SEUT's TIFs; not checked in game]: the cargo label block ("MXS-2859-B / NET / TARE", pixels 24,1222 to
-311,1590) moved 1-2 px at its edges, and the rest changed only by re-compression. The boxes below still hold.
-SEUT's TIFs stay at the old version until "Update Textures from Game Files" is run again; catalogue this sheet again
-after that.
-
-Full size 2048 x 2048 px, 89 pieces. Re-catalogued at full resolution and checked piece by piece against the owner's markup. Boxes are snapped to every pixel with alpha above 0.02 that is connected to the piece, so faint edges are inside; where two pieces touch, the boundary sits on the emptiest line between them. `inside` rows are pieces within a larger sign (no transparent border to snap to; measured from the colour texture). Pieces whose box would overlap a neighbour have an outline instead (listed under the table; use the outline as the decal face's shape with the same points as UVs, then triangulate).
+311,1590) moved 1-2 px at its edges, and the rest changed only by re-compression. The boxes below were measured on
+SEUT's older TIFs and fit the game's textures too, apart from those 1-2 px. SEUT's TIFs stay at the old version
+until "Update Textures from Game Files" is run again; after that, re-run "Regenerating" on this sheet to pick up the
+moved pixels.
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |
 |---|---|---|---|---|---|---|---|
@@ -269,7 +430,7 @@ Outlines (UV points in order; the piece's quad or polygon uses the same points a
 
 ## Atlas3
 
-Full size 2048 x 2048 px, 46 pieces, re-catalogued at full resolution and checked against the owner's markup. The 6 x 10 dimple grid (46) is one decal.
+Full size 2048 x 2048 px, 46 pieces. The 6 x 10 dimple grid (46) is one decal.
 
 The X panel is four independent decals (42-45), not one [owner; HARD, normal map read and seen in game]:
 the top (42) and right (44) triangles are recessed (debossed) and the left (43) and bottom (45) are raised
@@ -340,7 +501,7 @@ Outlines (UV points in order; the piece's polygon uses the same points as positi
 
 ## Atlas4
 
-Full size 1024 x 1024 px, 6 pieces, re-catalogued at full resolution and checked against the owner's markup. The four trapezoid pockets (1) are one decal that repeats along a line; the five bands tile horizontally.
+Full size 1024 x 1024 px, 6 pieces. The four trapezoid pockets (1) are one decal that repeats along a line; the five bands tile horizontally.
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |
 |---|---|---|---|---|---|---|---|
@@ -362,7 +523,7 @@ stretch U a little to land one block per facet (or per two) of a faceted cylinde
 
 ## ButtonsAtlas
 
-Full size 2048 x 2048 px, 66 pieces, re-catalogued at full resolution. Panels are snapped to their pixels; single keys on a panel are `inside` rows (the panel is opaque around them, so the box is measured, not snapped) and can be used as small decals on their own. Each key's box runs to the
+Full size 2048 x 2048 px, 66 pieces. Single keys on a panel are `inside` rows and can be used as small decals on their own. Each key's box runs to the
 outer edge of its recess: the outer of the light lip in the colour map and the last tilted texel of the bevel
 in the normal map [HARD, measured; owner: colour alone stopped short on the dark keys, whose faces are darker
 than the recess line]. Its outline rounds the corners (radius 4 px, 11 px on F1-F6) so no square panel
@@ -471,7 +632,7 @@ Outlines (UV points in order; the piece's quad or polygon uses the same points a
 
 ## Decals_Atlas_A_01
 
-Full size 2048 x 2048 px, 61 pieces, re-catalogued at full resolution and checked against the owner's markup. Boxes include the faint faded edges connected to each piece. Rows 59-61 are combined strips (a riveted band, a dimpled band and a double strip); their parts are also listed on their own for variety.
+Full size 2048 x 2048 px, 61 pieces. Rows 59-61 are combined strips (a riveted band, a dimpled band and a double strip); their parts are also listed on their own for variety.
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |
 |---|---|---|---|---|---|---|---|
@@ -541,153 +702,11 @@ Outlines (UV points in order; the piece's quad or polygon uses the same points a
 
 - 23 pipe elbow: thin bent pipe, L-shaped (outline; its box would cover the small square plate): (0.1239, 0.742), (0.1967, 0.7426), (0.2099, 0.7471), (0.2185, 0.7547), (0.2232, 0.7624), (0.2257, 0.7725), (0.2257, 0.8448), (0.2104, 0.8448), (0.2104, 0.7744), (0.2071, 0.7652), (0.2017, 0.7602), (0.1949, 0.7579), (0.1239, 0.7579)
 
-**Panel lines** [HARD, read from the `_ng` and `_cm` textures, used on a model]: strips 51, 54 and 58 here and
-Atlas4 piece 3 are panel seams. Their colour is a flat mid grey and the line comes from the normal map, so put
-them on the paintable variant (`PanelingColorable`, `Atlas4_Colorable`) on painted surfaces or the dark one
-(`PanelingDarker`, `Atlas4_Darker`) on dark fixed metal, not on `Decals` (which would paint a grey band).
-Keen's choice [HARD, measured on 60 vanilla models]: newer blocks use Atlas4 piece 3, in the variant that matches
-the surface under it; classic blocks use strip 58 or 61; no vanilla model uses 51 or 54 as a seam. Keen's line width:
-13-23 mm (median 16) on newer large-grid blocks, 7-12 mm (median 10) on small grid, 29-51 mm (median 37) on classic
-blocks (one user also found 1 cm right and 2 cm heavy on a part about 1.3 m across [SOFT]). Map V exactly across
-the piece's box (Atlas4 piece 3 is transparent outside it, so a quad whose V runs past the box draws narrower than
-the quad) and U along
-its length; U past 1 wraps within the same strip, so a long ring or seam can use `u = length * 0.5`. Where Keen
-puts lines (insets, spacing, corners, how much of a face): `keen-style.md`, "Panel lines". Build the
-band from many short quads that follow the surface (rings, meridians, radial lines), 1.5 mm off it like every
-decal (SKILL.md). On a curved surface a flat quad's middle sits about `length² / (8 × radius)` below its
-corners, so keep the quads short enough that this sag stays well under the offset, and check with a ray cast
-(`bpy-recipes.md`, "Decal offset").
-**Joins and ends** [HARD, rendered; owner asked]: a stem that stops square at a cross seam looks pasted on. Stop
-the stem's band half a cross-width short, then close it with two triangles meeting at a tip on the cross
-seam's centre line, tip UV at the middle of the strip (`v = (v0 + v1) / 2`), side corners at `v0` and `v1`.
-Give the tip its own U as well (offset by its distance along the seam times the U scale): with one U for all
-three corners the triangle has no tangent direction and the groove renders flipped (seen in a render).
-That compresses each half of the groove into a 45-degree mitre against the cross groove. Lift the stem about
-1 mm more than the cross seam so it draws on top. Free ends get the same pointed cap, extended half a width
-past the end. Polyline corners mitre by themselves when each row's side vector comes from the averaged tangent.
-The same cap works at any angle [HARD, rendered; owner: square T-ends were wrong]: end the stem's centre line on
-the cross seam's centre line, stop each side of the band where it reaches the cross seam's near edge (a line in
-the face), and close the end with the tip at the centre-line point. A stem that runs into the corner of two
-seams (a diagonal into a T) stops each side on whichever near edge it reaches last and puts its tip where the
-centre lines cross. A square end, even one cut flush along the cross seam, still reads as pasted on.
-The exception is a very shallow meeting (about 20 degrees) far from the origin [SOFT, rendered]: the tip becomes a
-sliver several centimetres long, and the vertex rounding breaks its thin rows into shards. There, run the stem on
-in rows about 25 mm long and end it flush along the cross seam's near edge; pull back any corner that already
-lies past that edge. Not yet seen by an owner in game.
-**Lines on a material border** [owner, rendered: a chrome plate outlined in a dark gap]: a seam line that separates
-two textures (a plate's outline where the material changes, the foot of a raised part) is centred on that border,
-half on each side, never inset inside one of them. Inset, the strip leaves a sliver of the inner surface between its
-outer edge and the border, and the sliver shows as a thin light (or dark) edge on the wrong side of the line. Build
-the material border and the line from the same centre polyline so they cannot drift apart. At the foot of a raised
-part (a pad, a lip) lay only the half strip on the open side: centre line on the foot, V from the middle of the box
-to its outer edge; the other half would lie under the part. Keen's centred door does the same (`keen-style.md`,
-"Panel lines", Examples).
-**Inherited seams** [owner: had to ask for every junction to be mitred on a deck another author laid]: these
-rules cover every seam on the model, not only the ones you lay. When you take over a model (another author's
-pass, a vanilla kitbash), list its seam junctions and line ends first and fix them before adding decals. Seen:
-single quads with square ends overlapping at every join, rim lines stopping inside a corner pad, and a vanilla
-joint line tapering to nothing just past a cross seam. Rebuild such a network as closed, mitred outlines plus
-pointed stems, outlines first in the mesh.
-**Pointing a vanilla half strip** [HARD, rendered]: Keen often lays a line as two half-width strips whose outer V
-runs past the piece's box into transparent atlas, so only part of each quad's width shows. Cut to a point the
-plain way, its visible edge ends short of the tip and leaves a dark notch. Move each side corner back from the
-tip by the cross seam's half-width divided by `frac`, the visible share of the strip's width:
-`frac = (box_edge - v_centre) / (v_outer - v_centre)` in V.
-
-**Groove direction** [HARD, read from the `_ng` texture of `Decals_Atlas_A_01`; owner saw the jog]: piece 51's
-groove is lopsided. Across the strip its normal map tilts towards `v1` over the first 11 px and towards `v0`
-over the last 16 px, so the wide wall is on the `v1` side. Two strips laid in opposite directions meet with a
-visible jog, most often where one seam wraps from one face onto the next. Pick one rule in world space and use it
-for the whole model, for example `v1` towards the rear for seams running across the block, `v1` towards +X for
-seams running front to back, and the same side (inside or outside) all the way round a closed outline. Apply it
-when building each strip (reverse the polyline when its first segment's `v1` side breaks the rule), then check
-it: from each seam face's positions and UVs, solve the world direction V increases in and count the faces that
-break the rule. Piece 58 is one-sided by design; measure 54 the same way before using it.
-**Mirrored faces** [HARD, rendered 2026-11-29]: to copy a face's decals onto its mirror (the bottom deck of a
-two-sided plate, the far side of a symmetric block), negate the mirrored axis, reverse each face's vertex order,
-keep the UVs, and negate the same axis in each corner's custom normal. Negating alone leaves the face pointing
-inward. With the winding reversed it points out, but the copy is still a mirror image: (U, V, normal) turns
-left-handed, and a TextAtlas "R" copied this way read backwards from outside. Seams, outlines, bolts and other
-symmetric pieces come out right, and each groove shades as the mirror of its original, so the two sides match.
-Text, signs, arrows and other one-handed art read backwards: lay those again on the new face, or reverse U
-inside the piece's own region (`u = u0 + u1 - u`, the fix for a mirrored sign in `bpy-recipes.md`).
-**Overlap order inside one decal mesh** [SOFT: GPUs draw a mesh's triangles in index order; seen in a render,
-not yet in game]: where a stem's tip overlaps its cross seam, the face drawn later shows. Sort the faces so the
-cross seams and outlines come first (`bm.faces.sort(key=...)`, then `bm.faces.index_update()`), and keep the 1 mm
-lift above for the Blender view.
-
-**Seams over edges and bevels** [HARD, rendered; owner saw a gap at every edge]: a seam that stops short of an
-edge leaves a gap at each bevel, and it shows from most angles. Run every seam that crosses a plate edge right
-up to the edge, and carry it on across the next face at the same place along the edge (over a chamfer face too)
-so the plates read as one cut. To follow the bevel, draw the strip flat up to the sharp edge, cut its last 4 cm
-into 1 cm steps, then move each vertex to the nearest point of the bevelled mesh
-(`BVHTree.FromObject(obj, depsgraph).find_nearest` on the object with its Bevel modifier, in object space) and
-lift it 1.5 mm along that point's normal. The sharp corner lands on the middle of the bevel, so the strips from
-the two faces meet there. Treat a vertex more than 3 cm from the surface as an error and report it. A seam end
-that sits on a face edge needs no cap.
-
-**Riveted bands** [HARD, read from the `_ng` and alpha textures; owner saw the difference]: 50 and 53 look
-alike in colour but not in relief. In 53 (and band 60) both normal channels tilt in towards each dot, as in
-`Atlas4` piece 2's bolt holes and opposite to piece 6's raised blocks, so they are recessed dimples. In 50 (and
-band 59) the green channel tilts out like a dome, so with light from above or below the heads read raised; the
-red channel still tilts in, so light from the side makes them read recessed [SOFT: 50 looks like 53 flipped top
-to bottom with its green values left as they were]. Use 59 for raised rivets, 60 for dimples. Both rows: 23 px
-dots every 68.27 px (30 per U span, the first centred at 6 px), filling the 26 px strip and centred in the
-109 px band; the ends match, so they wrap cleanly. The band's pitch is `0.626` times its width (at `0.171` m
-wide, one rivet per side of a 48-sided, 0.82 m radius drum).
-
-**Weld lines** [HARD, read from the A_01 and A_02 colour, normal and alpha textures, and rendered; SOFT until
-seen in game]: piece 55 is a weld bead (overlapping ripples in the colour and normal maps, ragged alpha edges),
-and the bead sits at the same place on the `Decals_Atlas_A_02` sheet, so it works on `PanelingDarker` (dark
-metal), `PanelingColorable` (paint) and `Decals`; compare them in the first render. Map V across the bead and U
-along it, as for panel lines. At about 5 cm wide one U span covers about 1.4 m (the strip is 2048 x 74 px).
-
-- **Repeat one way, from a window inside the capped ends** [owner: mirrored spans read as breaks where the bead
-  turns round]. The ripples point one way, so alternate spans run backwards (U 0 to 1, then 1 to 0) show a break
-  every span. The piece's ends are capped: texels 0 and 2047 are a crease in the normal map and the
-  `PanelingDarker` colour fades dark from about texel 2020, so repeating the full width shows a dark crease at
-  every joint. Repeat texels 62 to 1931 (u 0.0303 to 0.9429): that pair joins as smoothly as two neighbouring
-  columns (A_01 normal, A_02 colour and alpha), about 1.26 m per repeat at 5 cm wide. Seam pieces 51 and 54 have
-  no caps and wrap as they are. For another strip, compare each map's end columns with its median column, and
-  search for the column pair that joins as smoothly as neighbours do.
-- **One direction per line.** Lay every bead along one direction of its edge (say, the edge direction with its
-  first non-zero component positive) and measure U from the world origin along it,
-  `U = position · direction × UV per metre`, so separate beads on one line run on in step.
-- **Joints between repeats.** Put a row of vertices at each repeat boundary and give each face the repeat it lies
-  in, `u = u0 + U - n × window`. Cut those rows square across the strip, each side's vertex where its own U
-  reaches the boundary: a mitred end shifts the side corners along the strip (5 cm seen), and a row lerped
-  between them straddles the joint. Keep the window a few dozen texels inside the caps so a tip that reaches past
-  a joint still lands on clean texture, then check that every bead UV lies in the clean range.
-- **Beads round a bevel** [owner: the harsh welded edge needed "a little bevel", on the corner and on the weld
-  decal both]. A rounder bevel alone changed nothing: the bead was still drawn in flat facets with a crease down
-  its middle. Bevel welded corners rounder than plate edges (2.5 cm in 6 segments, each step under the 30 degree
-  smoothing angle), lay the bead on the bevelled surface as in "Seams over edges and bevels" with 8 rows across
-  (seams need 4), then merge its vertices and shade it smooth.
-  - **Check the bevel is there under every weld** [HARD, measured; owner saw welded corners with no bevel at all]:
-    the Bevel modifier's `use_clamp_overlap` (on by default) shrinks a bevel to fit the shortest neighbouring
-    edge, and on a part with short edges near its welded corners it shrank them to zero width. Turn it off on
-    welded parts, then check the evaluated mesh for flipped and self-intersecting faces. Take a cross-section
-    under a few beads to confirm the bevel's steps are there.
-  - **Keep the laid bead off the surface between its vertices** [HARD, measured; owner saw a bead 0.06 mm off the
-    surface z-fight in game as a jagged line]. Each face is flat, so it dips into the bevel between vertices
-    laid on it. Across the bead, a row crossing one of a 4-segment bevel's folds dipped about 1.1 mm; 6 segments
-    fixed it. Along the bead, a long face dips wherever the bevel bends along the weld: corner patches where
-    bevels meet, and mitred ends. Before laying, add cross-steps along the strip wherever an edge between two
-    laid vertices dips more than 0.25 mm below its ends (sample every cm, halve the step until it passes). Give
-    every row the same steps so the strip stays in one piece, and let a mitred end face blend into its tip across
-    the steps so it can split too. Do not split faces after laying (bmesh `subdivide_edges`): faces that get only
-    some edges cut become many-sided polygons, and they fold once their new vertices are laid.
-  - In a concave groove the lifted point is nearer the other face: push it out along that face's normal until it
-    clears both. Check every bead's gap at face centres and edge midpoints: aim for at least 0.7 mm with a 1.5 mm
-    lift [SOFT until seen in game].
-
-Round joints get a ring of short quads; a fillet weld in an inside corner is a strip at 45 degrees across the
-corner, one edge on each face. Which joints get a weld: `design-detailing.md`, "Every joint says how it was
-made".
+Panel seams, the rivet and dimple bands and the weld bead (49-61) are laid as in "Laying seams, joins and welds".
 
 ## TextAtlas
 
-Full size 1024 x 1024 px, 38 pieces, re-catalogued at full resolution. Letters and digits share a cap height (about 123 px); Q's tail drops below it.
+Full size 1024 x 1024 px, 38 pieces. Letters and digits share a cap height (about 123 px); Q's tail drops below it.
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |
 |---|---|---|---|---|---|---|---|
@@ -729,3 +748,32 @@ Full size 1024 x 1024 px, 38 pieces, re-catalogued at full resolution. Letters a
 | 36 | 0.1572 | 0.0215 | 0.2422 | 0.1416 | 87x123 | digit 9 | text glyph flat hull console cargo |
 | 37 | 0.3027 | 0.0215 | 0.3877 | 0.1416 | 87x123 | digit 0 | text glyph flat hull console cargo |
 | 38 | 0.4688 | 0.0137 | 0.792 | 0.1641 | 331x154 | human silhouette, lying on its side (head to the right, one arm raised) | marking glyph flat console cargo |
+
+## Regenerating
+
+1. In Blender, run `scripts/extract_atlas_regions.py` through the Blender MCP (set `ASSET_TEXTURES` and `OUT_DIR` first). It writes `regions.json` and `<atlas>_prev.png`.
+2. Run `python scripts/annotate_atlas.py <OUT_DIR>` to draw numbered boxes.
+3. Read the annotated images and fix descriptions. For touching pieces, add rough rectangles to `SPLIT_HINTS`.
+4. Write the checked boxes, descriptions, tags and outlines into this file's tables and into `atlas-regions.json`.
+   No script does this step. `scripts/find_decal.py` reads the tables here and `scripts/keen_check.py` reads the
+   JSON, so keep the two in step.
+
+How the full-resolution pass worked, and what the owner's review caught [HARD]:
+- Draw a generous rectangle per piece, then snap it to the pixels inside at full resolution. Snapping only shrinks
+  a box, so a hint drawn too small stays clipped; draw them large but clear of neighbours.
+- Snap at a low alpha (0.02), grown only through pixels connected to the piece: a 0.5 cutoff dropped soft edges
+  (bolt halos, faded grunge borders, bevel strips), while a global low cutoff caught haze and neighbours.
+- Where pieces touch (a gauge tile against a chain strip, grime drips under a scratched strip), cut both boxes on
+  the emptiest row or column between them, then check every pair of boxes for overlap.
+- Use an outline when a box cannot avoid a neighbour: a diamond's four corners, nested chevrons, a square or
+  diamond split along a diagonal, an L-shaped pipe, a tile stepping around a strip's end. Cut a diagonal pair
+  down the middle of the gap between its halves, which need not run corner to corner (Atlas2 85-88).
+- Check every box and every outline for alpha it cuts, down to 1 px: the owner saw 1-2 px cuts on letter
+  bottoms, triangle corners and diagonal halves that a check hiding growth under 3 px had passed. Widen an
+  outline until it holds every texel of its piece and none of a neighbour's.
+- Pieces inside a sign or panel cannot be snapped (the background is opaque): measure them from the colour
+  texture (dark pixels for a barcode, red for a prohibition circle) and give icons a square centred on the icon.
+- Tiles laid edge to edge (four food icons on one strip, colour bands in one stripe row) get equal boxes from the
+  strip they sit on, split at the real colour changes, not by eye.
+- Draw review outlines just outside each box; a line on the box edge hides the piece's outermost pixels and makes
+  the box look clipped.

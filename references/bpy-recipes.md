@@ -1,8 +1,30 @@
-# bpy recipes for SEUT (verified on SEUT 1.2.1, Blender 4.5)
+# bpy recipes for SEUT
 
-Run these through `execute_blender_code`. Work in small steps and print what changed.
+Run on SEUT 1.2.1 with Blender 4.5.10 unless a section's tag names SEUT 1.2.2-alpha.3 with Blender 5.3 (or another
+version). Tags as in SKILL.md.
 
-## Scene and collections [verified]
+Run these through `execute_blender_code`. Work in small steps and return what changed. Blender Lab's MCP returns
+`{status, result, stdout}`: assign the data to `result` as a dict (a list is refused), and printed output comes back
+as `stdout` [HARD, run 2026-12-01]. A community MCP returns what the code prints.
+
+## Contents
+
+- Scene and collections
+- Mesh into Main, bevel, UV, material
+- Link a vanilla material
+- Collision object
+- Multi-piece blocks, diagonal members, UVs
+- Export through the MCP (From a background Blender, Base section names on the LODs, `export_sbc_type`)
+- Icons (Without a window, SEUT's icon renderer, Icon style and SE Icon Studio)
+- Moving parts between .blend files, LODs from script (`import_complete` and `export_all_scenes`)
+- Shaped parts and booleans (Booleans, Moving vertices of a textured part, Triangle budget, Buried faces)
+- Bevels and shading (Flat faces next to smoothed bevels, Shading check, Matching vanilla shading, Edge-only wear)
+- Decals from script (Bolt decals, Decal offset, Stripe bands round a cylinder, Rivets, blocks and holes round a faceted part, Decals on curved surfaces)
+- Preview renders
+- Operators seen in the addon source
+- Subparts, dummies, mirroring and mountpoints from script (Quick tools)
+
+## Scene and collections [HARD, run]
 
 ```python
 import bpy
@@ -28,7 +50,7 @@ def seut_col(sc, col_type, index=0, ref=None):
             return c
 main = seut_col(sc, 'main')
 hkt  = seut_col(sc, 'hkt', 1, main)      # collision for Main has type_index 1
-lod1 = seut_col(sc, 'lod', 1, main)      # ALWAYS pass `main` for LODs, see below
+lod1 = seut_col(sc, 'lod', 1, main)      # pass ref=main for LODs (below)
 ```
 
 `LOD1` (ref Main) and `BS1_LOD1` (ref BS1) are both `lod` with `type_index` 1. Without `ref=main` the lookup
@@ -39,7 +61,7 @@ Empty `LOD3` and `BS1..3` collections export without complaint.
 `col_type` values: `seut main hkt lod bs mountpoints mirroring render`. Data lives in `col.seut`
 (`lod_distance`, `ref_col`, `type_index`).
 
-## Mesh into Main, bevel, UV, material [verified]
+## Mesh into Main, bevel, UV, material [HARD, run]
 
 ```python
 import bmesh
@@ -53,10 +75,10 @@ bpy.context.view_layer.objects.active = ob
 Apply modifiers (Bevel, Mirror) before export or collision: unapplied modifiers on collision objects are
 E034. Use `uv.smart_project` only as a starting point; real blocks need islands placed on atlas regions.
 
-## Link a vanilla material [verified]
+## Link a vanilla material [HARD, run]
 
 ```python
-path = r"C:\SE_Assets\Materials\Materials.blend"    # <SEUT Assets>\Materials; read the real path from preferences
+path = r"<SEUT Assets>\Materials\Materials.blend"   # read the real folder from preferences (asset_path, below)
 with bpy.data.libraries.load(path, link=True) as (src, dst):
     dst.materials = [n for n in src.materials if n == "PaintedMetal_Colorable"]
 ob.data.materials.append(bpy.data.materials["PaintedMetal_Colorable"])
@@ -67,11 +89,11 @@ Linked materials are read-only. Textures resolve relative to the library
 Preferences: `bpy.context.preferences.addons['space-engineers-utilities'].preferences` has `asset_path`,
 `game_path`, `havok_path`, `mwmb_path`, `quick_tools`.
 
-## Collision object [verified]
+## Collision object [HARD, run]
 
 ```python
 col = bpy.data.objects.new("Collision1", bpy.data.meshes.new("c1"))
-bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2.45); bm.to_mesh(col.data); bm.free()   # slightly under the block
+bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2.5); bm.to_mesh(col.data); bm.free()    # the model's full extent
 col.data.uv_layers.new(name="UVMap")   # bmesh meshes have no UVs; without one MwmBuilder fails (E044)
 hkt.objects.link(col)
 bpy.context.view_layer.objects.active = col
@@ -110,8 +132,8 @@ def box_project_uv(bm, uv_per_metre, origin=0.37):
             l[uv].uv = (l.vert.co[a] * uv_per_metre + origin, l.vert.co[b] * uv_per_metre + origin)
 ```
 
-Armor-style density is about 0.05 UV per metre, functional blocks about 0.40 to 0.5 (`materials.md`). Check the result
-by comparing UV area to world area per triangle: `sqrt(uv_area / world_area)` is the UV per metre.
+Start armor-style blocks at about 0.05 UV per metre [SOFT: extrapolated] (`materials.md`); functional blocks take the
+measured value in `keen-style.md`. Check the result per triangle: `sqrt(uv_area / world_area)` is the UV per metre.
 
 Collision for angled members: make one collision mesh per piece (a box is fine for an axis-aligned rail),
 and for a diagonal member build the same rotated box, apply rotation and scale, then set the rigid body
@@ -119,7 +141,7 @@ shape to `CONVEX_HULL` (a rotated Box or Cylinder would ignore the rotation). A 
 objects, well under the limit of 10. Collision meshes need UVs too (add the same box projection; any real,
 non-degenerate coordinates work).
 
-Collision meshes should be sized to the model's real extent. Do not inset a full cube.
+Size each collision mesh to the model's real extent: a block that fills its cell gets a full 2.5 m cube.
 
 ## Export through the MCP [HARD, tested on SEUT 1.2.1, Blender 4.5, and SEUT 1.2.2-alpha.3, Blender 5.3]
 
@@ -130,7 +152,7 @@ context. The .blend must be saved, and the Mod folder and Export Folder must exi
 ```python
 s = scn.seut
 s.mod_path = r"<mod folder>"; s.export_exportPath = r"<mod folder>\Models\Cubes\large"
-s.export_sbc_type = 'none'            # 'update' / 'new' also write the CubeBlocks SBC
+s.export_sbc_type = 'update'          # SEUT's default; 'none' and 'new' below
 s.export_deleteLooseFiles = False     # keep *.mwm.log and *.hkt.*.log while debugging; True for the final run
 win = bpy.context.window
 area = next(a for a in win.screen.areas if a.type == 'VIEW_3D')
@@ -176,20 +198,41 @@ def export_lod_with_base_names(lod_collection, export_fn):
             else: obj.name = old; obj.data.name = mname
 ```
 
-- **Small-grid blocks** [HARD, run]: a scene with `gridScale = 'small'` exports as a *Large* block by default
-  (`<CubeSize>Large</CubeSize>`, model path under `Models\Cubes\large\`), because the export flags default to
-  `export_largeGrid = True`, `export_smallGrid = False`. Set `export_smallGrid = True` and
-  `export_largeGrid = False` for a small block to get `<CubeSize>Small</CubeSize>` and `Models\Cubes\small\`. There
-  is also `export_medium_grid` (the video's "large to medium", no scaling). The SBC model path comes from these
-  flags, while the `.mwm` goes to `export_exportPath`, so a mismatch gives an SBC that points at a file that is
-  not there; keep the folder's `large` or `small` in step with the flags. The SBC `Size` swaps Y and Z: a
-  bounding box of 1 x 2 x 1 cells gave `Size x=1 y=1 z=2`.
-- `export_sbc_type = 'new'` writes `Data\CubeBlocks\<SubtypeId>.sbc` (`I004`) [HARD, tested]: TypeId `CubeBlock`,
-  Size from the bounding box, Model path, one `SteelPlate` x10 component, a placeholder icon
-  (`AstronautBackpack.dds`), and `{LOC:DisplayName_<SubtypeId>}` / `{LOC:Description_<SubtypeId>}` names that
-  show as raw text in game unless a localization file supplies them. Edit the SBC for real blocks. Mount
-  points, build stages and mirroring are written when the scene has them (next bullet).
-- What `'new'` and `'update'` write beyond the basics [HARD, read in `seut_ot_export.py` and checked on a
+- **Small-grid blocks** [HARD, run; passes read in `seut_ot_export.py`]: `gridScale` only says what size the
+  scene is built at (0.5 m cells for small, 2.5 m for large: viewport grid, bounding box, mountpoint scale).
+  `export_largeGrid` (default True) and `export_smallGrid` (default False) are two independent passes, each a full
+  export. So a scene with `gridScale = 'small'` exports as a *Large* block by default: that pass scales the model
+  up 5x and writes `<CubeSize>Large</CubeSize>` with the model under `Models\Cubes\large\`. For a small block set
+  `export_smallGrid = True` and `export_largeGrid = False`: no scaling, `<CubeSize>Small</CubeSize>` and
+  `Models\Cubes\small\`. Scaling down (0.2x) happens only on a large scene with `export_smallGrid` on.
+  `export_medium_grid` (the video's "large to medium") shows only while `export_smallGrid` is on; it changes the
+  factors to 3.0 and 0.6 and scales the SBC `Size` by the same. Nothing scales a model twice: each pass applies its
+  factor once to the FBX, the MWM XML's `RescaleFactor` stays 1.0, and the next pass starts fresh. Each pass swaps
+  `\large` and `\small` in `export_exportPath` and builds the SBC Model path from the swapped path, so the two stay
+  in step whenever the path contains a `large` or `small` folder. The SBC `Size` swaps Y and Z: a bounding box of
+  1 x 2 x 1 cells gave `Size x=1 y=1 z=2`.
+- **`export_sbc_type`** [HARD, `seut_scene.py` and `seut_ot_export.py` read; `'new'` and `'update'` run]:
+  - `'none'` skips the SBC step: no CubeBlocks SBC and no TransparentMaterials SBC. The FBX, XML and `.mwm` are
+    still built.
+  - `'new'` writes `Data\CubeBlocks\<SubtypeId>.sbc` (`I004`). If that file exists it writes `<SubtypeId>_1.sbc`,
+    then `_2` and so on, and never touches the old file. A new file holds TypeId `CubeBlock`, Size from the
+    bounding box, the Model path, one `SteelPlate` x10 component, a placeholder icon (`AstronautBackpack.dds`), and
+    `{LOC:DisplayName_<SubtypeId>}` / `{LOC:Description_<SubtypeId>}` names that show as raw text in game unless a
+    localization file supplies them. Mount points, build stages and mirroring are written when the scene has them
+    ("What `'new'` and `'update'` write beyond the basics", below).
+  - `'update'` (SEUT's default) looks for the mod's CubeBlocks entry with that SubtypeId and rewrites only the
+    fields SEUT owns: Icon, CubeSize, Size, Center, Model, MountPoints, BuildProgressModels, MirroringX/Y/Z,
+    MirroringBlock and MirroringCenter. Everything else keeps your edits: TypeId, names, Components,
+    CriticalComponent, BlockPairName, ModelOffset, PCU, IsAirTight and so on. With no entry it writes a new file the
+    way `'new'` does. It rewrites `Icon` too, back to `AstronautBackpack.dds` unless the icon file exists under a
+    `Textures` path ("Icons").
+  - So: `'new'` or `'update'` for the first export, edit the SBC by hand, then `'update'` on later exports, so
+    geometry changes (size, mountpoints, build stages, model path) reach the SBC. Use `'none'` only when the SBC is
+    kept entirely by hand, or when the TransparentMaterials SBCs should not be rewritten. Run `'new'` once only,
+    and delete stray `_1.sbc` files.
+  - Read the value just before exporting [HARD, seen]: it read back as `'new'` after a save and reload though it
+    was set to `'none'` before the save, and the export then wrote an extra `<SubtypeId>_1.sbc`.
+- **What `'new'` and `'update'` write beyond the basics** [HARD, read in `seut_ot_export.py` and checked on a
   scratch block `S4Test`]:
   - `<MountPoints>` from `scene.seut.mountpointAreas`: each area has `side` (front/back/left/right/top/bottom),
     `x`, `y` (centre offset from the face centre, metres) and `xDim`, `yDim` (size, metres). A full face is a
@@ -199,166 +242,8 @@ def export_lod_with_base_names(lod_collection, export_fn):
     give 0.50 and 1.00), files `<SubtypeId>_BS<n>.mwm` beside the main model.
   - `<MirroringX>`, `<MirroringY>`, `<MirroringZ>` from `scene.seut.mirroring_X/Y/Z`. Blender Z maps to SE Y, so
     `mirroring_Z` writes `MirroringY` and `mirroring_Y` writes `MirroringZ`. Values are axis letters (`Y`, `Z`...).
-  - `'update'` rewrites only these geometry-owned elements (Size, Model, MountPoints, BuildProgressModels,
-    mirroring, Icon path) and keeps hand edits (TypeId, names, components, PCU, IsAirTight). So: `'new'` once,
-    edit the SBC by hand, then `'update'` on later exports.
-- Icons [HARD, tested]: SEUT has its own icon renderer (`seut_icon_render.py`, the Icon Render panel). It
-  builds a `Render (<SubtypeId>)` collection with an `Icon Render` empty, an `ICON` camera, key, fill and rim
-  lights, and a compositor tree that gives the blue Space Engineers look (or the full colour render when
-  `renderColorOverlay` is on), then `scene.icon_render_preview` renders the Main model only (LODs, build stages
-  and collision are hidden for the render) and writes `<SubtypeId>.dds`, converted by SEUT's own texture
-  converter (header DX10, format 99 = BC7 sRGB, 128 x 128, the same as vanilla icons). Script recipe:
-  1. `scene.render.filepath = r"<mod>\Textures\GUI\Icons" + "\\"` (it must contain `Textures`; the folder is
-     created if missing). The operator refuses to run while the path is still `/tmp\`.
-  2. `scene.seut.render_output_type = 'dds'` (or `'png'`), `renderResolution = 128`, optionally
-     `renderColorOverlay`, `renderZoom`, `renderDistance`, `renderEmptyLocation`, `renderEmptyRotation` to
-     frame the shot (they move the `Icon Render` empty and camera).
-  3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
-     activates every other scene's render setup (the video author calls that an unfortunate side effect; it
-     does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
-  4. `bpy.ops.scene.icon_render_preview()` under the same override; it opens a render window and ends with
-     `I018` and the file path. Then `renderToggle = 'off'`, which removes the helper objects again.
-     **Leave the preview window open; the user closes it** [owner, 2026-11-01]: it is a small extra window
-     (320 x 256, screen named `temp`). Closing it from script (`bpy.ops.wm.window_close()` under a
-     `temp_override(window=w)`) works, but on a three-scene turret Blender 4.5.10 crashed on the fourth render of
-     a session in which every script rendered and then closed the window (access violation at address 0, no
-     Blender frames in `%TEMP%\<blend>.crash.txt`; cause unknown), so the owner chose the safe side. Each render
-     reuses or adds a preview window; when you are done, tell the user to close them. Never close the user's
-     main window. Save the .blend before each render. Find the main window as the one whose screen is not
-     named `temp` when you need a context override.
-     **Subparts are not in the icon** [HARD, tested]: the renderer shows only the base scene's `Main`
-     collection, so a turret renders as its base plate. Instance each subpart by hand for the render: for every
-     subpart empty, in the base scene and inside the subpart scenes (nested subparts follow on their own),
-     `e.instance_type = 'COLLECTION'; e.instance_collection = <that subpart scene's Main collection>`. Set them
-     back (`instance_type = 'NONE'`, `instance_collection = None`) before saving or exporting. Do not use
-     `scene.update_subpart_instances` for this (note under "Quick tools": it crashed Blender).
-     On a vanilla-type turret or door, whose subpart content is turned 180 degrees in its scene
-     (`modeling-rules.md`, "Which way a subpart faces"), also turn the base scene's subpart empty 180 degrees about
-     Z for the render, and only that one (nested ones follow), then restore its matrix [HARD, run: without it the
-     guns pointed over the turret's back].
-     Frame with SEUT's own settings (`renderZoom`, `renderDistance`, `renderEmptyLocation`,
-     `renderEmptyRotation`) set before `renderToggle = 'on'`, and leave the rig, camera and lights SEUT builds as
-     they are [owner: "Just use SEUT the way it was meant to be used!", after a session overrode its light energies
-     by hand].
-     Framing: `renderEmptyRotation` z turns the model; if the gun points away from the camera, add or subtract
-     180 degrees. Check the PNG's bounding box for clipping; move `renderEmptyLocation` toward the clipped side
-     and lower `renderZoom` until there is a margin on every side.
-  5. The next export with `'new'` or `'update'` writes `Icon` as `Textures\GUI\Icons\<SubtypeId>.dds` because
-     that file exists under `scene.render.filepath`. Copy the file into the mod's `Textures\GUI\Icons`.
-  Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of the 1,279 files in
-  `Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. So set
-  `renderColorOverlay = True` for new blocks, which skips SEUT's blue conversion nodes; the blue filter, SEUT's
-  default, now matches only the old icons. 195 definitions changed their `<Icon>`, mostly to give small-grid blocks
-  icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
-  its own icon too.
-  **SE Icon Studio**, Keen's icon tool [HARD, read in its files; not run by this skill]: new in the ModSDK on
-  2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's override file
-  covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender when a whole mod
-  needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start at"), or when the
-  SBC `<Icon>` paths should follow (option "Update SBC Icon Paths on Export", one DDS per definition).
-  **Subparts in Icon Studio** [owner, 2026-12-01]: a turret whose subparts are only an azimuth and an elevation part
-  renders right. Blocks with other animated subparts usually came out with those parts in the wrong orientation, even
-  Keen's own torpedo launcher (its hatch). Render those in Blender (`icon_render_bg.py --subparts`, below). It reads the game's `Content` folder,
-  the ModSDK folder and a tools folder, all set in Settings before it loads anything; mods through "Load Mod" as
-  `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB DDS like SEUT's, into
-  `Textures\GUI\Icons\Cubes\` (or `Components`, `Items`, `Ammo`). texconv needs the Visual C++ 2012 runtime. No
-  command-line or headless mode was found, and where its PNGs and mod output land is not confirmed.
-  `scene.copy_render_options` and `scene.copy_render_offset` copy these settings to every scene in the file.
-  Run on scratch block `S4Test` [HARD, tested]. An earlier version of this skill said SEUT could not make an
-  icon; that was wrong. The Pillow route (render a PNG, `Image.save('X.dds', pixel_format='DXT5')`) still
-  works as a fallback [HARD, tested] but needs the `seut` collection left visible. Icon loading in game is
-  [SOFT, not yet seen].
-  **Without a window** [HARD, tested]: when the user does not want windows popping up in their Blender [owner],
-  render the saved .blend in a background Blender instead:
-  `blender.exe -b <file.blend> --python scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]]`.
-  It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes
-  the .blend. `--subparts` instances every subpart empty to its subpart scene's Main for this render, so a turret
-  shows whole (item 4 above, without touching the file). `--fit` ignores the saved zoom and empty location: it
-  centres the model and sets the lens so its longest side fills FILL of the frame (default 0.9), measured from
-  128 px test renders, and prints the fill and centre offset of the result; the saved rotation still sets the
-  angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a fixed gun and a turret with two nested subparts, blue
-  filter and full colour; fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the compositor is a
-  node group (`scene.compositing_node_group`; `scene.node_tree`, the Composite node and MixRGB are gone) and the
-  engine is `BLENDER_EEVEE`; the script builds the same tree either way. Point the Render Layers node's `scene` at
-  the icon scene: left alone it renders the file's active scene, which in a turret file was a subpart scene
-  ("Cannot render, no camera") [HARD, tested]. With that, the other scenes stay in the file, and `--subparts` needs
-  them [HARD, run on Blender 4.5.10: a fix that deleted the other scenes first left the turret's base alone; a
-  non-active scene of a 67-scene icon file rendered right with them kept, with and without `--fit`]. For icons that
-  match Keen's, pass `--fit 0.77`: Keen's fill about 75 to 79% (below), the default 0.9 fills more.
-  Then convert with SEUT's own preset, `texconv.exe <png> -ft DDS -f BC7_UNORM_SRGB -pmalpha -srgb -y -o <dir>`
-  (texconv is in the add-on's `tools` folder). The result had SEUT's format (128 x 128, BC7 sRGB, 8 mips, same file
-  size). "Cannot relocate indirectly linked library" lines in its output are harmless. Inside the live MCP session
-  `save_render` wrote no pixels for a render started from the MCP timer, so render there only through SEUT's operator.
-  **Full colour that matches Keen's icons** [HARD, measured; the owner asked for it, 2026-11-22: "make the lighting
-  match a little closer to keens", "white balance and tone"]. With `renderColorOverlay` on, SEUT's compositor still
-  applies the lift it tunes for the blue look (Color Correction midtones gain 2.0, shadows gain 2.5; Bright/Contrast
-  0.35/0.35), and Blender 4.x renders with the AgX view transform, which SEUT never sets. Together they flatten the
-  render: shadows at 44 of 255 against Keen's 12, highlights 154 against 176, no warmth. Leave SEUT's rig as built
-  unless the user asks for this; when they do, calibrate on a vanilla model they share a style with: render Keen's
-  own block through the same rig and compare it with Keen's icon (percentiles of luminance over opaque pixels, channel
-  means). For a vanilla suspension and 3x3 wheel against `WheelSuspension3x3Right` these matched (average colour 78/76/74 against
-  81/77/77): view transform Standard, Color Correction gains 1/1, contrast 0.25, fill light x0.15, key light x1.6
-  with colour (1, 0.95, 0.95), exposure +1.4, and a gentle curve (display points 0.16->0.15, 0.36->0.44,
-  0.68->0.70). A tone curve alone pushed hard enough to match the histogram speckled the rubber texture, and a
-  white-balance gain tinted the blacks red: get the contrast and warmth from the lights, and use the curve only to finish.
-  Keen's full colour icons come from Icon Studio, about 75 to 79% fill. Its default camera is 35 degrees up and 135
-  around (the 45 degree diagonal; SEUT's default is 20 up), but Keen sets many blocks by hand.
-  **Keen's icon cameras** [HARD, read in Keen's override file, the copy built into `SEIconStudio.pck`: 438 of its
-  1,479 entries set a camera]. The file is `default_icon_render_overrides.json` next to `SEIconStudio.exe`, one entry
-  per subtype: `"cam_rot": [-up, -around, 0]` and an optional `"model_rot": [x, y, z]` that turns the model, in radians.
-  - 20 up, 155 around is Keen's camera for long, tall and big blocks, not only weapons (87 entries): every turret and
-    missile launcher, all thrusters, drills, grinders, ore detectors, the 3x conveyor tubes and pipes, support beams,
-    exhaust pipes, the hydrogen engine, assembler, bulk containers and upgrade modules. The radio antenna mast is
-    15 up, 160 around.
-  - Long fixed guns: 20 up, 160 around (small autocannon and assault cannon), 25 up for the artillery, 20 up and 147
-    around for the railguns. Pistons 20 to 25 up, 150 around; beacons 30 up and the compact antenna 35 up, both 150.
-  - Ammo: 40 up, 145 around (35 for torpedoes). Flat things look down further at 135 around: floor slab, interior
-    plate and laser antenna 45, steel plate 55, datapad 65. Signs and LCD symbols face on (0 up).
-  - A subtype without its own entry takes Keen's entry for its TypeId (`LargeMissileTurret#EMPTY_SUBTYPE` and the
-    gatling and small launcher ones at 20 up, 155 around; `SmallGatlingGun` and `OxygenTank` 30 up, 155) before the
-    35 up default [owner saw a modded missile turret load at 20]. A batch run for a mod therefore needs an entry for
-    every block it renders, even one that wants the default.
-  - For modded blocks, follow these groups [owner, 2026-11-23]. Keep the 155 around: turning the camera round to fill
-    the frame pointed barrels at it. Raise a long block from 20 only where that fills clearly more (10% or so), and no
-    higher than about 35: 60 up was "way too steep". Turn a long item with `model_rot` instead (a missile pointing down
-    to the lower right, like Keen's ammo).
-  SEUT's lights scale with `renderDistance` while the inverse square falls faster, so a large block rendered by moving
-  the camera back comes out dark: scale the model to fit the distance-1 camera instead (icons show no scale).
-  A wheel on a suspension: the wheel's `wheel` dummy goes on the suspension's `electric_motor` dummy, same
-  orientation; the axle is the mwm +Y. The Left icon is the Right one mirrored across the vertical plane facing the
-  camera's right (normal along the camera's x axis), which keeps the lights where they are; mirroring the model's own
-  axis shows the block's other side instead. Rolling a suspension about its axle: Keen draws the wheel at the bottom
-  of the icon, so put the `electric_motor` dummy below the block's centre. Keen's regular suspension centres it, so a
-  roll calibrated on it can come out 180 degrees wrong; a modded lifted suspension, with its mount far along the model's
-  +Z, then shows the wheel above the arm [owner saw every lifted icon upside down]. Pick the roll per model from where
-  that dummy sits, and calibrate the angle on a vanilla model whose mount is off centre (Keen's compact).
-  Since Warfare III (1.211) Keen's suspensions use only Right icons: a mod copying an older vanilla definition can
-  still name a removed `...Left` icon (blank in the G menu) or a retired blue one that is still in the game folder
-  (check the file's date). Compare the copy's icon with Keen's current definition.
-  **An icon with the block's lights on** [HARD, read in the material and measured; a hover-engine mod's icons, 2026-11].
-  SEUT's node group has no emissive colour: Emission Color is the ADD map's green channel (the glow mask), strength
-  from `Emission Strength`. The library loads `_add` maps as sRGB while the game reads them raw, so a mask Keen stores at
-  0.25 reads about 0.05 in Blender and any glow comes out faint. Find which materials the block lights in its script
-  (`SetEmissiveParts(material, colour, emissivity)`): one mod lit `emissive10` green at 5 and `emissive11` dark red at 1,
-  which reads as grey; lighting both put green where the owner sees grey [owner]. In a copy of the group for those
-  materials only: raise G to the power 1/2.2, multiply by that colour into Emission Color and by that emissivity into
-  Emission Strength, and fade Base Color and Specular IOR Level to 0 under the mask (mask x4, clamped), or the white base
-  washes the colour out [owner: "too washed out"]. Multiply the strength by Light Path "Is Camera Ray" as well: in game an
-  emissive part lights nothing else and shows in no reflection [owner: "the green is reflecting off of other surfaces
-  which isn't how SE works"].
-  **Chrome like Icon Studio's** [SOFT, matched by eye; owner asked for its reflections]: Icon Studio draws `Chrome` and
-  `Metal_Shiny` as near mirrors over a dark studio; through SEUT's materials in Cycles they read as satin. Roughness x0.3
-  on those materials, plus an HDRI that only glossy rays see (Light Path "Is Glossy Ray" mixes the world from the plain
-  background to Blender's `datafiles\studiolights\world\studio.exr` at strength 0.6), matched it. City and courtyard
-  tinted the chrome.
-  **Rendering a modded `.mwm`**: older mods reuse names like `Material.125` for parts with different textures, so map
-  parts to library materials by their CM texture, not their name. Icon Studio does not always show a model from the side
-  its neighbours use: render a family of icons (sizes, armoured variants) facing the same way [owner: a 1x1 icon facing
-  right "should follow the others and face left"]. Icon Studio crashes with a memory error on `.mwm` files older than
-  `01157001` [HARD, owner run; those carry 7 more floats per mesh part]. A copy rewritten in the current format loads,
-  but it froze the owner's PC on one ("extremely unstable"), so render those models in Blender.
 - In game [HARD, owner test]: a local mod folder containing only this SBC and the `.mwm` loads and the block can
-  be placed. Gaps seen: the placeholder icon is ugly (render a real one with SEUT's icon renderer, above);
+  be placed. Gaps seen: the placeholder icon is ugly (render a real one: "Icons");
   BuildInfo hints `IsAirTight` is null, so add `<IsAirTight>true</IsAirTight>` (or `false`) for blocks that are
   airtight on all faces; plain-text `DisplayName` is easier than the `{LOC:...}` placeholders for a test mod.
 - Reading a vanilla FBX with `bpy.ops.import_scene.fbx` prints a huge "could not find any file path" dump to
@@ -366,8 +251,6 @@ def export_lod_with_base_names(lod_collection, export_fn):
 - A clean run ends with `I007` and leaves only `<SubtypeId>.mwm` (plus `<SubtypeId>_LODn.mwm` files and the
   SBC) when `export_deleteLooseFiles` is True. With False the run ends at `I004` and leaves the FBX, XML,
   `.hkt` and log files. Always make the last run with True.
-- Re-running with `export_sbc_type = 'new'` does not overwrite: it writes `<SubtypeId>_1.sbc` beside the first
-  one. Use `'new'` once, then `'none'` (or `'update'`). Delete stray `_1.sbc` files.
 - Export reads the scene in memory, not the file on disk. `bpy.data.filepath` only has to point at a saved
   .blend (E008). To leave the user's open file alone, write a copy with
   `bpy.ops.wm.save_as_mainfile(filepath=..., copy=True)`. [SOFT: only tested with a file that already had a path.]
@@ -380,11 +263,198 @@ def export_lod_with_base_names(lod_collection, export_fn):
 - Check the result by searching the `.mwm` bytes: `Dummies` with your `detector_*` names and a `highlight`
   user property, `HavokCollisionGeometry`, and the material names.
 
+## Icons
+
+Render block icons in a background Blender with `scripts/icon_render_bg.py` ("Without a window"): it leaves the
+user's Blender alone. SEUT's own `icon_render_preview` is the fallback; it adds a window to the user's Blender with
+each render [owner: about ten piled up in one session]. Both use SEUT's rig and compositor. Keen's SE Icon Studio
+renders whole mods with no Blender ("Icon style and SE Icon Studio"). A SEUT-rendered icon loads in game [owner,
+crate 2].
+
+### Without a window
+
+[HARD, tested] Render the saved .blend in a background Blender:
+`blender.exe -b <file.blend> --python scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]]`.
+It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes
+the .blend. `--subparts` instances every subpart empty to its subpart scene's Main for this render, so a turret
+shows whole (what step 4 of "SEUT's icon renderer" does by hand, without touching the file). `--fit` ignores the
+saved zoom and empty location: it centres the model and sets the lens so its longest side fills FILL of the frame
+(default 0.9), measured from 128 px test renders, and prints the fill and centre offset of the result; the saved
+rotation still sets the angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a fixed gun and a turret with two nested
+subparts, blue filter and full colour; fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the
+compositor is a node group (`scene.compositing_node_group`; `scene.node_tree`, the Composite node and MixRGB are
+gone) and the engine is `BLENDER_EEVEE`; the script builds the same tree either way. Point the Render Layers node's
+`scene` at the icon scene: left alone it renders the file's active scene, which in a turret file was a subpart scene
+("Cannot render, no camera") [HARD, tested]. With that, the other scenes stay in the file, and `--subparts` needs
+them [HARD, run on Blender 4.5.10: a fix that deleted the other scenes first left the turret's base alone; a
+non-active scene of a 67-scene icon file rendered right with them kept, with and without `--fit`]. For icons that match Keen's, pass `--fit 0.77`: Keen's fill about 75 to 79% (below), the
+default 0.9 fills more.
+
+Then convert with SEUT's own preset, `texconv.exe <png> -ft DDS -f BC7_UNORM_SRGB -pmalpha -srgb -y -o <dir>`
+(texconv is in the add-on's `tools` folder). The result had SEUT's format (128 x 128, BC7 sRGB, 8 mips, same file
+size). "Cannot relocate indirectly linked library" lines in its output are harmless. Inside the live MCP session
+`save_render` wrote no pixels for a render started from the MCP timer; a SEUT scene's compositor stops a render
+from writing a file ("A render that saves nothing", "Preview renders"). Checking a model live works with
+`scripts/views.py`.
+
+### SEUT's icon renderer
+
+[HARD, tested] SEUT's icon renderer (`seut_icon_render.py`, the Icon Render panel) builds a `Render (<SubtypeId>)`
+collection with an `Icon Render` empty, an `ICON` camera, key, fill and rim lights, and a compositor tree that gives
+the blue Space Engineers look (or the full colour render when `renderColorOverlay` is on). Then
+`scene.icon_render_preview` renders the Main model only (LODs, build stages and collision are hidden for the
+render) and writes `<SubtypeId>.dds`, converted by SEUT's own texture converter (header DX10, format 99 = BC7 sRGB,
+128 x 128, the same as vanilla icons). Script recipe:
+
+1. `scene.render.filepath = r"<mod>\Textures\GUI\Icons" + "\\"` (it must contain `Textures`; the folder is
+   created if missing). The operator refuses to run while the path is still `/tmp\`.
+2. `scene.seut.render_output_type = 'dds'` (or `'png'`), `renderResolution = 128`, optionally
+   `renderColorOverlay`, `renderZoom`, `renderDistance`, `renderEmptyLocation`, `renderEmptyRotation` to
+   frame the shot (they move the `Icon Render` empty and camera).
+3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
+   activates every other scene's render setup (the video author calls that an unfortunate side effect; it
+   does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
+4. `bpy.ops.scene.icon_render_preview()` under the same override; it opens a render window and ends with
+   `I018` and the file path. Then `renderToggle = 'off'`, which removes the helper objects again.
+   **Leave the preview window open; the user closes it** [owner, 2026-11-01]: it is a small extra window
+   (320 x 256, screen named `temp`). Closing it from script (`bpy.ops.wm.window_close()` under a
+   `temp_override(window=w)`) works, but crashed Blender 4.5.10 in a session of render-and-close runs
+   (`sources.md`). Each render reuses or adds a preview window; when you are done, tell the user to close them.
+   Never close the user's main window. Save the .blend before each render. Find the main window as the one whose
+   screen is not named `temp` when you need a context override.
+   **Subparts are not in the icon** [HARD, tested]: the renderer shows only the base scene's `Main`
+   collection, so a turret renders as its base plate. Instance each subpart by hand for the render: for every
+   subpart empty, in the base scene and inside the subpart scenes (nested subparts follow on their own),
+   `e.instance_type = 'COLLECTION'; e.instance_collection = <that subpart scene's Main collection>`. Set them
+   back (`instance_type = 'NONE'`, `instance_collection = None`) before saving or exporting. Do not use
+   `scene.update_subpart_instances` for this (it crashed Blender: "Subparts, dummies, mirroring and mountpoints
+   from script").
+   On a vanilla-type turret or door, whose subpart content is turned 180 degrees in its scene
+   (`modeling-rules.md`, "Which way a subpart faces"), also turn the base scene's subpart empty 180 degrees about
+   Z for the render, and only that one (nested ones follow), then restore its matrix [HARD, run: without it the
+   guns pointed over the turret's back].
+   Frame with SEUT's own settings (`renderZoom`, `renderDistance`, `renderEmptyLocation`,
+   `renderEmptyRotation`) set before `renderToggle = 'on'`, and leave the rig, camera and lights SEUT builds as
+   they are [owner: "Just use SEUT the way it was meant to be used!", after a session overrode its light energies
+   by hand].
+   Framing: `renderEmptyRotation` z turns the model; if the gun points away from the camera, add or subtract
+   180 degrees. Check the PNG's bounding box for clipping; move `renderEmptyLocation` toward the clipped side
+   and lower `renderZoom` until there is a margin on every side.
+5. The next export with `'new'` or `'update'` writes `Icon` as `Textures\GUI\Icons\<SubtypeId>.dds` because
+   that file exists under `scene.render.filepath`. Copy the file into the mod's `Textures\GUI\Icons`.
+
+`scene.copy_render_options` and `scene.copy_render_offset` copy these settings to every scene in the file.
+Run on scratch block `S4Test` [HARD, tested]. The Pillow route (render a PNG,
+`Image.save('X.dds', pixel_format='DXT5')`) also works [HARD, tested] but needs the `seut` collection left visible.
+
+### Icon style and SE Icon Studio
+
+Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of the 1,279 files in
+`Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. So set
+`renderColorOverlay = True` for new blocks, which skips SEUT's blue conversion nodes; the blue filter, SEUT's
+default, now matches only the old icons. 195 definitions changed their `<Icon>`, mostly to give small-grid blocks
+icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
+its own icon too.
+
+**SE Icon Studio**, Keen's icon tool [HARD, read in its files; run by the owner, not by an agent]: new in the
+ModSDK on 2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's
+override file covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender
+when a whole mod needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start
+at"), or when the SBC `<Icon>` paths should follow (option "Update SBC Icon Paths on Export", one DDS per
+definition). It reads the game's `Content` folder, the ModSDK folder and a tools folder, all set in Settings before
+it loads anything; mods through "Load Mod" as `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB
+DDS like SEUT's, into `Textures\GUI\Icons\Cubes\` (or `Components`, `Items`, `Ammo`). texconv needs the Visual C++
+2012 runtime. No command-line or headless mode was found, and where its PNGs and mod output land is not confirmed.
+
+**Subparts in Icon Studio** [owner, 2026-12-01]: a turret whose subparts are only an azimuth and an elevation part
+renders right. Blocks with other animated subparts usually came out with those parts in the wrong orientation, even
+Keen's own torpedo launcher (its hatch). Render those in Blender (`icon_render_bg.py --subparts`, "Without a
+window").
+
+**Full colour that matches Keen's icons** [HARD, measured; the owner asked for it, 2026-11-22: "make the lighting
+match a little closer to keens", "white balance and tone"]. With `renderColorOverlay` on, SEUT's compositor still
+applies the lift it tunes for the blue look (Color Correction midtones gain 2.0, shadows gain 2.5; Bright/Contrast
+0.35/0.35), and Blender 4.x renders with the AgX view transform, which SEUT never sets. Together they flatten the
+render: shadows at 44 of 255 against Keen's 12, highlights 154 against 176, no warmth. Leave SEUT's rig as built
+unless the user asks for this; when they do, calibrate on a vanilla model they share a style with: render Keen's
+own block through the same rig and compare it with Keen's icon (percentiles of luminance over opaque pixels, channel
+means). For a vanilla suspension and 3x3 wheel against `WheelSuspension3x3Right` these matched (average colour
+78/76/74 against 81/77/77): view transform Standard, Color Correction gains 1/1, contrast 0.25, fill light x0.15,
+key light x1.6 with colour (1, 0.95, 0.95), exposure +1.4, and a gentle curve (display points 0.16->0.15,
+0.36->0.44, 0.68->0.70). A tone curve alone pushed hard enough to match the histogram speckled the rubber texture,
+and a white-balance gain tinted the blacks red: get the contrast and warmth from the lights, and use the curve only
+to finish. Keen's full colour icons come from Icon Studio, about 75 to 79% fill. Its default camera is 35 degrees up
+and 135 around (the 45 degree diagonal; SEUT's default is 20 up), but Keen sets many blocks by hand.
+
+**Keen's icon cameras** [HARD, read in Keen's override file, the copy built into `SEIconStudio.pck`: 438 of its
+1,479 entries set a camera]. The file is `default_icon_render_overrides.json` next to `SEIconStudio.exe`, one entry
+per subtype: `"cam_rot": [-up, -around, 0]` and an optional `"model_rot": [x, y, z]` that turns the model, in radians.
+
+- 20 up, 155 around is Keen's camera for long, tall and big blocks, not only weapons (87 entries): every turret and
+  missile launcher, all thrusters, drills, grinders, ore detectors, the 3x conveyor tubes and pipes, support beams,
+  exhaust pipes, the hydrogen engine, assembler, bulk containers and upgrade modules. The radio antenna mast is
+  15 up, 160 around.
+- Long fixed guns: 20 up, 160 around (small autocannon and assault cannon), 25 up for the artillery, 20 up and 147
+  around for the railguns. Pistons 20 to 25 up, 150 around; beacons 30 up and the compact antenna 35 up, both 150.
+- Ammo: 40 up, 145 around (35 for torpedoes). Flat things look down further at 135 around: floor slab, interior
+  plate and laser antenna 45, steel plate 55, datapad 65. Signs and LCD symbols face on (0 up).
+- A subtype without its own entry takes Keen's entry for its TypeId (`LargeMissileTurret#EMPTY_SUBTYPE` and the
+  gatling and small launcher ones at 20 up, 155 around; `SmallGatlingGun` and `OxygenTank` 30 up, 155) before the
+  35 up default [owner saw a modded missile turret load at 20]. A batch run for a mod therefore needs an entry for
+  every block it renders, even one that wants the default.
+- For modded blocks, follow these groups [owner, 2026-11-23]. Keep the 155 around: turning the camera round to fill
+  the frame pointed barrels at it. Raise a long block from 20 only where that fills clearly more (10% or so), and no
+  higher than about 35: 60 up was "way too steep". Turn a long item with `model_rot` instead (a missile pointing down
+  to the lower right, like Keen's ammo).
+
+SEUT's lights scale with `renderDistance` while the inverse square falls faster, so a large block rendered by moving
+the camera back comes out dark: scale the model to fit the distance-1 camera instead (icons show no scale).
+
+A wheel on a suspension: the wheel's `wheel` dummy goes on the suspension's `electric_motor` dummy, same
+orientation; the axle is the mwm +Y. The Left icon is the Right one mirrored across the vertical plane facing the
+camera's right (normal along the camera's x axis), which keeps the lights where they are; mirroring the model's own
+axis shows the block's other side instead. Rolling a suspension about its axle: Keen draws the wheel at the bottom
+of the icon, so put the `electric_motor` dummy below the block's centre. Keen's regular suspension centres it, so a
+roll calibrated on it can come out 180 degrees wrong; a modded lifted suspension, with its mount far along the
+model's +Z, then shows the wheel above the arm [owner saw every lifted icon upside down]. Pick the roll per model
+from where that dummy sits, and calibrate the angle on a vanilla model whose mount is off centre (Keen's compact).
+Since Warfare III (1.211) Keen's suspensions use only Right icons: a mod copying an older vanilla definition can
+still name a removed `...Left` icon (blank in the G menu) or a retired blue one that is still in the game folder
+(check the file's date). Compare the copy's icon with Keen's current definition.
+
+**An icon with the block's lights on** [HARD, read in the material and measured; a hover-engine mod's icons,
+2026-11]. SEUT's node group has no emissive colour: Emission Color is the ADD map's green channel (the glow mask),
+strength from `Emission Strength`. The library loads `_add` maps as sRGB while the game reads them raw, so a mask
+Keen stores at 0.25 reads about 0.05 in Blender and any glow comes out faint. Find which materials the block lights
+in its script (`SetEmissiveParts(material, colour, emissivity)`): one mod lit `emissive10` green at 5 and
+`emissive11` dark red at 1, which reads as grey; lighting both put green where the owner sees grey [owner]. In a
+copy of the group for those materials only: raise G to the power 1/2.2, multiply by that colour into Emission Color
+and by that emissivity into Emission Strength, and fade Base Color and Specular IOR Level to 0 under the mask (mask
+x4, clamped), or the white base washes the colour out [owner: "too washed out"]. Multiply the strength by Light Path
+"Is Camera Ray" as well: in game an emissive part lights nothing else and shows in no reflection [owner: "the green
+is reflecting off of other surfaces which isn't how SE works"].
+
+**Chrome like Icon Studio's** [SOFT, matched by eye; owner asked for its reflections]: Icon Studio draws `Chrome`
+and `Metal_Shiny` as near mirrors over a dark studio; through SEUT's materials in Cycles they read as satin.
+Roughness x0.3 on those materials, plus an HDRI that only glossy rays see (Light Path "Is Glossy Ray" mixes the world
+from the plain background to Blender's `datafiles\studiolights\world\studio.exr` at strength 0.6), matched it. City
+and courtyard tinted the chrome.
+
+**Rendering a modded `.mwm`**: older mods reuse names like `Material.125` for parts with different textures, so map
+parts to library materials by their CM texture, not their name. Icon Studio does not always show a model from the
+side its neighbours use: render a family of icons (sizes, armoured variants) facing the same way [owner: a 1x1 icon
+facing right "should follow the others and face left"]. Icon Studio crashes with a memory error on `.mwm` files
+older than `01157001` [HARD, owner run; those carry 7 more floats per mesh part]. A copy rewritten in the current
+format loads, but it froze the owner's PC on one ("extremely unstable"), so render those models in Blender.
+
 ## Moving parts between .blend files, LODs from script [HARD, run on SEUT 1.2.1 / Blender 4.5.10]
 
-- **Crash rule:** snapshot before mutating. A loop over `col.all_objects` that created and removed meshes
-  crashed Blender (access violation in `pyrna_prop_collection_iter_next`, crash log in `%TEMP%`). Use
-  `objs = list(col.all_objects)` first. Save the .blend before each step; the crash loses unsaved work.
+- **Crash rule:** snapshot before mutating. Copy a live collection first, `objs = list(col.all_objects)` (or
+  `list(bpy.data.objects)`), then build meshes, remove temp meshes, link objects or change visibility [HARD, three
+  Blender 4.5.10 crashes, access violation in `pyrna_prop_collection_iter_next`, crash log in `%TEMP%`]: loops over
+  `col.all_objects` that created and removed meshes crashed it, and so did one that set `hide_render` over
+  `all_objects` right after toggling `layer_collection.hide_viewport`. Save the .blend before each step; the crash
+  loses unsaved work.
 - **Removing a mesh deletes the objects that still use it** [HARD, Blender 4.5.10, reproduced in a background
   Blender]: `bpy.data.meshes.remove(m)` gives no warning. A script swapped a temp mesh into the main visual
   object to render a variant (`o.data = tmp`), ran a render helper with `exec(code)` in its own globals, then
@@ -403,18 +473,24 @@ def export_lod_with_base_names(lod_collection, export_fn):
   `o.parent = None; o.matrix_world = mw`, link to the target collection, `o.parent = new_root;
   o.matrix_parent_inverse = new_root.matrix_world.inverted()`. Remove the `.001` leftovers and
   `bpy.data.orphans_purge()`, or highlight links and W007 resolve to the wrong objects.
-- **`matrix_world` is stale in a scene that has not been active** [HARD, seen on SEUT subpart scenes]: after the
-  .blend was reopened, empties in subpart scenes that had not been shown read an identity `matrix_world` while their
-  `location` was right, and `view_layers[0].update()` did not refresh them. A script that set an empty from that
-  matrix moved it to the origin. In a scene other than the window's, read `matrix_basis` (with its parent's), or make
-  that scene the window's first and read it in a later call.
+- **`matrix_world` in a scene that is not on screen is stale** [HARD, seen on SEUT subpart scenes; owner saw a
+  turret's camera dummy 3.75 m behind the gun]: after the .blend was reopened, empties in subpart scenes that had not
+  been shown read an identity `matrix_world` while their `location` was right, and `view_layers[0].update()` did
+  not refresh them. A script that set an empty from that matrix moved it to the origin, and setting
+  `obj.matrix_world` on a child there used the parent's out-of-date matrix and put the dummy at the mirrored, raised
+  spot, while reading it back showed the requested value. In a scene other than the window's, work in parent space:
+  read `matrix_basis` (with its parent's), or copy a correctly placed sibling's `matrix_parent_inverse` and set
+  `location`; or make that scene the window's first and work in a later call. Verify the world position in a later
+  call.
 - **Baking a move into a mesh** (`me.transform(M)`, then the object at identity) keeps custom normals for rigid
   moves, except at corners where two vertices share one spot (a decal snap leaves such pairs): 46 of 26,312 corners
   on a decal mesh came out wrong. Save `corner_normals`, turn them by `M`'s rotation and set them again with
   `normals_split_custom_set` [HARD, run]; corners on zero-area faces stay degenerate either way.
 - **Rigid bodies survive an append** (`o.rigid_body` is kept) even with no rigid body world in the new scene.
 - **Highlight links** (`empty.seut.highlight_objects[i].obj`) keep working when both the empty and the mesh
-  are re-parented; reassign `.obj` by hand if the mesh was renamed.
+  are re-parented. If the mesh was renamed, update both the list entry and the empty's `highlight` custom property
+  (a script assignment to `.obj` fires SEUT's update callback, which acts on the active object and appends
+  `_section`): `interaction-highlights.md`, "Build steps".
 - **LOD from script** without join/decimate operators: for each source mesh build a `bmesh`, apply
   `bmesh.ops.transform(bm, matrix=o.matrix_world, verts=bm.verts)`, remap `material_index` onto one shared
   material list, merge into one mesh, add a `DECIMATE` modifier (ratio about 0.35 for LOD1, 0.12 for LOD2),
@@ -458,7 +534,7 @@ def export_lod_with_base_names(lod_collection, export_fn):
   not need) directly under `Models`; copy the three `.mwm` files into the mod's `Models` folder (LOD paths are
   relative to the mod root).
 
-### `import_complete` and `export_all_scenes` [HARD, run on SEUT 1.2.1 / Blender 4.5.10]
+### `import_complete` and `export_all_scenes` [HARD, run on SEUT 1.2.1 / Blender 4.5.10; `import_complete` also on SEUT 1.2.2-alpha.3 / Blender 5.3]
 
 - **`scene.import_complete(filepath=<main .fbx>)`** imports the main FBX plus every `<name>_LODn.fbx`,
   `<name>_BSn.fbx` / `_Construction` file and a `<name>.hkt` found in the same folder, into the active scene
@@ -481,11 +557,11 @@ def export_lod_with_base_names(lod_collection, export_fn):
   script, export scene by scene (set `window.scene` and `window.view_layer` yourself, `view_layer.update()`,
   save, then `scene.export` under the override) instead of calling `export_all_scenes` on a multi-scene file.
   Cause not established; it may only happen when the operator switches `window.scene` under a script override.
-- `export_sbc_type` read back as `'new'` after a save and reload even though it was set to `'none'` before
-  the save, and the export then wrote an extra `<Subtype>_1.sbc` next to the existing one. Read the value
-  just before exporting and clear stray `_1.sbc` files.
+- `export_sbc_type` can change across a save and reload: "Export through the MCP".
 
-### Shaped parts and edge wear from script [HARD, used on the gatling turret]
+## Shaped parts and booleans
+
+First used on the gatling turret [HARD]; each item carries its own tag.
 
 - **Profile prism:** build a 2D outline (rounded rectangle, clevis tab = base edge plus a half circle around
   the pin, U cradle = rectangle with an arc cut) and extrude it with a local frame matrix whose X and Y span the
@@ -528,6 +604,14 @@ def export_lod_with_base_names(lod_collection, export_fn):
   Fit in the face's plane, never u and v on x, y, z and 1: a flat face's corners give that fit no data along its
   normal, so the coefficient there is noise (worst on small faces far from the origin), and any move off the old
   plane multiplies it. A 5.3 cm lift threw a handwheel's UVs out to 1e5 and slid a pipe's texture along it.
+- **UVs on round painted shells** [HARD, owner saw hard skin seams in game]: box projection switches axis every
+  90 degrees round a cylinder or dome, so a paint skin (camouflage) breaks in four vertical seams. Map the shell
+  cylindrically instead: `u = theta * R * upm`, with `theta = atan2(x, -y)` so the one wrap seam sits at the
+  back; `v = z * upm` on the wall and `v = z_dome_start + R * asin((z - z_dome_start) / R) * upm` (arc length)
+  on the dome, so wall and dome join without a step. Per face, add `2*pi` to negative angles when the face
+  straddles the wrap. Map only faces whose normal is within 60 degrees of radial; leave pocket walls on box
+  UVs. A pole vertex gets each triangle's average angle, which leaves a tiny pinch at the very top. Check by
+  listing edges between faces under 15 degrees apart whose two UVs differ; only the back seam should remain.
 - **Triangle budget** [HARD, measured on a large turret]: the first full detail pass reached about 74,000
   triangles, almost all from over-segmented round parts. Segment counts that still read smooth at play distance:
   48 around a 2 m radome (14 rows in its cap), 64 for 2.7 m turned rings, 40 for 0.5-1 m rings and drums, 28-32
@@ -546,6 +630,74 @@ def export_lod_with_base_names(lod_collection, export_fn):
   crease on the corner normals of the two faces beside each loop edge, not on vertex smoothness: a faceted 12-sided
   tube has no smooth vertex at all. Restore each kept corner's normal from the old corner of its vertex whose face
   pointed most the same way (carry the old vertex index in an int layer through bmesh).
+- **Many small cuts:** an exact boolean that slotted six small turned tubes at once collapsed them to fragments
+  (two tries). Build such features by construction instead: a slotted tube is a base ring, partial tube
+  sections (wall rings swept over an angle range, capped at both ends) and an end ring. Build each copy from a
+  base pattern rotated by its position angle so a cluster stays radially symmetric [owner].
+- **Buried faces** [HARD, took a turret from 43,600 to 39,000 triangles with no visible change]: a face is
+  hidden when all its corners and its centre, nudged 0.5 mm along its normal, lie inside another closed solid.
+  Split every mesh into connected islands in world space and keep only closed ones (every edge has two faces);
+  build a `BVHTree.FromBMesh` per island and test points by ray parity in two directions (an odd hit count
+  both times means inside). Compare only against solids of the same moving part, so no rotation can reveal a
+  deleted face, and skip decals, glass, screens and vanilla parts. Do a dry run listing counts per object, then
+  delete the faces plus loose edges and verts, and render the busiest areas to check for holes. The biggest
+  wins are ends of rods and tubes inside housings, bands and straps sunk into the part they wrap, and shell
+  rims inside the plate they sit on. Two follow-ups [HARD, run]: a cross-part version (a face goes only if it
+  stays inside the other part's solids at every relative angle, sampled in 5-15 degree steps about each pivot)
+  found almost nothing on a turret, because hidden space between moving parts is usually a cavity, not a solid.
+  Sealed cavities (the hollow under a turntable, closed by a ring and a lid) need explicit bounds: delete faces
+  wholly inside the cavity, plus walls and caps that face only into it, and flat faces covered by a part
+  sitting on them (a ring gear's top and bottom). Re-check flat-face normals afterwards.
+  The all-corners test is strict: on a second turret it cut 6,650 triangles against 15,800 estimated from part
+  overlaps, so budget with the dry run, not the estimate. Check decals afterwards by listing decal triangles that
+  have no surface under them before and after the cut; test the new ones for being inside a solid in the checkpoint,
+  since after the cut the overlapping solids are open and every inside test fails [HARD, run: 359 such decal
+  triangles lay inside a closed gunhouse shell, never seen].
+  Faces inside open parts (no closed solid) need a visibility test instead [HARD, run]. A ray test (no ray from the
+  face escapes) is only a candidate list: its rays stop on the back of faces, which the game does not draw, so a
+  player sees through a single-sided panel from behind. On a base, 211 of its 1,244 candidates were visible, and
+  a cut that trusted it opened strips along the frames. Filter with face-ID renders: draw every face into one temp
+  mesh in a flat colour that encodes its index (Workbench, `light = "FLAT"`, `color_type = "VERTEX"`, back faces
+  culled, Standard view transform, a FLOAT_COLOR attribute holding the linear value of each sRGB byte), render
+  1,000+ views round the part plus close views a player could have, and cut only faces whose ID never appears.
+  Traps: `render.opengl` takes anti-aliasing from `preferences.system.viewport_aa`, not the scene, and blended
+  edge pixels decode as other faces' IDs, so set it `"OFF"` for the run and restore it; load one image and
+  `reload()` it per render (loading and removing one per render crashed Blender 4.5.10 after about 1,400);
+  material-preview renders made right after opening a file differ while shaders compile, so render a warm-up set
+  before a before/after comparison. A never-seen face may be a duplicate lying level with another face, which the
+  game shows as flicker: cutting it is a fix, and it shows in the before/after diff as thin triangles.
+  The inside test misses **flush joints** [HARD, owner saw z-fighting in game]: a cross beam whose ends stop
+  exactly at a long beam's outer face leaves its end cap and end chamfers in the same plane as the long beam's
+  faces, facing the same way, and they flicker. Find them with a `BVHTree.find_nearest_range(centre, 0.0015)`
+  pass that lists non-adjacent faces whose normals agree (`dot > 0.95`), then delete the buried member's copies
+  (its end cap and chamfers; the joined beam's end cap if it is buried in the other). Faces pressed against
+  another part with opposite normals (a tie under a box) are hidden too and can go.
+  **Whole-model z-fight scan** [HARD, run on a turret]: merge every Main mesh of every scene in its assembled
+  rest pose into one BVH and search at 0.3 mm (1.2 mm flags every decal over its surface and every bolt over
+  its ring, which are layered on purpose). Typical finds and fixes: barrel back caps on a rotor face and
+  bearing caps flush with a leg (cut the caps); doubled faces inside one object (keep the larger); a black
+  floor on the floor of its socket (lift it 1 mm); thin strap plates modelled on the side faces of the bands they
+  hold (slide each plate 2 mm out); seam decal T-joins at the cross seam's height (lift the stem's tip 0.7 mm);
+  a shell's flat bottom repeating the ceiling of a notch in the plate below it (cut the shell's copy); a ring
+  round a drum built as a closed cylinder, its end disc in the drum's end face [owner saw it flicker] (build the
+  ring as an outer wall and two end faces, open on the inside where the drum fills it, its vertices on the drum's
+  angles); a frame lining a recess in the recess walls' own planes (set the lining 2 mm into the opening).
+  **Nudge rather than cut when in doubt** [owner saw both mistakes in game]: cutting a radome's window walls
+  because a frame sat on them let players see the sky through the gap at an angle, and cutting a brace's end
+  chamfers left a broken corner where the brace stuck out past the beam it joined. Only cut a face that is
+  covered from every angle; otherwise move the copy that should win 0.7-1 mm in front along its normal (a
+  window frame's inner edges into the opening, a brace's ends 1 mm back behind the beam face). Render the
+  spot from grazing angles before export.
+  **A cover is not a nudge** [HARD, owner saw z-fighting in game]: a cap laid over a beam 2 mm above it, with the
+  beam running 6-15 cm on underneath, flickered in a jagged band seen from a few metres away, and a 0.3 mm scan
+  does not flag a 2 mm gap. End the covered part just under the cover's edge: move its end vertices out to the
+  cover's own end at each point of the profile, plus about 2 mm under the cover's bevelled lip. Check it with
+  rays at 1 mm steps along the joint from several angles: what is left should be a 1-3 mm sliver where the lip
+  crosses the beam at an angle. Sinking a part with a plain shift also pushes its downward- and inward-facing
+  lips out past the cover; check those faces too.
+
+## Bevels and shading
+
 - **Angle-limited bevels and segment counts**: a 12-sided cylinder's side edges meet at exactly 30 degrees, so a
   Bevel with `angle_limit = 30` bevels every side edge and multiplies the triangles. Use 14 or more sides, raise
   the limit, or skip the bevel on small cylinders (barrels, pins, piston bodies). Small hex bosses need no bevel.
@@ -649,81 +801,25 @@ def export_lod_with_base_names(lod_collection, export_fn):
   Then `use_smooth = True` on every face and `me.normals_split_custom_set()`, after the last Bevel or Weighted
   Normal modifier is applied (both replace custom normals, above). A rerun changes nothing. Afterwards seams over
   15 degrees remained only on tiny faces (small chamfers where two trims meet) and in the vanilla model itself.
-- **Buried faces** [HARD, took a turret from 43,600 to 39,000 triangles with no visible change]: a face is
-  hidden when all its corners and its centre, nudged 0.5 mm along its normal, lie inside another closed solid.
-  Split every mesh into connected islands in world space and keep only closed ones (every edge has two faces);
-  build a `BVHTree.FromBMesh` per island and test points by ray parity in two directions (an odd hit count
-  both times means inside). Compare only against solids of the same moving part, so no rotation can reveal a
-  deleted face, and skip decals, glass, screens and vanilla parts. Do a dry run listing counts per object, then
-  delete the faces plus loose edges and verts, and render the busiest areas to check for holes. The biggest
-  wins are ends of rods and tubes inside housings, bands and straps sunk into the part they wrap, and shell
-  rims inside the plate they sit on. Two follow-ups [HARD, run]: a cross-part version (a face goes only if it
-  stays inside the other part's solids at every relative angle, sampled in 5-15 degree steps about each pivot)
-  found almost nothing on a turret, because hidden space between moving parts is usually a cavity, not a solid.
-  Sealed cavities (the hollow under a turntable, closed by a ring and a lid) need explicit bounds: delete faces
-  wholly inside the cavity, plus walls and caps that face only into it, and flat faces covered by a part
-  sitting on them (a ring gear's top and bottom). Re-check flat-face normals afterwards.
-  The all-corners test is strict: on a second turret it cut 6,650 triangles against 15,800 estimated from part
-  overlaps, so budget with the dry run, not the estimate. Check decals afterwards by listing decal triangles that
-  have no surface under them before and after the cut; test the new ones for being inside a solid in the checkpoint,
-  since after the cut the overlapping solids are open and every inside test fails [HARD, run: 359 such decal
-  triangles lay inside a closed gunhouse shell, never seen].
-  Faces inside open parts (no closed solid) need a visibility test instead [HARD, run]. A ray test (no ray from the
-  face escapes) is only a candidate list: its rays stop on the back of faces, which the game does not draw, so a
-  player sees through a single-sided panel from behind. On a base, 211 of its 1,244 candidates were visible, and
-  a cut that trusted it opened strips along the frames. Filter with face-ID renders: draw every face into one temp
-  mesh in a flat colour that encodes its index (Workbench, `light = "FLAT"`, `color_type = "VERTEX"`, back faces
-  culled, Standard view transform, a FLOAT_COLOR attribute holding the linear value of each sRGB byte), render
-  1,000+ views round the part plus close views a player could have, and cut only faces whose ID never appears.
-  Traps: `render.opengl` takes anti-aliasing from `preferences.system.viewport_aa`, not the scene, and blended
-  edge pixels decode as other faces' IDs, so set it `"OFF"` for the run and restore it; load one image and
-  `reload()` it per render (loading and removing one per render crashed Blender 4.5.10 after about 1,400);
-  material-preview renders made right after opening a file differ while shaders compile, so render a warm-up set
-  before a before/after comparison. A never-seen face may be a duplicate lying level with another face, which the
-  game shows as flicker: cutting it is a fix, and it shows in the before/after diff as thin triangles.
-  The inside test misses **flush joints** [HARD, owner saw z-fighting in game]: a cross beam whose ends stop
-  exactly at a long beam's outer face leaves its end cap and end chamfers in the same plane as the long beam's
-  faces, facing the same way, and they flicker. Find them with a `BVHTree.find_nearest_range(centre, 0.0015)`
-  pass that lists non-adjacent faces whose normals agree (`dot > 0.95`), then delete the buried member's copies
-  (its end cap and chamfers; the joined beam's end cap if it is buried in the other). Faces pressed against
-  another part with opposite normals (a tie under a box) are hidden too and can go.
-  **Whole-model z-fight scan** [HARD, run on a turret]: merge every Main mesh of every scene in its assembled
-  rest pose into one BVH and search at 0.3 mm (1.2 mm flags every decal over its surface and every bolt over
-  its ring, which are layered on purpose). Typical finds and fixes: barrel back caps on a rotor face and
-  bearing caps flush with a leg (cut the caps); doubled faces inside one object (keep the larger); a black
-  floor on the floor of its socket (lift it 1 mm); thin strap plates modelled on the side faces of the bands they
-  hold (slide each plate 2 mm out); seam decal T-joins at the cross seam's height (lift the stem's tip 0.7 mm);
-  a shell's flat bottom repeating the ceiling of a notch in the plate below it (cut the shell's copy); a ring
-  round a drum built as a closed cylinder, its end disc in the drum's end face [owner saw it flicker] (build the
-  ring as an outer wall and two end faces, open on the inside where the drum fills it, its vertices on the drum's
-  angles); a frame lining a recess in the recess walls' own planes (set the lining 2 mm into the opening).
-  **Nudge rather than cut when in doubt** [owner saw both mistakes in game]: cutting a radome's window walls
-  because a frame sat on them let players see the sky through the gap at an angle, and cutting a brace's end
-  chamfers left a broken corner where the brace stuck out past the beam it joined. Only cut a face that is
-  covered from every angle; otherwise move the copy that should win 0.7-1 mm in front along its normal (a
-  window frame's inner edges into the opening, a brace's ends 1 mm back behind the beam face). Render the
-  spot from grazing angles before export.
-  **A cover is not a nudge** [HARD, owner saw z-fighting in game]: a cap laid over a beam 2 mm above it, with the
-  beam running 6-15 cm on underneath, flickered in a jagged band seen from a few metres away, and a 0.3 mm scan
-  does not flag a 2 mm gap. End the covered part just under the cover's edge: move its end vertices out to the
-  cover's own end at each point of the profile, plus about 2 mm under the cover's bevelled lip. Check it with
-  rays at 1 mm steps along the joint from several angles: what is left should be a 1-3 mm sliver where the lip
-  crosses the beam at an angle. Sinking a part with a plain shift also pushes its downward- and inward-facing
-  lips out past the cover; check those faces too.
-- **Many small cuts:** an exact boolean that slotted six small turned tubes at once collapsed them to fragments
-  (two tries). Build such features by construction instead: a slotted tube is a base ring, partial tube
-  sections (wall rings swept over an angle range, capped at both ends) and an end ring. Build each copy from a
-  base pattern rotated by its position angle so a cluster stays radially symmetric [owner].
+- **Edge-only wear:** `md = ob.modifiers.new('bev','BEVEL'); md.material = 1`, then give the mesh the slots
+  `[PaintedMetal_Darker, PaintedMetalScratched_Darker]` so only the bevel faces get scratches. For meshes that
+  are already bevelled, set `material_index = 1` on faces where `area / longest edge < 0.03`.
+  On paintable surfaces, use unpainted worn edges (`*Scratched_Darker` / `_VeryDark`) or no wear for now. By the
+  game's shader the scratches of `PaintedMetalScratched_Colorable` show through paint [HARD, shader and textures
+  read]: its ADD is flat (colour mask 1 everywhere), but paint is also cut by metalness, scaled down above 0.4 and
+  to zero at 0.7 unless an armor skin sets `MetalnessColorable`, and about 35% of the texels in SEUT's scratched
+  colour map sit at 0.7 or more, so those scratches stay bare metal. The owner saw no wear in game on such a part
+  [owner], perhaps because it carried the clean textures that SEUT's importer or Keen's library swap in for
+  Scratched names (`vanilla-materials.md`, "Where Keen's SDK library differs from SEUT's"). In-game test before relying on
+  painted wear: link a fresh part to SEUT's library `PaintedMetalScratched_Colorable`, export, paint the block a
+  light colour in game and look for bare metal along the edges.
+
+## Decals from script
+
 - **Odd-shaped decals:** to take one piece out of a sheet where its bounding box overlaps a neighbour (the solid
   chevron of the Atlas2 double arrow), make the decal face the piece's outline (six corners for a chevron) with
   UVs on the same outline in pixel space, then triangulate. The transparent gap around the piece keeps the
   edges clean.
-- **Edge-only wear:** `md = ob.modifiers.new('bev','BEVEL'); md.material = 1`, then give the mesh the slots
-  `[PaintedMetal_Darker, PaintedMetalScratched_Darker]` so only the bevel faces get scratches. For meshes that
-  are already bevelled, set `material_index = 1` on faces where `area / longest edge < 0.03`.
-  Not on paintable surfaces [HARD, ADD textures; owner saw no wear in game]: `PaintedMetalScratched_Colorable`'s
-  ADD is flat (100% paintable), so the block's paint covers its scratches, and no tiling scratched metal is partly
-  paintable. On a Colorable model the choice is unpainted worn edges (`*Scratched_Darker` / `_VeryDark`) or no wear.
 - **Bolt decals:** `Decals_Atlas_A_01` bolt heads 1-11 (`atlas-regions.md`, one row per head), one head per
   quad: for example head 4 hex nut u 0.0957-0.123 v 0.9722-0.9966, head 6 round domed u 0.1587-0.1851 v
   0.9712-0.9976, head 11 hex nut on a round washer u 0.313-0.3428 v 0.9692-0.999. Material `Decals`,
@@ -799,14 +895,6 @@ def export_lod_with_base_names(lod_collection, export_fn):
     z-fight in Blender. Moving the upper one's corners less than half a grid step up (0.4 mm against 2.9 mm) fixes
     Blender while the game rounds them back to the snapped grid points. Check it with `pack()` before and after,
     and run it after the snap each build, since the snap moves them back.
-- **UVs on round painted shells** [HARD, owner saw hard skin seams in game]: box projection switches axis every
-  90 degrees round a cylinder or dome, so a paint skin (camouflage) breaks in four vertical seams. Map the shell
-  cylindrically instead: `u = theta * R * upm`, with `theta = atan2(x, -y)` so the one wrap seam sits at the
-  back; `v = z * upm` on the wall and `v = z_dome_start + R * asin((z - z_dome_start) / R) * upm` (arc length)
-  on the dome, so wall and dome join without a step. Per face, add `2*pi` to negative angles when the face
-  straddles the wrap. Map only faces whose normal is within 60 degrees of radial; leave pocket walls on box
-  UVs. A pole vertex gets each triangle's average angle, which leaves a tiny pinch at the very top. Check by
-  listing edges between faces under 15 degrees apart whose two UVs differ; only the back seam should remain.
 - **Stripe bands round a cylinder** [HARD, run]: put one decal column on each of the part's own facet angles
   (read them from its outer vertices) at radius + 1.5 mm, so the decal chords stay parallel to the facets. Pick
   a tile count that divides the column count, then set the band height to tile length / the region's aspect
@@ -815,7 +903,7 @@ def export_lod_with_base_names(lod_collection, export_fn):
   (`recalc_face_normals` guesses wrong on disconnected quads).
 - **Rivets, blocks and holes round a faceted part** [HARD, run; owner]: bolt decals on a drum or cone looked
   uneven and bent over the folds (a flat quad across a fold sank up to 0.9 mm into one facet). Use a strip with a
-  repeating feature (`atlas-regions.md`: Paneling 59/60, Atlas4 2/6) and lay one flat quad per facet, its U
+  repeating feature (`atlas-regions.md`: "Decals_Atlas_A_01" pieces 59/60, "Atlas4" pieces 2/6) and lay one flat quad per facet, its U
   window one feature pitch centred on the facet, so each feature sits mid-facet; set the band's width to
   `chord * piece_height_px / pitch_px` to keep the piece's shape. Lift each fold vertex by
   `DL * (n1 + n2) / (1 + n1·n2)` (it then sits DL off both facets), share it between the two quads and shade
@@ -834,22 +922,26 @@ def export_lod_with_base_names(lod_collection, export_fn):
 - **Decals on curved surfaces:** split the quad into columns that follow the radius (8 columns for a 0.4 m
   sign on a 1.05 m cylinder) instead of one flat quad, which would float or sink by about 2 cm at the edges.
   Check text direction in a render: the first try read mirrored, fixed by reversing U (`u = u0 + u1 - u`).
-- **`matrix_world` in a scene that is not on screen is stale** [HARD, owner saw a turret's camera dummy 3.75 m
-  behind the gun]: setting `obj.matrix_world` on a child in a subpart scene, right after reopening the file,
-  used the parent's out-of-date world matrix and put the dummy at the mirrored, raised spot; reading it back
-  showed the requested value. Call `scene.view_layers[0].update()` first, or copy a correctly placed sibling's
-  `matrix_parent_inverse` and set `location` in parent space, then verify after another update.
+
+## Preview renders
+
+Workbench in Texture mode shows only one image of a SEUT material (often the mask) and exaggerates wear; EEVEE
+(`BLENDER_EEVEE_NEXT` in 4.5, `BLENDER_EEVEE` in 5.x) with a sun lamp and a grey world reads closer to the game, but
+the in-game shader still differs. To check a model, use the MCP's own `look` or `scripts/views.py` (SKILL.md, "Use
+these tools first"); the traps below are for renders you set up yourself.
+
 - **Hide LOD and collision objects in preview renders** [HARD, seen]: once `LOD1`/`LOD2` and collision are filled
   they render on top of Main in the same place, and the z-fighting shows as hatched streaks that look like a
-  shading fault. Set `hide_render` on everything outside Main for the render and restore it afterwards.
+  shading fault. A collision cylinder drew over a cut-in bay, filled its gaps and put false lines and notches on
+  every part, and two critic rounds reported them as modelling faults. A render (`bpy.ops.render.render`) ignores
+  the viewport hide (`layer_collection.hide_viewport`), so set `hide_render` on everything outside Main for the
+  render and restore it afterwards, looping over a copied list ("Moving parts between .blend files, LODs from
+  script", crash rule). `views.py` renders only the `collection` or `objects` you pass.
 - **A render that saves nothing** [HARD, run on Blender 5.3 with SEUT 1.2.2-alpha.3, 2026-11-29]: a SEUT scene
   has a compositor node group set (`scene.compositing_node_group`), and while `render.use_compositing` is on,
   `bpy.ops.render.render(write_still=True)` returns FINISHED and writes no file. Turn `use_compositing` off for
   the render (the sequencer made no difference), set `image_settings.file_format = 'PNG'`, and pass
   `scene=scn.name`, or the operator renders the window's scene.
-- **Preview renders:** Workbench in Texture mode shows only one image of a SEUT material (often the mask) and
-  exaggerates wear; EEVEE (`BLENDER_EEVEE_NEXT` in 4.5) with a sun lamp and a grey world reads closer to the
-  game, but the in-game shader still differs.
 - **Turn decal shadows off in EEVEE renders** [HARD, game code; seen in a render]: EEVEE lets a decal quad cast
   a shadow, so a vent quad 6 mm off its face drew a dark box round the vent. The game draws no decal into its
   shadow maps (`MyDepthRenderPass.GetDepthPartType`: DECAL, DECAL_NOPREMULT and DECAL_CUTOUT are NOT_DRAWN). Set
@@ -927,7 +1019,7 @@ view_layer=scene.view_layers[0], window, area, region)` using the 3D viewport as
   **Do not call it from script on nested subparts** [HARD, crashed Blender 4.5.10 once]: run in a loop over a
   turret's three scenes (Barrel linked in Elevation, Elevation in Azimuth, Azimuth in the base), it crashed
   Blender with an access violation during depsgraph evaluation. To see subparts in place (or in an icon), set
-  the collection instance by hand (icons, step 4) and undo it before saving.
+  the collection instance by hand ("Icons", "SEUT's icon renderer", step 4) and undo it before saving.
 
 ### Quick tools [HARD, source read and run]
 
@@ -936,7 +1028,7 @@ All are `quicktools.*`, need `'SEUT' in scene.view_layers`, and behave like this
 - `add_bevels`: for each selected object runs `shade_smooth_by_angle()` (30 degrees) and adds a Bevel modifier
   with `harden_normals = True`, but the width is hard coded to **0.0025 m** and the `bevel_amount` property is
   ignored [source and run: asked for 0.05, got 0.0025]. That is a hairline bevel. Set `modifier.width` yourself
-  to a visible chamfer (`modeling-rules.md`) and apply the modifier. `remove_bevels` only deletes Bevel modifiers,
+  to a visible chamfer (about 7 mm on large-grid hard edges, `modeling-rules.md`) and apply the modifier. `remove_bevels` only deletes Bevel modifiers,
   not bevels already applied.
 - `apply_transforms`: removes the rigid body from each selected object, then applies location, rotation and
   scale. **The rigid body is not put back**, so a collision object loses its shape: re-add

@@ -2,8 +2,9 @@
 
 What a turret or weapon block needs beyond any other block. Read `design-detailing.md` first: the workflow,
 structure, surface detail and review loop there apply to turrets too. The look of the gun itself (barrels,
-muzzle devices, shells) comes from the concept art and the owner, not from this file. Tags as in SKILL.md:
-[owner] = owner design feedback, [HARD] = measured, rendered or read in code, [SOFT] = inferred.
+muzzle devices, shells) comes from the concept art and the owner, not from this file. Tags as in SKILL.md.
+The technical side (names, configs, dummies, the sweep and scope checks, collision) is in `weapons-turrets.md`;
+this file keeps the design rules and points there.
 
 ## Contents
 - Workflow additions
@@ -28,9 +29,8 @@ muzzle devices, shells) comes from the concept art and the owner, not from this 
 - **Clearance first.** The muzzle must clear the blocks in front at the lowest elevation. Reach that height with
   the base and support proportions or with a plinth under the turret; which one is a style choice, so ask.
 - **Pivot below anything it carries**, so the bearings never cut into the part above them.
-- **Elevation equipment stays inside the supports** and within reach of the pivot axis: anything in a swept corner
-  hits the supports as soon as the gun tilts [owner]. A part centred on the pivot axis never clips. Run the
-  sweep check before export (`weapons-turrets.md`, "Clearance for moving subparts").
+- **Elevation equipment stays inside the supports** [owner]; the rule and the sweep check are in
+  `weapons-turrets.md`, "Clearance for moving subparts".
 - **The elevating part needs visible support** from the azimuth part (`design-detailing.md`, "Carried parts
   need visible support").
 - **Nothing hangs past the turntable**: parts on the azimuth part stay inside its edge.
@@ -46,7 +46,7 @@ muzzle devices, shells) comes from the concept art and the owner, not from this 
   the opening round about that axis, cut the opening's top edge back for maximum elevation, and check both
   limits numerically.
 - **Collision for a housing that is not round** (a box gunhouse): all collision sits on the base and covers the
-  turret at rest (`weapons-turrets.md`, step 4 of the split). Choose between a cylinder about the azimuth axis
+  turret at rest (`weapons-turrets.md`, "Splitting a turret into subpart scenes", "Collision on the base"). Choose between a cylinder about the azimuth axis
   out to the housing's farthest corner, which covers it at every azimuth but is bigger than the housing at
   rest, and a hull of the housing at rest, which fits at rest but leaves turned corners uncovered and covers
   empty space [owner chose the cylinder for a box gunhouse].
@@ -62,10 +62,11 @@ muzzle devices, shells) comes from the concept art and the owner, not from this 
 ## Dummies
 
 - **Muzzle dummies** sit where rounds leave the barrel, pointing out along it (+Y in a subpart scene). When
-  WeaponCore spins the barrel part, put the muzzle on the elevation part so it does not spin with it.
-- **Scope dummy** (WeaponCore `Scope`, often `camera`) outside every collision shape at every elevation, since
-  WeaponCore casts its line-of-sight ray from it (`weapons-turrets.md`, step 4 of the split). Just ahead of the
-  muzzle on the barrel axis is a safe default.
+  WeaponCore spins the barrel part, the muzzles go on the spin part (`MuzzlePartId` = the barrel), so they turn
+  with the barrels (`weapons-turrets.md`, "Spinning barrels").
+- **Scope dummy** (WeaponCore `Scope`) outside every collision shape at every elevation (`weapons-turrets.md`,
+  "Splitting a turret into subpart scenes", "Scope clear of the collision"). The manual-control `camera` is a
+  separate dummy ("Camera for manual control" there).
 - Verify each dummy's world position in a fresh update after moving it (`bpy-recipes.md`, "`matrix_world` in a
   scene that is not on screen is stale").
 
@@ -83,5 +84,5 @@ muzzle devices, shells) comes from the concept art and the owner, not from this 
 - Before export, sweep the elevation part through both limits, the recoiling barrels at minimum, zero and
   maximum elevation, and, for superfiring, a copy of the turret at the twin's offset: cast the upper scope's
   ray over the lower turret's collision at the lowest angle the twin should fire.
-- Before the in-game test, list what is unverified: subpart facing, spin axis, muzzle direction, scope
-  clearance, elevation limits matching the config, recoil gaps, and LOD switches.
+- Give the user in-game test steps that cover subpart facing, spin axis, muzzle direction, scope clearance
+  (the turret tracks without stalling), elevation limits matching the config, recoil gaps, and LOD switches.

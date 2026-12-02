@@ -5,12 +5,13 @@ controller for a handheld weapon. This skill's main job is blocks; this file is 
 
 Sources: Chipstix213's Custom Character tutorial and handheld weapon animation controller walkthrough (auto-generated
 transcripts, so numbers and wording may be off); the SEUT error and export code was checked where noted.
-Everything is [SOFT] unless it says [HARD]. Nothing here was built or loaded by this skill.
+Tags as in SKILL.md; everything is [SOFT] unless it says [HARD]. Nothing here was built or loaded by this skill.
 
 ## Character mods (Blender side)
 
-- Start from Keen's skeleton. In the ModSDK (`Content\Models\Characters\Astronaut`) there are male and female
-  skeleton FBX files. Importing one switches the SEUT scene type to **character**, which has no build-stage
+- Start from Keen's skeleton. The ModSDK holds the male astronaut as
+  `OriginalContent\Models\Characters\Astronaut\SE_astronaut.FBX` and the female one under `Astronaut\Female\`
+  with the same file name, each with its `.hkt` beside it [HARD, SDK folder listing]. Importing one switches the SEUT scene type to **character**, which has no build-stage
   collections and fewer LODs [SOFT, video; SEUT also has a `character_animation` scene type, HARD].
 - The helmet and the head (which also holds the eyes) are separate meshes; delete what you will not use and
   keep the armature.
@@ -24,8 +25,8 @@ Everything is [SOFT] unless it says [HARD]. Nothing here was built or loaded by 
   you want suit colour changes to keep working (renaming a material breaks that link even with the same
   textures) [SOFT].
 - Collision: provide none and use the astronaut's ragdoll HKT as an **external HKT** (the male
-  astronaut HKT from the ModSDK, or the female one when using the female controller); SEUT copies it into the
-  export [SOFT].
+  `SE_astronaut.hkt` from the ModSDK, or the female one when using the female controller); SEUT copies it into
+  the export [SOFT].
 - **Rotate character** export option: on for playable characters (Keen's models carry a 180 degree rotation
   on all parts, and this compensates), off for animals and creatures [HARD, `seut_export_utils.py` applies it
   for character scenes].

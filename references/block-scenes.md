@@ -11,7 +11,7 @@ this says what to put in them.
 - Vanilla reference numbers
 - Per-block-type checklist
 
-## Scene layout [HARD, verified in SEUT 1.2.1]
+## Scene layout [HARD, run on SEUT 1.2.1 and 1.2.2-alpha.3]
 
 | Collection | Holds | Notes |
 |---|---|---|
@@ -21,7 +21,8 @@ this says what to put in them.
 | `BS1..BS3 (<id>)` | build progress stages | scaffold looks; `BS1_LOD1` also exists |
 | `Mountpoints`, `Mirroring`, `Render` | SEUT tool collections | managed by the mode toggles, not by hand |
 
-Subpart scenes (moving parts) use the same layout without BS or mountpoints; see `weapons-turrets.md`.
+Subpart scenes (moving parts) use the same layout without mountpoints, and usually without BS: an advanced
+door can give its subparts their own stages (`doors-subparts.md`). Turret subparts: `weapons-turrets.md`.
 
 ## LODs
 
@@ -53,9 +54,13 @@ Subpart scenes (moving parts) use the same layout without BS or mountpoints; see
 - 1 to 3 stages, each progressively more complete than the last. `Apply Construction` assigns the Construction
   material; `Cut and Solidify` builds the scaffold look [HARD].
 - The SBC lists them as `<BuildProgressModels><Model BuildPercentUpperBound="0.33" File="...Construction_1.mwm"/>`.
-  Vanilla uses 0.50 / 1.00 for two stages (oxygen tanks) and ToolCore's example uses 0.33 / 0.66 / 1.00.
-- Each stage's collision follows Main's; do not give BS its own collision model [HARD, wiki].
-- Wall-style armor shapes are usually stage-less in modded blocks; decide per block with the user [SOFT].
+  Vanilla uses 0.50 / 1.00 for two stages (the basic small-grid armor blocks and slopes, oxygen tanks) and
+  0.33 / 0.66 / 1.00 for three (large-grid armor, most small-grid armor, and ToolCore's example); armor panels
+  have one stage at 1.00 [HARD, `CubeBlocks_Armor*.sbc`,
+  `CubeBlocks_ArmorPanels.sbc`].
+- Each stage's collision follows Main's; do not give BS its own collision model [HARD, wiki] ("Collision" below).
+- Every vanilla armor block has stages (above). Modded wall-style armor shapes are often stage-less; decide per
+  block with the user [SOFT].
 
 ### Designing the stages [owner brief; HARD, built this way on a turret and working in game]
 
@@ -95,14 +100,28 @@ Subpart scenes (moving parts) use the same layout without BS or mountpoints; see
   reads as a stray solid shard when kept as a plate: delete it, and its neighbours' strips frame the opening.
 - **A hull only suits a part that is convex**: the hull of a hose loop filled the loop into a solid half-moon plate.
   Leave such parts out of the stages, or build them from tubes.
-- **A base kitbashed from a vanilla block can take that block's own construction stages** (SEUT import of
-  `<Model>Construction_1..3`). They can be heavy: the 5x5 platform conveyor's are 21,000 / 17,600 / 10,900
-  triangles, against the gatling turret's 2,000 to 3,600 faces. Apply the same edits you made to the finished base
-  (moved or widened parts) to each stage, and leave out vanilla pieces your model covers (a port under a turret).
+- **A base kitbashed from a vanilla block can take that block's own construction stages**, which can be heavy:
+  `kitbash.md`, "LODs and build stages from vanilla's own files".
 - A stage mesh sits in its `BS<n>` collection; SEUT exports `<SubtypeId>_BS<n>.mwm` beside the main model.
   The finished turret came to 3,400 / 3,100 / 2,000 triangles per stage. Subparts are not shown while the block
-  is under construction (the stage model has no subpart empties) [SOFT, check in game], so a turret's stages
-  must include the moving parts in their rest pose.
+  is under construction (the stage model has no subpart empties) [SOFT], so a turret's stages must include the
+  moving parts in their rest pose.
+
+## Collision
+
+Main's collision serves every stage; the rules for building it are in `modeling-rules.md`, "Collision". Neither
+copy Keen's stage `.hkt` files nor build stage collision [HARD, SEUT 1.2.2-alpha.3 `seut_ot_export.py` and
+`seut_ot_import_complete.py`; game code `MyCubeBlock.Init`, `MyCubeBlockCollector.CollectBlock`]:
+
+- Keen gives each stage Main's collision (2,305 of the SDK's 2,506 stage `.hkt` files are byte copies of the main
+  one), and SEUT does the same automatically: at export it copies Main's `.hkt` to every BS that has no collision
+  of its own. A BS collision collection left empty stops that copy, and the stage then falls back to a box from
+  the bounding box.
+- After `import_complete`, Main's `hkt_file` points at Keen's main `.hkt`; the importer skips Keen's stage files.
+- To keep Keen's stages unchanged, empty the BS collections so nothing exports and point `BuildProgressModels` at
+  the vanilla stage `.mwm` paths (`kitbash.md`, "Import Complete on a vanilla model"). A block's collision is
+  that of its current stage model, so the game then uses the collision inside the vanilla `.mwm`. That matters
+  only when your finished block's shape differs from the vanilla one.
 
 ## Vanilla reference numbers [HARD, SDK `OriginalContent` model XMLs]
 
@@ -133,7 +152,7 @@ Warfare III and the blocks Keen re-exported with it (1.211) follow a common vani
   `seut_ot_import_complete.py`], so a new block can carry LODs on each stage the same way (Create Collection).
 
 SEUT's own defaults (25 / 50 / 100 m) are a starting point; set distances to the block's size and weight.
-Vanilla stage models carry their own `.hkt` files; mods should not copy that (see Collision above).
+Vanilla stage models carry their own `.hkt` files, almost all copies of Main's ("Collision" above).
 
 ## Per-block-type checklist
 

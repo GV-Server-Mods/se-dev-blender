@@ -3,7 +3,7 @@
 How to take any detailed block (machinery, functional block, turret, prop) from an idea to a model that reads
 like Space Engineers. Built from community ship-building advice, what vanilla parts do, and a long build of a
 large turret with an owner reviewing every pass. Turret-only points are in `turret-design.md`. Tags as in
-SKILL.md: [owner] = owner design feedback, [HARD] = measured or rendered, [SOFT] = inferred or adapted.
+SKILL.md.
 
 ## Contents
 - Workflow
@@ -60,13 +60,14 @@ layers, part sizes, line, bolt and sign sizes and spacing) are in `keen-style.md
 5. **If anything moves, detail in one scene and split at the end.** Tag every object with the part it moves
    with (a custom property) so the split is mechanical, and keep pivots and dummies as plain marker empties
    until then (`weapons-turrets.md`, "Splitting a turret into subpart scenes").
-6. **Small MCP steps.** Save before each step, never loop over a live collection while creating data, and keep
-   a helper library in a Blender text block so every part gets the same bevel, cleanup, UV and material
-   treatment (`bpy-recipes.md`, "Shaped parts and edge wear from script"). Part builders follow the four rules
-   in `pipeline.md`, "Builders, editors and the freeze".
+6. **Small MCP steps.** Save before each step, copy a live collection to a list before creating data in a loop
+   (`bpy-recipes.md`, "Moving parts between .blend files, LODs from script"), and keep a helper library in a
+   Blender text block so every part gets the same bevel, cleanup, UV and material treatment (`bpy-recipes.md`,
+   "Shaped parts and booleans" and "Bevels and shading"). Part builders follow the four rules in `pipeline.md`,
+   "Builders, editors and the freeze".
 7. **Shading check and triangle count before decals** (`bpy-recipes.md`, "Shading check" and "Triangle
    budget"): fix smeared faces, and cut over-segmented round parts that will carry decals. Parts without decals
-   and buried faces wait for the LOD stage ("Buried faces").
+   and buried faces wait for the LOD stage (`bpy-recipes.md`, "Buried faces").
 8. **Decal pass on every surface** before any flat 3D detail (SKILL.md, "Decals before geometry").
 
 ## Replacing a block's model
@@ -96,8 +97,9 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   triangles; an `Atlas3_Darker` hatch decal (handle slot and screws) replaced them. A later pass turned thin
   panels, pads and tabs into decals too (about 1,600 triangles), keeping the pieces that give real relief
   (round flanges, a small handle, cooling fins) [owner]. When a part becomes a decal: delete the bolt decals
-  that sat on it, move any label it carried down onto the new surface just above the new decal (2.2 mm over
-  1.5 mm), place the decal on the surface found by a ray cast, and check a 3x3 grid of points on it (each
+  that sat on it, move any label it carried down onto the new surface at the same 1.5 mm height, beside the
+  new decal or with the decal cut round it, never stacked on it (SKILL.md, "Decals before geometry"), place the
+  decal on the surface found by a ray cast, and check a 3x3 grid of points on it (each
   lands on the surface, nothing covers it within 5 cm). A decal may be stretched to fill a strip with equal
   margins when its art tolerates it (a frame with a slot did) [owner].
 - **Greeble with real parts only where they read from a few metres** (handles, vents, pipes, lamps); leave the
@@ -108,7 +110,7 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   block's front. Kitbashed vanilla port frames and signs stand about 4 cm proud of their face (`kitbash.md`), so
   set a mounting face that carries them about 5 cm inside the cell and they end flush.
 - **Pick the footprint with symmetry in mind**: an odd cell width puts a feature on the centre line, an even
-  width cannot [community advice; vanilla blocks follow it].
+  width cannot [SOFT, community advice; vanilla blocks follow it].
 - **Mechanical detail should look designed, not like stacked rectangles** [owner]. Use imaginative shaped
   profiles: rounded-corner plates, rounded clevis ears with pins and hex nuts, U cradles, gussets, drums with
   bell ends, conduits with elbows, pistons with eye ends and gland rings.
@@ -158,12 +160,15 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   Lay the longest rows first; trim a later row to its clear stretches and re-space each stretch evenly instead of
   dropping single bolts, and skip a stretch shorter than two insets. Line up the two rows of a seam, and parallel
   rows on one plate, so the bolts pair across the joint.
-- **Edge wear** (not on paintable `*_Colorable` surfaces, whose scratched sibling paints over its scratches; see the
-  recipe): for wear on the edges only, keep the clean material on faces and put the `*Scratched*` sibling
-  on bevel strips (recipe in `bpy-recipes.md`, "Edge-only wear"). How much wear, and where, is a matter of
-  taste: ask before putting it over whole faces or along the block's main outline.
+- **Edge wear**: for wear on the edges only, keep the clean material on faces and put the `*Scratched*` sibling
+  on bevel strips (`bpy-recipes.md`, "Edge-only wear"). On a paintable `*_Colorable` part the scratches stay bare
+  metal through the paint, because the game cuts paint on high-metalness texels [HARD, shader and textures read;
+  `materials-catalog.md`, "Paintable (colorable) families"]. One in-game look showed no wear [owner], so put edge
+  wear in the user's in-game test steps.
+  How much wear, and where, is a matter of taste: ask before putting it over whole faces or along the block's
+  main outline.
 - **Panel seams as decals**, not 3D grooves, with mitred T-joins and pointed ends; give the tip vertex its own U
-  or the groove shades flipped (`atlas-regions.md`, "Panel lines"). Seams must sit on surface: check each seam
+  or the groove shades flipped (`atlas-regions.md`, "Joins and ends"). Seams must sit on surface: check each seam
   vertex with a short ray cast against the face behind it, and route seams round recesses and pockets, since a
   seam that crosses one floats [owner].
 - **Every joint says how it was made** [owner]: a V-groove seam between removable cover plates, a weld line on
@@ -171,10 +176,8 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   inside corners), bolts where a plate clamps something. Weld lines are decals too (`atlas-regions.md`, "Weld
   lines"): one direction along each line, no mirrored spans, and a welded corner gets a rounder bevel that the
   bead follows. Whether bolts stay clear of welds, and how far, is a style choice: ask.
-- **Panel decals on a painted shell**: `Atlas3_Colorable` access panels, window plates, hinge panels and slatted
-  vents take the block's paint and get relief from the normal map, so they read as real panels. Skip decals
-  from the light-grey `Decals` sheet on light paint (they nearly vanish). To choose, crop candidate regions into
-  a labelled contact sheet (normal-map relief preview) and let the user pick from it.
+- **Panel decals on a painted shell**: paint-colour sheets first, picked by the user from a contact sheet
+  (SKILL.md, "Decals before geometry", steps 1 and 2).
 - **Signs** like Keen's: sizes, count, placement and which sign fits which block are in `keen-style.md`
   ("Signs and markings").
 - **Symmetric trim, asymmetric marks** [owner]: panel and trim decals on structural edges (a plate's sides and
@@ -187,10 +190,9 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
 
 ## Checking and reviewing
 
-- Render each pass in EEVEE (Workbench texture mode exaggerates wear) with four diagnostic views: the concept
-  angle (3/4 overview), close-ups of what changed, a **low-angle / mount-face grazing view** (catches floating or
-  sunken parts, bad support joints, and overhangs past mount planes), and a **wireframe view** (catches intersecting
-  or sloppy geometry) [SOFT]. Ray-cast from the camera to identify a stray dark shape before guessing. For detail
+- Render each pass in EEVEE (Workbench texture mode exaggerates wear) at the concept angle, with close-ups of
+  what changed and the grazing and wireframe views (SKILL.md, "Driving the live Blender", step 4). Ray-cast from
+  the camera to identify a stray dark shape before guessing. For detail
   passes as well as blockouts, a separate fresh-context critic using the `measured-modelling.md` rubric (at least
   3 named flaws, `< 9/10` blocks sign-off) counters builder blind spots [SOFT].
 - Check every part against its support edge, every decal for floating or z-fighting, and every moving part
@@ -214,4 +216,5 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   16 mm up. Re-cast every decal that sat on the removed part down to the new surface.
 - **Left and right are the block's own**, facing its front: with the front at Blender -Y, the block's left is +X
   [owner: L and R were swapped on the turret's legs].
-- Say what has not been seen in game (decals on curved shells, collision, subpart orientation).
+- Give the user in-game test steps for what only the game shows (decals on curved shells, collision, subpart
+  orientation).

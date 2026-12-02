@@ -14,9 +14,9 @@ Look at the image and write down, in plain numbers where possible:
 - Where the image is perspective (distorted) rather than orthographic; do not measure across perspective.
 
 Ask for a missing side view or a scale cue when a dimension would otherwise be a guess. When straight-on views are
-unavailable, a short walkaround video clip (such as a ~15-second turntable of a real-world object or an orbit
-capture of an existing in-game block) also works as a multimodal reference for proportions and occluded sides
-before blocking out [SOFT].
+unavailable, ask for stills from a walkaround (a turntable of a real object, an orbit of an existing in-game
+block): a few frames at known angles show proportions and hidden sides before the blockout. Ask for stills, not
+the clip, since most agents cannot read a video file [SOFT].
 
 ### Ask for straight-on views first [SOFT, field-tested on a turret]
 
@@ -32,7 +32,7 @@ generated top and side views fixed the gunhouse, roof, front slope, rear section
   in the build log.
 - Generators drift off-axis [SOFT, user report]: one kept drawing a rear view a few degrees to one side.
   Ask for an orthographic elevation drawing, camera level on the centreline, no side faces visible, flat light,
-  no shadow. A slightly leaning view still works for the outline (`measured-modelling.md`, real-art results).
+  no shadow. A slightly leaning view still works for the outline (`measured-modelling.md`, step 1.6, "Stretch").
   For a symmetric object the opposite view, mirrored, gives the same outline, and the leaning picture still
   serves the critic for details.
 - Check every blockout pass with the silhouette check and a separate critic (`measured-modelling.md`).
@@ -64,7 +64,8 @@ A three-quarter view still gives proportions:
 - Take fixed dimensions from the grid and from the block the model replaces (cell count, pivot height, muzzle
   reach), and let the art set only what they leave open.
 - Settle the rest on blockout renders from a Blender camera matched to the art's angle (line up the block's
-  edges with the art's), compared side by side with `look(image=...)`.
+  edges with the art's), compared side by side with `look(image=...)`, or with the art and a `scripts/views.py`
+  sheet from that camera read one after the other.
 
 ### Enlarge small parts before reading them [HARD, a user rejected the pass read at full size]
 
@@ -76,28 +77,29 @@ raised, which way it faces, and its outline from each side, before modelling it.
 
 ## 2. Build a target table
 
-Put the numbers in a short table (feature, size, position) and keep it in the conversation. Build from
-the table; when the user corrects something, update the table first.
+Put the numbers in a short table (feature, size, position) in the design doc, and log changes in
+`build-log.md` beside it (`design-detailing.md`, "Workflow"), so a context compaction or a fresh session
+continues from the files. Build from the table; when the user corrects something, update the table first.
 
 ## 3. Get the image into Blender when it helps
 
 - Orthographic references: add an Empty of type Image per view, aligned to the axis planes, scaled so a
-  known dimension matches, placed behind the model, display opacity about 0.5. `look` through
-  `view=[0,-1,0]` style directions to compare.
-- Perspective photos: use as a visual guide only; compare with `look` at a similar angle.
+  known dimension matches, placed behind the model, display opacity about 0.5. Compare along the axes with
+  `look` and `view=[0,-1,0]` style directions. `scripts/views.py` renders, so it never shows the Image empties:
+  with it, render the same directions and read each reference file and the sheet one after the other.
+- Perspective photos: use as a visual guide only; compare with `look` or `views.py` at a similar angle.
 - `look(image="<path>")` shows a reference file next to renders; useful for side-by-side checks. Without `look`,
   read the reference file and the `views.py` sheet one after the other.
 - Remove reference empties (or move them to a hidden collection) before export.
 
 ## 4. Check loop
 
-After each pass, `look` with `mode=angles` at the reference's angle, list what differs (proportion first,
+After each pass, view the model at the reference's angle (`look` with `mode=angles`, or `scripts/views.py`;
+SKILL.md, "Driving the live Blender", step 4), list what differs (proportion first,
 then form, then detail), and fix the largest error. Stop at the level of detail the asset needs; game
 blocks read at a distance, so silhouette and primary shapes matter more than micro detail.
 
 ## When a generator is tempting
 
-Image-to-3D (Meshy, Tripo, Hunyuan3D via `generate_3d`) returns a triangulated, textured mesh of the
-picture's subject. It will not match a grid, has no clean UV layout for shared atlases, and its textures
-are baked and unique. Useful as a quick 3D shape reference to model over; not as the final mesh for a
-game with a fixed material set. Ask the user before generating.
+An image-to-3D mesh is a shape reference to model over at most, never the final mesh. Why, and asking before
+spending credit: SKILL.md, "Driving the live Blender".

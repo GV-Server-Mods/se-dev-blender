@@ -22,6 +22,7 @@ needs only stages 1, 2 and 7 to 13.
    `reference-images.md`). Locks proportions and pivots; going back moves every detail on the moved parts.
 3. **Kitbash check.** Each part marked vanilla or custom (`kitbash.md`).
 4. **Detail, one part group at a time** (`design-detailing.md`, `hard-surface.md`). Locks shapes and bevels.
+   Bevels stay live modifiers until stage 10 applies them (rule 4 under "Builders, editors and the freeze").
    Each interaction point's mesh is built with the part that carries it, as its own object with its detector
    (SKILL.md, "Interaction points highlight real geometry").
 5. **Shading check.** Done when no flat face wider than about 4 cm shades more than 1-2 degrees off its own normal
@@ -37,18 +38,14 @@ needs only stages 1, 2 and 7 to 13.
     parts between .blend files, LODs from script"). Apply the modifiers first: the cull reads the final surface.
     Trim the parts without decals here too. Every LOD keeps every material of Main.
 11. **Collision, mountpoints, mirroring, interaction points** (`modeling-rules.md`, `interaction-highlights.md`).
-    Interaction points are done when each detector covers its whole mesh (`errors.md`, check 4a), each conveyor
-    detector sits in the cell it connects, facing out, and every detector is on a fixed part (`turret-design.md`).
+    Interaction points are done when each detector covers its whole mesh (`errors.md`, "Pre-export checklist", item 4a),
+    each conveyor detector sits inside the block cell whose face carries the port, offset from that cell's centre
+    toward the neighbour (`interaction-highlights.md`, "Conveyor connection points"; `errors.md` item 4b), and every detector is on a fixed part (`turret-design.md`).
 12. **Export and in-game test** (SKILL.md steps 7 and 8, `errors.md`). Done when the user has loaded it in game
     and aimed at every interaction point up to the rim of its mesh: the outline shows, the terminal or inventory
     opens, and a conveyor placed against each port connects.
-13. **Icon** (`bpy-recipes.md`, "Icons" under "Export through the MCP").
-14. **Publish** to the Workshop. A Workshop item another Steam account created, with the user as a contributor,
-    is refused in game with "not the owner of this mod", and SEWorkshopTool refuses it too. Steam accepts the
-    update; the game's check only looks at a subscribed copy and at the mod list of the world the Mods screen was
-    opened from [HARD, code; SOFT, worked in game]. So unsubscribe, restart the game, open Mods from a world that
-    doesn't load the item, and publish the local mod, keeping the `modinfo.sbmi` that names the item. Details in
-    the se-dev-mes skill, `diagnostics_and_troubleshooting.md` §4 entry 21.
+13. **Icon**: `scripts/icon_render_bg.py` in a background Blender by default (`bpy-recipes.md`, "Icons").
+14. **Publish** to the Workshop (`setup.md`, "Publishing to the Workshop").
 
 ## Builders, editors and the freeze
 
@@ -99,8 +96,8 @@ They stay worth it only under four rules:
    elements is ordered by memory address [SOFT: not shown to change the output on that turret].
 4. **Freeze at stage 8 at the latest**: save a checkpoint (commit the .blend) and write in the build log that the
    builders are retired. From then on, editors only. A new part made later by code is built once into the
-   .blend; the old builders are never rerun over it. Modifiers stay live until stage 10, which applies them for
-   the cull and LODs; a finish pass rerun over applied bevels would bevel them twice.
+   .blend; the old builders are never rerun over it. Bevels and other modifiers stay live until stage 10, which
+   applies them for the cull and LODs; a finish pass rerun over applied bevels would bevel them twice.
 
 Freeze earlier when the builders cannot keep rules 1 to 3, and ask the user first: a freeze trades cheap
 changes by number for one simple source. Scripts that only read or edit the current model (decal layers, a

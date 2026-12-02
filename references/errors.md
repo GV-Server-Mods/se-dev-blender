@@ -13,57 +13,55 @@ on error) shows them; `Delete Temporary Files` off keeps `*.mwm.log` for export 
 
 ## Setup prerequisites and the Notifications panel [HARD, wiki Installation Guide, Addon Preferences, Notifications]
 
-- A working SEUT install needs: Blender 4.0+, the SEUT add-on, Havok Content Tools (for collision `.hkt`;
-  Addon Preferences > Havok Standalone Filter Manager points at `hctStandAloneFilterManager.exe`), .NET
-  Framework 3.5, the VC++ 2012 redistributable, the Space Engineers ModSDK, and at least 15 GB free for the
-  Asset Directory. Game Directory and Asset Directory must be set, then "Update Textures from Game Files"
-  (30+ minutes, Blender freezes meanwhile), then Assets and MWMBuilder each "Download & Install". If an
-  export reports E012, E013 or missing textures, check these first. A "Rate Limit Exceeded" message from the
-  asset or MwmBuilder download is GitHub throttling; wait 30 to 60 minutes.
+- If an export reports E012, E013 or missing textures, check the install first: `setup.md`, "Install order" and
+  "First-run configuration". A "Rate Limit Exceeded" message from the asset or MwmBuilder download is GitHub
+  throttling; wait 30 to 60 minutes.
 - The Notifications panel has three levels (INFO, WARNING, ERROR) with an ID and timestamp. Errors link to a
   wiki page per ID (`.../wiki/Modding/Tools/SEUT/Notifications/E0xx`). Hidden types are only filtered, not
   deleted. `Export SEUT Logs` saves the Blender System Console to a file and `Toggle System Console` shows
   problems the panel missed; use them before clearing notifications. The wiki lists E001 to E056 and W001 to
   W020 (this skill's table follows SEUT 1.2.1 source).
 
-## When Blender crashes or the MCP connection drops [HARD for steps 1, 3 and 4 on Windows, Blender 4.5.10: tested by force-killing Blender and relaunching; the other steps SOFT]
+## When Blender crashes or the MCP connection drops
 
 Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_status` stops answering.
 
-1. **Record two things at the start of every session**, while Blender still answers:
+1. **Record two things at the start of every session** [HARD, Windows, Blender 4.5.10: Blender force-killed and
+   relaunched], while Blender still answers:
    `bpy.app.binary_path` (the exact `blender.exe`, so nothing has to be guessed for a non-default install)
    and `bpy.data.filepath`. Also save the .blend before each risky script step; a crash loses the rest.
-2. **Read the crash log**: `%TEMP%\<blend name>.crash.txt` (stack trace plus the last operators run). A
-   trace through `pyrna_prop_collection_iter_next` means a loop over a live collection while data changed
-   (`bpy-recipes.md`, "Moving parts between .blend files"). A trace through `bpy_lib_exit`,
+2. **Read the crash log** [HARD, Windows, Blender 4.5.10: `Crate2.crash.txt` and `GatlingTurret.crash.txt` read]:
+   `%TEMP%\<blend name>.crash.txt` (stack trace plus the last operators run). A trace through `pyrna_prop_collection_iter_next` means a loop over a live collection while data changed
+   (`bpy-recipes.md`, "Moving parts between .blend files, LODs from script"). A trace through `bpy_lib_exit`,
    `BKE_blendfile_append` and `BLI_strncpy` came from listing one name twice in a single
    `bpy.data.libraries.load` call (`dst.meshes = ["Body", "Body"]`) [HARD, Blender 4.5.10]. List each name once.
    To compare a mesh before and after an edit, keep a copy in memory
    (`[c.vector.copy() for c in me.corner_normals]`) instead of loading the checkpoint again.
-3. **Ask before restarting** unless the user already said to: it closes their other work and may need
+3. **Ask before restarting** [HARD, Windows, Blender 4.5.10] unless the user already said to: it closes their other work and may need
    permission to start a process. If allowed, relaunch with the launcher beside the recorded path (see the
    `blender-launcher.exe` note below), for example
    `Start-Process "<folder of binary_path>\blender-launcher.exe" -ArgumentList '"<blend path>"'` (PowerShell).
    Only the saved state comes back; check `bpy.data.filepath` and the scene list, then redo anything after
-   the last save. Tested: after `Stop-Process -Force` on `blender.exe`, the file reopened and the MCP answered
-   again within about 20 seconds with no click, on an install where the add-on auto-starts its server
-   (five times; `blender-launcher.exe` on the last two).
-4. **Reconnect**: poll `get_addon_status` for a short while. If it never answers, the add-on's server is not
+   the last save. After `Stop-Process -Force` on `blender.exe`, the file reopens and the MCP answers again within
+   about 20 seconds with no click, on an install where the add-on auto-starts its server.
+4. **Reconnect** [HARD, Windows, Blender 4.5.10, on an install whose add-on auto-starts its server; SOFT
+   otherwise]: poll `get_addon_status` for a short while. If it never answers, the add-on's server is not
    auto-starting on this machine (some installs start it automatically, others do not). Tell the user to open the
    side panel (N) in Blender and press Start MCP Server, or enable the add-on's auto-start option if its
    preferences have one. Do not loop restarts.
-5. **Calls time out though Blender is idle and its panel says the server is running** [HARD, Windows, Blender
+5. **Calls time out though Blender is idle** while its panel says the server is running [HARD, Windows, Blender
    5.3, 2026-11-26]: check who holds the port (`netstat -ano | grep :9876`). Several `mcp-for-blender.exe`
-   processes connected at once (left over from timed-out calls, another Claude window, or another agent such as
-   Antigravity) keep the add-on's server busy, so a raw request to the port gets no reply and every new session's
-   connect times out after 30 s. Stopping a process needs the user's permission: ask them to restart the server
-   from Blender's side panel (or restart Blender) and reconnect `blender` in `/mcp`, and to keep one MCP client on
-   Blender at a time. Blender's own MCP server (tools `mcp__Blender__*`, below) connected while the old one
-   still timed out.
-- **Two kinds of Blender MCP server** [HARD, both used]: SKILL.md, "Driving the live Blender", step 1. Blender
-  Lab's refuses a `result` that is not a dict (a list is refused) and also returns the console output; with it,
-  check visually with `scripts/views.py` or a 3D-view screenshot.
-  Recipes in this skill run on both; swap `print` for `result = {...}`.
+   processes connected at once (left over from timed-out calls, another client window or another agent) keep the
+   add-on's server busy, so a raw request to the port gets no reply and every new session's connect times out
+   after 30 s. Stopping a process needs the user's permission: ask them to restart the server from Blender's side
+   panel (or restart Blender), reconnect the MCP in your client, and keep one MCP client on Blender at a time.
+   Blender Lab's MCP connected while the community one still timed out.
+6. **If the recorded path is missing** [SOFT] (context lost too), look in `C:\Program Files\Blender Foundation\`,
+   the Steam library (`steamapps\common\Blender`), or ask the user; do not search the whole drive.
+
+- **Two kinds of Blender MCP server** [HARD, both used]: SKILL.md, "Driving the live Blender", step 1 (Blender
+  Lab's returns prints as `stdout` and has no `look`: check a model with `scripts/views.py`, SKILL.md "Use these
+  tools first").
 - **"Cannot relocate indirectly linked library ...SEUT.blend"** when opening a SEUT file on Blender 5.3 [HARD,
   seen 2026-11-26] is harmless: `Materials.blend` links `SEUT.blend` itself, both libraries load and none is
   missing (`[l for l in bpy.data.libraries if l.is_missing]` is empty).
@@ -74,9 +72,6 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
 - **Check which file reopened** [HARD, seen]: after a crash restart Blender may open an autosave from `%TEMP%`
   instead of the user's file. Compare `bpy.data.filepath` with the path recorded in step 1 and open the right
   one with `bpy.ops.wm.open_mainfile(filepath=...)`.
-5. If the recorded path is missing (context lost too), look in `C:\Program Files\Blender Foundation\`,
-   the Steam library (`steamapps\common\Blender`), or ask the user; do not search the whole drive.
-
 - **Relaunch with `blender-launcher.exe`, not `blender.exe`** [HARD, tested on Windows 11, Blender 4.5.10]:
   `blender.exe` opens a console window (Windows Terminal on Windows 11) that stays open for the whole session.
   SEUT's tools (MwmBuilder, Havok) run for a fraction of a second and write their progress into that console's
@@ -94,8 +89,13 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
 3. Materials: no custom node trees (E053), texture paths contain `Textures\` (E007), valid resolutions (W004).
 4. Collision: at most 10 objects (E022), modifiers applied (E034), rigid body shape allowed (E054), no
    external HKT plus objects (E055), all inside the bounding box.
-4a. Each `detector_*` empty covers the whole mesh it highlights (aim areas smaller than the mesh leave dead
-   spots in game; `references/interaction-highlights.md`).
+   - 4a. Each `detector_*` empty covers the whole mesh it highlights (aim areas smaller than the mesh leave dead
+     spots in game; `references/interaction-highlights.md`, "Detector size"). Each highlight empty already has its
+     `highlight` key (set by `add_highlight_empty`, or by hand): filling `highlight_objects` alone exports no
+     highlight [HARD, `seut_export_utils.py`]. Every name in it is a `_section` mesh of the main model.
+   - 4b. Each conveyor empty (`detector_conveyorline_N`, or `detector_conveyor_N` where the port opens the
+     inventory) sits inside the block cell whose face carries the port, offset from that cell's centre toward the
+     neighbour [HARD, game code] (`references/interaction-highlights.md`, "Conveyor connection points").
 5. Each exported collection has one unparented top-level object (E031); LOD indexes continuous (E006) and
    distances increasing (E011).
 6. Paths: Export Folder contains `Models\` (E014), Mod folder set and model path inside it (E045),
@@ -104,6 +104,18 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
    no line that fades out or stops inside a plate. Check top-down close renders of each junction and line end,
    inherited and kitbashed lines included (`references/atlas-regions.md`, "Joins and ends", "Inherited seams").
    Then the decal snap as the last build step.
+8. `export_sbc_type` read back before the export: `'new'` or `'update'` the first time, `'update'` after that
+   (`'new'` again writes `<SubtypeId>_1.sbc`) [HARD, `seut_ot_export.py`]: `references/bpy-recipes.md`, "Export
+   through the MCP".
+9. Each `muzzle_*` empty's local +Y points out of the barrel: vanilla and WeaponCore weapons both fire along it
+   (SKILL.md, "Check every muzzle dummy against the system that fires the weapon").
+
+After the export, before loading the game:
+
+10. Grep the main `.mwm` for each `highlight` name, and each LOD `.mwm` for section names with a `.001` suffix:
+   `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <file>.mwm` (`references/bpy-recipes.md`, "Base
+   section names on the LODs").
+11. Compare each muzzle with the vanilla `.mwm`, or with the direction you meant, using `scripts/mwm_dummies.py`.
 
 ## Errors with a fix
 
@@ -141,8 +153,9 @@ E051, E052) cover import, planets, animation, armatures and tool setup; read the
 
 ## Game load errors from the block SBC
 
-SEUT writes the SBC once; the components, PCU and other values you add to it afterwards are read by the game,
-not by SEUT, so these show only when the world loads.
+SEUT writes only the SBC fields it owns; an `'update'` export keeps the components, PCU and other values you add
+[HARD, `seut_ot_export.py`; `bpy-recipes.md`, "Export through the MCP"]. Only the game reads those values, so
+these errors show only when the world loads.
 
 | Symptom in game | Cause | Fix |
 |---|---|---|
@@ -157,6 +170,6 @@ not by SEUT, so these show only when the world loads.
 | W002 | many UV verts at (0,0), shading may break |
 | W004 | texture resolution not power of two |
 | W005-W007 | empty without parent / parent has parent / highlight parent mismatch |
-| W012 | DLC material: model must be DLC-locked |
+| W012 | DLC material; the export goes on, and the game does not check materials (`materials-catalog.md`, "DLC materials (W012)") |
 | W013 | object without geometry |
 | W014 / W019 | texture slot empty / texture unsupported by the technique |

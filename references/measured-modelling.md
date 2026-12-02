@@ -23,7 +23,8 @@ background Blender, which ships numpy, so nothing needs installing. Tags as in S
    metres) and the fixed sizes (grid cells, pivot, muzzle reach).
 3. Write `sheet.json` beside the views and run `sheet`. Open every `mask_<view>.png` over its `ref_<view>.png`:
    it must be the object's outline, solid. Shadows, ground lines or labels in it need `shadow`, a higher
-   `threshold` or an `ignore` rectangle; a top view drawn turned needs `rotate`.
+   `threshold` or an `ignore` rectangle; a top view drawn turned needs `rotate`. `shadow` clears light shadows
+   but leaves dark ones (under barrels, say), which `check` then reports as false "missing" rows [HARD, run].
 4. **Compare only what the art and the design share.** When the user has decided to depart from the art (a
    block-size square base under a round one, longer barrels), blank the art's version with `ignore`, leave the
    model's out with `check.exclude`, and set `bounds` to the shared parts. The views are scaled to fit their
@@ -32,11 +33,15 @@ background Blender, which ships numpy, so nothing needs installing. Tags as in S
 5. **Landmarks for the details inside the outline**: hatches, vents, grilles, panels, big decals, anything
    whose place on a face matters. For each, read a rough box off `grid_<view>.png` (a 0.5 m grid labelled each
    metre), write it under `landmarks` with the model parts it maps to, and run `sheet` again. Each edge snaps to
-   the nearest clear line in the art. Check every cyan box sits on its detail; correct the rough box where it
-   does not. Name the part that matches the art's detail, not a bigger one holding it: a panel object that
-   includes its frame measures the frame.
+   the nearest clear line in the art: rough boxes 5-8 cm off snapped to the true edges to the centimetre
+   [HARD, run]. Check every cyan box sits on its detail; correct the rough box where it does not. Name the
+   part that matches the art's detail, not a bigger one holding it: a panel object that includes its frame
+   measures the frame (one came out 94 cm too tall).
 6. Read `sheet_report.md` for the places where the views disagree:
-   - **Stretch** over 3%: the view is not straight-on, or the bounds are wrong.
+   - **Stretch** over 3%: the view is not straight-on, or the bounds are wrong. A view drawn a few degrees
+     off-axis still serves for the outline: a leaning rear view matched the model at 96%, as the straight front
+     did. Its lean showed as 4% more stretch than the front and as 20-25 cm differences along both sloped
+     sides in the front/back pair; the side face it showed sat inside the outline [HARD, run].
    - **Mirror pairs**: opposite views must have the same outline, mirrored.
    - **Shared edges, near misses**: one feature (a deck height, a tower top) drawn at two places in two
      views. Generated views get about nine features in ten consistent [SOFT, user report], and these are the rest.
@@ -47,10 +52,10 @@ background Blender, which ships numpy, so nothing needs installing. Tags as in S
 Done when the user has signed off the sheet, landmark boxes included, and every flagged item is fixed or accepted. From then on the
 signed-off sheet is the **source of truth**: it beats every picture, the concept art included.
 
-When the views disagree too much to settle, a generated 3D proxy can stand in for them. `generate_3d` makes
-one; Hyper3D takes up to five views and the table's proportions. Rendered in these same views, its outlines
-agree by construction. It costs the user credit, its edges come out soft, and its unseen sides are invented.
-The user decides [SOFT, not tried].
+When the views disagree too much to settle, a generated 3D proxy (Hyper3D takes up to five views and the
+table's proportions) can stand in for them: rendered in these same views, its outlines agree by construction,
+but its edges come out soft and its unseen sides are invented. Generators and their cost: SKILL.md, "Driving
+the live Blender". The user decides [SOFT, not tried].
 
 ## 2. Every blockout pass
 
@@ -61,7 +66,8 @@ The user decides [SOFT, not tried].
 3. Fix the deepest rows first. An "extra" row names the part that sticks out. A "missing" row names the
    part beside the gap. A landmark row gives how far the part's centre sits from the art's and how much bigger
    or smaller it is. When most landmarks of one view share one offset, suspect the view (a lean, a cut line, a
-   stretch) before moving parts; the report prints that median.
+   stretch) before moving parts; the report prints that median [HARD, run: four landmarks on a leaning rear view
+   shared a 12 cm sideways, 18 cm up median, the view's lean and cut line].
 4. When the reference is wrong in a place and the user says so, add an `accept` range with the reason, in
    their words.
 
@@ -74,9 +80,8 @@ Suggested tolerance: 5 cm on a large grid block, 1-2 cm on a small one [SOFT].
 Start a separate agent with fresh context: the Agent tool in Claude Code, a new thread elsewhere. Give it only:
 the concept art, the sheet's views, the dimension table, `report.md`, `overlays.png`, `board_<view>.png`,
 `detail_<n>.png`, and clean (overlay-free) renders of the model: at the art's angles, close-ups of each part
-group, a **low-angle / mount-face grazing view** (catches floating, sunken, or overhanging parts), and a
-**wireframe view** (catches intersections and topology flaws). The same critic loop works on detail passes too
-[SOFT]. Brief:
+group, and the grazing and wireframe views (SKILL.md, "Driving the live Blender", step 4). The same critic loop
+works on detail passes too [SOFT]. Brief:
 
 ```
 You review a 3D model pass against its references. You did not build it; your job is to find differences.
@@ -108,24 +113,7 @@ and the critic's list holds nothing high, the pass goes to the user (`pipeline.m
 - Views of the same axis family can agree in outline and still place a feature differently in depth. Only a
   third view, or the user, settles that.
 
-Tested [HARD, run on Blender 4.5.10]: a synthetic block with planted errors in a background Blender. The check
-found a barrel 30 cm short, a roof 10 cm low and an extra antenna, each with its part named. The sheet step
-found the two planted art mistakes: a tower drawn 10 cm wider in the back view, and a tower top 25 cm off
-between the front and side views. A check of four 1 px = 1 cm views took about 6 s.
-
-Real art [HARD, run]: generated front, side and top views of a finished turret, checked at 2 cm/px with the base
-excluded, in about 7 s. Annotation marks dropped out. `shadow` cleared the light shadows but left the dark ones
-under the barrels as false "missing" rows. The overlays and rows did locate real differences: the position of a
-sensor dome, the hull's front slope, and the barrels. The side view was 23% off the model's proportions,
-because of a departure the user had chosen (longer barrels). That is the case step 1.4 handles. A rear view
-the generator drew a few degrees off-axis still matched the model at 96%, as the straight front view did.
-Its lean showed as 4% more stretch than the front and as 20-25 cm differences along both sloped sides in the
-front/back pair; the side face it showed sat inside the outline. The same pair found the two views placing a
-roof dome about 55 cm apart.
-
-Landmarks [HARD, run]: on the synthetic block, rough boxes 5-8 cm off snapped onto the true edges to the
-centimetre, and the check reported each planted error exactly: a hatch 15 cm off-centre and 10 cm short, a roof
-panel 10 cm long, a decal quad 2 cm off inside a joined two-piece mesh, a part missing. On the real turret's rear
-view, four landmarks shared a median offset of 12 cm sideways and 18 cm up, which is that view's lean and base
-cut line. Their detail crops showed a real difference: the art's centre box straddles a feed tube, the model's
-sits above it. A landmark naming a panel object that included its frame came out 94 cm too tall (step 1.5).
+A `check` of four views at 1 cm per pixel took about 6 s [HARD, run on Blender 4.5.10], and three views at 2 cm
+per pixel about 7 s [HARD, run]. The runs behind
+this file (a synthetic block with planted model and art errors, generated views of a finished turret):
+`sources.md`, "Modelling method, shading and pipeline".

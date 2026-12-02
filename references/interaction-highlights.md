@@ -3,11 +3,15 @@
 Default style: every interaction point should highlight a real part of the model (the screen panel,
 keypad, port or hatch), never just show a floating rectangle. A detector empty with no linked mesh draws
 the plain yellow-square box; a detector empty linked to a mesh outlines that mesh when the player aims at it.
+A port that only connects conveyors is not an interaction point and draws nothing ("Conveyor connection points").
 
 ## Contents
 - How it works
 - Build steps
+- Conveyor connection points
 - Detector types
+- Detector size
+- In-game result
 - Vanilla example: LargeBlockSmallContainer
 - Rules and gotchas
 
@@ -15,8 +19,9 @@ the plain yellow-square box; a detector empty linked to a mesh outlines that mes
 
 - A detector empty (name starts with `detector_`) defines the area the crosshair must hit. Its size is the
   aim area.
-- Its custom property `highlight` names the mesh object(s) to outline, `;` separated. SEUT writes it at export
-  from the empty's `seut.highlight_objects` list.
+- Its custom property `highlight` names the mesh object(s) to outline, `;` separated, and goes through the FBX
+  into the `.mwm`. At export SEUT rebuilds it from the empty's `seut.highlight_objects` list, but only on an
+  empty that already has the key ("From script" below).
 - The outline colour is global (Environment definition `ContourHighlightColor`); it cannot be set per block.
   Text panel blocks default to outer-edge-only outline (wiki, UseObjects page not read).
 
@@ -30,15 +35,20 @@ the plain yellow-square box; a detector empty linked to a mesh outlines that mes
 3. Resize the empty so it covers the **whole** highlighted mesh, with a small margin (see "Detector size"
    below). The highlight only shows while the reticle is inside the empty, so any part of the mesh outside it
    looks dead to the player.
-4. Export, restart the game fully and aim at the area. The Debug Draw "Reload models" button does not pick up
-   changed dummies or `highlight` names, even when the meshes changed too [HARD, game code; owner, 2026-11-17]
-   (`SKILL.md`, step 8). A yellow square means the empty and mesh are not associated.
+4. Export, restart the game fully and aim at the area: dummy and `highlight` changes need a full restart
+   (`SKILL.md`, Workflow step 8). A yellow square means the empty and mesh are not associated.
 
-**From script, the exported link is the empty's custom property `highlight`, not the `seut.highlight_objects`
-list** [HARD, owner saw no outlines on a turret's keypad and port; the `.mwm` held no `highlight` key]. Filling
-`highlight_objects[i].obj` by hand leaves the property unset. Use the operator, or set both:
-`empty['highlight'] = 'Mesh_section_1;Other_section_2'` plus the list. Name each target `<name>_section_<N>`
-as the operator does, then byte-search the exported `.mwm` for `highlight` after each detector name.
+**From script, the exported link is the empty's custom property `highlight`** [HARD, SEUT source
+`seut_export_utils.py` `export_collection`; owner saw no outlines on a turret's keypad and port, and the `.mwm`
+held no `highlight` key]. At export SEUT rebuilds that property from `seut.highlight_objects`, but only when the
+empty already has a `highlight` key, so filling `highlight_objects[i].obj` by script on an empty with no key
+exports nothing. The list's update callback does not fill the gap: it writes to the active object, not the
+list's owner, and renames the target with a bare `_section` [HARD, `seut_empties.py` `update_obj`; that a
+script assignment fires it is standard Blender behaviour, SOFT]. Use the operator, which sets the key and the
+list entry, or set `empty['highlight'] = 'Mesh_section_1;Other_section_2'` yourself and fill the list to match.
+Where the key exists and the list has entries, export overwrites the key with the list's names (a key with an
+empty list is exported as set), so a list whose `obj` pointers are all empty exports an empty string. Name each target `<name>_section_<N>` as the operator does, then byte-search the
+exported `.mwm` for `highlight` after each detector name.
 **Every `highlight` name must be a mesh section of the main model** [HARD, `MyHudSelectedObject` and `MyHighlight`;
 owner saw a working conveyor port with no outline]. The game looks each name up with `MyModel.TryGetMeshSection`.
 At the first name it cannot find, it drops the whole list, so one bad name takes the outline off every part the
@@ -55,7 +65,8 @@ matrix, which left a conveyor detector at 1 m instead of its intended size.
 SEUT's operator needs `Main` to contain the object (E025), one selected object at a time (E009), and an
 empty index unique per type. Source: `empties/seut_ot_add_highlight_empty.py`.
 
-Run through the MCP on SEUT 1.2.1 / Blender 4.5 [HARD, tested]:
+Run through the MCP [HARD, run on SEUT 1.2.1 / Blender 4.5; the operator's source is the same in SEUT
+1.2.2-alpha.3]:
 
 ```python
 ob.select_set(True); bpy.context.view_layer.objects.active = ob     # ob is in Main, parented to the root
@@ -76,8 +87,8 @@ bpy.ops.object.add_highlight_empty(detector_type="detector_terminal_", index=1)
   dummies are named from the object, so make sure no `.001` suffix remains.
 - Detectors exported on a plain `CubeBlock` (SEUT's generated SBC) show the outline in game [HARD, owner test],
   but opening a terminal or connecting a conveyor needs a block type that has that function (a TerminalBlock,
-  cargo container, ConveyorSorter, and so on) [SOFT, not tested]. Change `TypeId` in the SBC when the block
-  must actually work.
+  cargo container, ConveyorSorter, and so on) [HARD, game code; owner saw conveyor and terminal use work on a
+  kitbashed crate]. Change `TypeId` in the SBC when the block must actually work.
 - Inventory on a decorative `CubeBlock` [SOFT, video by Chipstix213 plus game data; not run by this skill]: the
   video's example crate is a plain `CubeBlock` with one `detector_inventory_1` linked to the crate mesh, and it
   opens a working inventory in game. The inventory comes from two extra SBC files, not from the block type:
@@ -94,26 +105,6 @@ bpy.ops.object.add_highlight_empty(detector_type="detector_terminal_", index=1)
   - Changing the size later only affects newly placed blocks.
   Use the cargo-container `TypeId` route (`kitbash.md`) when the block should also have terminal and conveyor
   behaviour.
-- What the game does with `detector_conveyor*` [HARD, read in `MyConveyorLine.GetBlockLinePositions`,
-  `MyMultilineConveyorEndpoint`, `MyUseObjectInventory`]: one empty does two jobs.
-  1. Use object: the name prefix `conveyor` (like `inventory`) creates an inventory/terminal use object, so
-     aiming at it shows the outline and opens the inventory.
-  2. Connection point: for a block whose class has a conveyor endpoint, every dummy named `detector_conveyor*`
-     becomes a conveyor line end. The cell is the one containing the empty's position; the direction is the
-     dominant axis of the empty's offset from that cell's centre. `_small` in the name gives a small line,
-     `_in` / `_out` (third or fourth name part) makes it one-way. The video author describes the same thing as
-  half of the dummy lying inside the block and half inside the neighbour it connects to.
-  So put the empty inside the cell it belongs to, on the side that faces the neighbour (about 0.2 m inside the
-  cell face is fine, the test crate used 0.17 m). A port frame mesh without such an empty is only a picture.
-  A plain `CubeBlock` has no conveyor endpoint, so the empty only highlights; the port connects once the SBC
-  `TypeId` is a conveyor block type [SOFT, from the code, not yet seen connecting in game].
-  - **Conveyor-only blocks vs inventory ports** [SOFT, owner]: if a block is conveyored only for structural
-    passthrough or piping and has no player inventory (similar to the vanilla Structural Platform Conveyor or conveyor pipes),
-    the `detector_conveyor*` empty still defines the conveyor endpoint connection, but the physical port does
-    not need the yellow cargo crossbars, Metal_Dull latch strips, or terminal keypad hardware. In addition, the shutter
-    uses `Conveyor_Yellow` (painted yellow) rather than grey `Conveyor`, and conveyor empties on non-cargo blocks must NOT
-    have a mesh highlight linked (`empty.seut.highlight_objects` left empty or using `detector_conveyorline_*`) — a mesh
-    highlight tricks players into thinking the block has interactive inventory access.
 - The debug overlay "Model dummies" (F11 menu, Debug draw settings) draws nothing for a plain `CubeBlock`
   [HARD, game code plus owner test]: `MyDebugRenderComponentCubeBlock.DebugDraw` never calls the base method
   that draws dummies, while terminal-type blocks (`MyDebugRenderComponentTerminal`) do. A vanilla cargo
@@ -123,20 +114,63 @@ bpy.ops.object.add_highlight_empty(detector_type="detector_terminal_", index=1)
 - From the wiki Interaction Highlights tutorial [HARD, wiki]: a highlight that shows as a plain yellow square
   means the empty did not link to its target. Check that both share the same parent, both follow the naming
   scheme, and every index within a detector type is unique. The target must have the same parent as the
-  empty to be selectable. The outline colour is game wide (Environment Definition `ContourHighlightColor`)
-  and cannot be set per block; the outline-only style is the default for text panel blocks (UseObjects
-  highlight style). The wiki says to restart the game completely, not just the world, to see model changes; the owner finds the
-  Debug Draw "Reload models" / "Reload textures" buttons enough for simple mesh and texture updates; dummy
-  changes still need the full restart (`SKILL.md`, step 8).
+  empty to be selectable. Outline colour and the text-panel style: "How it works". When to reload and when to
+  restart the game: `SKILL.md`, Workflow step 8.
 - Select the next target explicitly before each call; the operator works on the single selected object.
 
-## Detector types (SEUT 1.2.1 `empties['highlight_empties']`)
+## Conveyor connection points [HARD, game code `MyConveyorLine.GetBlockLinePositions`, `MyMultilineConveyorEndpoint`, `MyUseObjectInventory`; vanilla `.mwm` dummies]
+
+A `detector_conveyor_N` (or `detector_conveyor_small_N`) empty does two jobs:
+
+1. Use object: the name part `conveyor` (like `inventory`) creates an inventory/terminal use object, so aiming
+   at it shows the outline and opens the inventory or terminal.
+2. Connection point: for a block whose class has a conveyor endpoint, every dummy whose first name part is
+   `detector` and whose second starts with `conveyor` becomes a conveyor line end. `_small` in the name gives a
+   small line, `_in` / `_out` (third or fourth name part) makes it one-way.
+
+`detector_conveyorline_N` does only job 2 ("Conveyor-only blocks" below).
+
+Put the empty inside the block cell whose face carries the port, offset from that cell's centre toward the
+neighbour. The game takes the cell that contains the empty (clamped into the block's bounds), takes the
+direction from the dominant axis of the offset from that cell's centre, and links to whatever endpoint sits in
+the next cell over, facing back.
+
+- Vanilla empties sit 0.25 m inside the face (conveyor junction, at about ±1.0 m) or right on it (tubes, ±1.24
+  to 1.25 m). About 0.2 m inside is fine; the test crate used 0.17 m.
+- The empty need not reach the neighbour. SEUT's empty descriptions (`highlight_empties.cfg`, `dummies.cfg`) and
+  the video say it must overlap the neighbour's origin; the game does not need that.
+- An empty past the outer face is clamped back into the edge cell and still works. One that strays into another
+  cell of a multi-cell block belongs to that cell, and one exactly on an internal cell boundary rounds into the
+  higher-index cell.
+- A port frame mesh without such an empty is only a picture.
+- A plain `CubeBlock` has no conveyor endpoint, so there the empty only highlights. The port connects once the
+  SBC `TypeId` is a block type with conveyors [owner saw a kitbashed crate's ports connect].
+- In Blender, `dummy_detector_conveyorline_N` (SEUT's Conveyorline dummy) and `detector_conveyorline_N` export
+  as the same dummy: MwmBuilder strips `dummy_` in lowercase or all caps. Mixed case such as `Dummy_` is not
+  stripped, and the conveyor code then rejects the name.
+
+### Conveyor-only blocks
+
+A block with conveyor ports but no inventory or terminal, like the vanilla conveyor junction and tubes (curved,
+T and 3x included) [HARD, vanilla `.mwm` dummies, `MyUseObjectsComponent.LoadDetectorsFromModel`]:
+
+- Give each port an unlinked empty named `detector_conveyorline_N`, with `_small`, `_in` or `_out` as needed.
+  That is all the vanilla conveyor blocks carry: no `highlight` data and no terminal or inventory detectors.
+  The use-object code looks up the second name part, `conveyorline`, which no use-object type registers, so
+  aiming at the port draws nothing (no outline, no yellow square, no hint), while the conveyor code still makes
+  it a line end.
+- Use `detector_conveyor_N`, linked to the port mesh as the default style above says, only where the block
+  should open its inventory or terminal. An outlined port tells the player the block has an inventory.
+- The port itself [SOFT, owner]: no yellow cargo crossbars, `Metal_Dull` latch strips or keypad hardware, and
+  the shutter uses `Conveyor_Yellow` (painted yellow) instead of grey `Conveyor` (`keen-style.md`).
+
+## Detector types (SEUT's `empties['highlight_empties']`, read from `<SEUT Assets>\Config\highlight_empties.cfg`)
 
 | Key (empty name prefix) | Use | Indexed |
 |---|---|---|
 | `detector_terminal_` | terminal access; on doors it toggles open/closed | yes |
 | `detector_inventory_` | inventory access without conveyor function | yes |
-| `detector_conveyor_` / `detector_conveyor_small_` | large / small conveyor port; overlap neighbour's origin to connect | yes |
+| `detector_conveyor_` / `detector_conveyor_small_` | large / small conveyor port with inventory access; placement in "Conveyor connection points" | yes |
 | `detector_textpanel_` | LCD text panel; crashes on a non-LCD block | yes |
 | `dummy_detector_panel_button_` | single button panel | yes |
 | `detector_cockpit_` | enterable block | yes |
@@ -167,9 +201,10 @@ of the panel did nothing, and players would expect the whole mesh to react.
   `fwd (0, 1, 0)  up (0, 0, 1)`, and their `size` is in Blender's X, Y, Z order, so copy it straight into
   `scale`; SEUT's export of an unrotated empty reads `fwd (0, 0, -1)  up (0, 1, 0)`, with `size` in X, Z, Y
   order. Example: Keen's small Inset Flare Launcher `detector_inventory`, `pos (0, 0, -0.218)`, `size (0.277,
-  0.072, 0.398)`, is a Blender empty at (0, 0.218, 0) with scale (0.277, 0.072, 0.398). Keen sizes such a detector
-  to only the part the player should aim at (the tube mouths), smaller than the highlighted mesh, so the rest of
-  the block can be painted without the outline getting in the way.
+  0.072, 0.398)`, is a Blender empty at (0, 0.218, 0) with scale (0.277, 0.072, 0.398). Here Keen sizes the
+  detector to only the part the player should aim at (the tube mouths), smaller than the highlighted mesh, so
+  the rest of the block can be painted without the outline getting in the way. Covering the whole mesh stays
+  the default; shrink the detector to one aim spot like this only when the user wants the rest of the part free.
 
 ```python
 def size_detector_to_mesh(empty, mesh, pad=0.01, depth_half=0.04, depth_axis=1):
@@ -200,7 +235,7 @@ tileable surface:
 - General rule: a material that is a UI sheet or atlas needs a deliberate UV region; check its texture before
   mapping (`references/atlas-regions.md` lists the atlases; `Terminal` is not in it).
 
-## Vanilla example: LargeBlockSmallContainer [verified by import]
+## Vanilla example: LargeBlockSmallContainer [HARD, run: SEUT import]
 
 Model `Models\Cubes\Large\CargoContainerSmall.mwm`, SDK FBX at
 `<ModSDK>\OriginalContent\Models\Cubes\large\CargoContainerSmall.FBX` (+ `.xml` listing materials and LODs).
@@ -238,4 +273,3 @@ Model `Models\Cubes\Large\CargoContainerSmall.mwm`, SDK FBX at
   resolves only direct subparts of the block, a single mesh inside a subpart cannot be outlined, and one name
   that does not resolve blanks the whole outline. The video's door works this way: one `detector_terminal`-style
   empty in the main scene opens the door and outlines both door subparts (`doors-subparts.md`).
-- Not yet exercised: export of a highlight, and the in-game aim test.

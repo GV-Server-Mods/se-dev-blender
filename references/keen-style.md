@@ -34,7 +34,7 @@ each model weighted evenly, with the middle range in brackets; counts are per bl
 - **The skill's craft rules win where they differ from Keen**: decals sit 1.5 mm off the surface (Keen's sit almost
   flush), every seam end is pointed (Keen ends free lines square), round bolt heads get random angles (Keen leaves
   them square), parts smooth by angle at 30 degrees (Keen's newer blocks about 60; "Edges, rounds and shading"),
-  and every decal passes the offset and snap checks in `bpy-recipes.md`.
+  and every decal passes the offset and snap checks in `bpy-recipes.md` ("Decal offset").
 
 ## Grid scale
 
@@ -267,14 +267,9 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
 - **A large port on a small block** keeps the 1.36 m frame (1.34 m on the small survival kit), the shutter and the
   large bars, but can be much shallower (small cargo container below). The classic small medium cargo container
   (S_CargoContainerMedium) mixes 2 large and 2 small ports.
-- **Conveyor-only vs inventory ports** [SOFT, owner]: blocks with player inventory access (cargo containers,
-  assemblers, reactors, welders) use the full port style with the two yellow crossbars, Metal_Dull latch strips,
-  and a nearby terminal keypad. If a block is conveyored only for structural routing / passthrough and does not
-  intend to have inventory or terminal access (similar to the vanilla Structural Platform Conveyor blocks or
-  conveyor tubes), it does not need the crossbars, latch strips, or full cargo hatch dressing — a clean port
-  frame and recessed shutter without bars is standard. The shutter face is painted yellow (`Conveyor_Yellow` material,
-  not dark grey `Conveyor`), and conveyor empties must NOT have a mesh highlight linked so players are not misled into
-  expecting inventory interaction.
+- **Conveyor-only ports** [SOFT, owner]: on a block with no inventory or terminal (like the vanilla conveyor
+  tubes), face the shutter with `Conveyor_Yellow` instead of the grey `Conveyor`. The rest of the port and its
+  detector: `interaction-highlights.md`, "Conveyor connection points".
 
 ### Surface detail
 
@@ -335,7 +330,7 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
 
 ## Panel lines
 
-Pieces, UV mapping and seam-end geometry: `atlas-regions.md`, "Panel lines". Atlas4 #3 is a groove with a dark centre
+Pieces and UV mapping: `atlas-regions.md`, "Panel lines"; seam-end geometry: "Joins and ends". Atlas4 #3 is a groove with a dark centre
 line; Decals #58 is a seam with a one-sided bevel, #61 a thin strip plus that seam.
 
 | What | Newer large grid | Newer small grid | Classic |
@@ -618,6 +613,8 @@ generic extras anywhere. The groups are loose: a fitting generic sign is enough.
 
 - **The painted metals, Chrome and Rubber have no grain**, so their UV rotation is free; Conveyor's ribs fix its
   direction.
+- **Armor is coarser**: these are functional-block values. Armor-style blocks start at about 0.05 UV/m [SOFT: extrapolated]
+  (`materials.md`, "Reuse workflow", step 4).
 
 ### Material roles
 
