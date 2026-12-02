@@ -16,7 +16,7 @@ license: MIT
 allowed-tools: Read
 ---
 
-# SEUT block modeling (Space Engineers 1, Blender 4.x)
+# SEUT block modeling (Space Engineers 1, Blender 4.x and 5.x)
 
 SEUT turns a Blender scene into an `.mwm` model plus an SBC block definition. The game ignores Blender's
 look: shape, UVs, material *name*, collision, bounding box and empties are what ship. Model for those.

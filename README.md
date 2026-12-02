@@ -5,14 +5,15 @@
 
 An agent skill that helps AI coding assistants model Space Engineers (version 1) blocks in Blender with the
 [Space Engineers Utilities (SEUT)](https://github.com/enenra/space-engineers-utilities) add-on, including
-driving a live Blender through the Blender MCP.
+driving a live Blender 4.x or 5.x through a Blender MCP.
 
 It is not affiliated with Keen Software House or the SEUT authors. Facts come from SEUT's source, the
-Space Engineers wiki, the ModSDK content, and checks run in Blender 4.5 with SEUT 1.2.1. Every claim in the
+Space Engineers wiki, the ModSDK content, and checks run in Blender 4.5 with SEUT 1.2.1 and in Blender 5.3
+with SEUT 1.2.2-alpha.3. Every claim in the
 references is tagged **[HARD]** (read in source or docs), **[SOFT]** (inferred, verify first) or **[owner]**
 (seen in game or asked for by the person a model was built for), and `references/sources.md` lists what is
-still unverified. Export through the Blender MCP was tested end to end (model, LODs, build stages, subparts,
-collision, SBC, icon), and three blocks built with the skill were loaded in game: a test cube, a kitbashed
+still unverified. Export was tested end to end on Blender 4.5 (model, LODs, build stages, subparts,
+collision, SBC, icon) and on Blender 5.3 (model, LODs, collision), and three blocks built with the skill were loaded in game: a test cube, a kitbashed
 cargo crate and a WeaponCore gatling turret with subparts.
 
 ## What it covers
