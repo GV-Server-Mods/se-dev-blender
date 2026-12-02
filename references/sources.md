@@ -129,7 +129,9 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   setting and `.001` stripping explain the clean look of SEUT imports, and that the issue's "strip `.00N` before
   linking" is already done by SEUT's importer for library names. Taken from the issue as measured there: the
   VoidMaterial texture layout, the Atlas2 pixel diff, the icon counts and format, SE Icon Studio's options (read from
-  its files, not run), and the Import Complete traps seen in the kitbash run.
+  its files, not run), and the Import Complete traps seen in the kitbash run. Owner, 2026-12-01, on Icon Studio's
+  subparts: turrets with only azimuth and elevation subparts render right; other animated subparts usually came out
+  in the wrong orientation, Keen's torpedo launcher included.
 
 ## Not yet verified
 
@@ -147,8 +149,8 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 - Dummy and subpart presets other than the vanilla-type turret names the gatling used; ToolCore subparts.
 - Behaviour on SEUT 1.2.2-alpha / Blender 5.x beyond export (model, LODs, collision) and `views.py`.
 - `views.py` on Blender 4.x; a community MCP on Blender 5.x beyond the port timeouts in `errors.md`.
-- Warfare III items (issue #2): SE Icon Studio was not run (its user-data path, render folder, mod output and capture
-  size are unconfirmed, and no headless mode was found); the Atlas2 changes come from a pixel diff, not the game;
+- Warfare III items (issue #2): SE Icon Studio was not run by an agent, only by the owner (its user-data path, render
+  folder, mod output and capture size are unconfirmed, and no headless mode was found); the Atlas2 changes come from a pixel diff, not the game;
   VoidMaterial's purpose is read from its texture and the copied-material route for it is not run; plural
   `Constructions` files in `import_complete` are a code read; whether the hatch and visual-ammo components are new in
   1.211 rests on their absence from the 1.210 server code; which frame a maintenance panel's `OpenDirection` uses; what

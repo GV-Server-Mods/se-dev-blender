@@ -253,10 +253,12 @@ def export_lod_with_base_names(lod_collection, export_fn):
   its own icon too.
   **SE Icon Studio**, Keen's icon tool [HARD, read in its files; not run by this skill]: new in the ModSDK on
   2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's override file
-  covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender when an icon
-  needs subparts (it can hide, offset or turn each subgrid and subpart), when a whole mod needs icons (batch runs
-  with glob filters or filter files; "Run Auto", "Run with Pauses", "Start at"), or when the SBC `<Icon>` paths should
-  follow (option "Update SBC Icon Paths on Export", one DDS per definition). It reads the game's `Content` folder,
+  covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender when a whole mod
+  needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start at"), or when the
+  SBC `<Icon>` paths should follow (option "Update SBC Icon Paths on Export", one DDS per definition).
+  **Subparts in Icon Studio** [owner, 2026-12-01]: a turret whose subparts are only an azimuth and an elevation part
+  renders right. Blocks with other animated subparts usually came out with those parts in the wrong orientation, even
+  Keen's own torpedo launcher (its hatch). Render those in Blender (`icon_render_bg.py --subparts`, below). It reads the game's `Content` folder,
   the ModSDK folder and a tools folder, all set in Settings before it loads anything; mods through "Load Mod" as
   `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB DDS like SEUT's, into
   `Textures\GUI\Icons\Cubes\` (or `Components`, `Items`, `Ammo`). texconv needs the Visual C++ 2012 runtime. No
