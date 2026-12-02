@@ -113,6 +113,9 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   background Blender on a 3x3x1 kitbashed block; run live once through Blender Lab's MCP 1.0.3 in a turret file,
   where render engine, camera, world, resolution, object counts and render visibility all came back unchanged.
   Not yet run on Blender 4.x.
+- Highlight names (2026-12-01, issue #2): `MyHudSelectedObject` checks each `highlight` name against the main
+  model's mesh sections and clears the list at the first miss; `MyHighlight.DrawRenderableComponent` draws
+  from LOD 0 only. That SEUT appends `_section` when linking is read in `seut_empties.py`.
 
 ## Not yet verified
 

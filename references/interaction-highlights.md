@@ -39,6 +39,15 @@ list** [HARD, owner saw no outlines on a turret's keypad and port; the `.mwm` he
 `highlight_objects[i].obj` by hand leaves the property unset. Use the operator, or set both:
 `empty['highlight'] = 'Mesh_section_1;Other_section_2'` plus the list. Name each target `<name>_section_<N>`
 as the operator does, then byte-search the exported `.mwm` for `highlight` after each detector name.
+**Every `highlight` name must be a mesh section of the main model** [HARD, `MyHudSelectedObject` and `MyHighlight`;
+owner saw a working conveyor port with no outline]. The game looks each name up with `MyModel.TryGetMeshSection`.
+At the first name it cannot find, it drops the whole list, so one bad name takes the outline off every part the
+detector names. The conveyor point comes from the empty, not the mesh, so the port still connects. Only objects
+with `_section` in the name become mesh sections [SOFT: SEUT adds `_section` to any linked object that lacks it,
+in `seut_empties.py` and the add-highlight operator]. A kitbashed `ConveyorPort_Back` set by hand in `highlight`
+never lights up. Name each target `<name>_section` or `<name>_section_<N>`. The outline is drawn from the main
+model (LOD 0) only, so LOD copies need no highlight empties of their own.
+
 Also give a scripted empty its size inside one matrix (`empty.matrix_world = Translation(c) @ Diagonal(scale)`):
 setting `matrix_world` and then `scale` and reading `matrix_world` back before an update returns the old
 matrix, which left a conveyor detector at 1 m instead of its intended size.

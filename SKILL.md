@@ -158,6 +158,9 @@ shape reference at most, and ask before spending credit.
 - **A highlight detector must cover its whole mesh** [HARD, owner test]: the outline shows only while the
   reticle is inside the `detector_*` empty, so any part of the mesh outside it is dead. Size the empty from
   the mesh bounds (`references/interaction-highlights.md`, "Detector size").
+- **Every name in a detector's `highlight` must be a `_section` mesh of the main model** [HARD, game code]: one
+  missing name drops the outline for the whole list, while the conveyor or terminal still works. Name targets
+  `<name>_section_<N>` and grep the exported `.mwm` for each name. `references/interaction-highlights.md`.
 - **Decal materials (`DECAL_CUTOUT`: `Atlas*`, `ButtonsAtlas_*`, `Decals`, `Paneling*`, `TextAtlas*`) are for
   flat quads only** [HARD, seen in game]. On a 3D dome they render with broken transparency; keep each decal
   fully inside its flat face. `references/materials-catalog.md`.
@@ -179,7 +182,7 @@ shape reference at most, and ask before spending credit.
   LOD copy of `Body_section01` is named `Body_section01.001`, and SEUT writes that name into the LOD's `.mwm`, so
   the section no longer matches the main model's. Export each LOD once with its section objects renamed to the
   base name and the clashing ones moved aside, then put the names back: `references/bpy-recipes.md` ("Export
-  through the MCP"). Check the result with `grep -aoE '[A-Za-z]+_section_?[0-9]+(\.[0-9]+)?' <lod>.mwm`.
+  through the MCP"). Check the result with `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <lod>.mwm`.
 - **A `detector_conveyor*` empty is also the conveyor connection point** [HARD, game code]: put it in the cell
   it belongs to, facing the neighbour. `references/interaction-highlights.md`.
 - **Conveyor-only blocks: no crossbars, yellow shutter, no mesh highlight** [SOFT, owner]: if a block is conveyored

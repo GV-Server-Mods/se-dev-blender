@@ -160,7 +160,7 @@ import re
 def export_lod_with_base_names(lod_collection, export_fn):
     renames = []                                     # (object or None, old object name / mesh, old mesh name)
     try:
-        for o in [o for o in lod_collection.objects if o.type == 'MESH' and re.search(r"_section_?\d+\.\d+$", o.name)]:
+        for o in [o for o in lod_collection.objects if o.type == 'MESH' and re.search(r"_section(_?\d+)?\.\d+$", o.name)]:
             base = re.sub(r"\.\d+$", "", o.name)
             clash = bpy.data.objects.get(base)
             if clash and clash != o:
