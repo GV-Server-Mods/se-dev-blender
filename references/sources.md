@@ -140,6 +140,10 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   files are still the 2026-10-18 ones the surveys read. `scripts/keen_vanilla_rules.py` re-surveyed all 60 on
   Blender 5.3 (the first build ran on 4.5): classic-small came out identical in all 46 checks, newer-large and
   newer-small within 0.0003, and classic-large moved in 16 checks.
+- Boolean cutter UVs, rerun on Blender 5.3 (2026-12-01): a 2 m cube cut by a cylinder (Exact, Difference). With the
+  cutter's UV map removed, all 33 wall and floor faces of the hole had every UV at (0, 0); with it kept, none did. The
+  cutter-distance check in `bpy-recipes.md` (0.1 mm) picked out exactly those 33 faces. A UV map removed from Python
+  needs `mesh.update()` before the cut, or the boolean still reads the cutter's old UVs.
 
 ## Not yet verified
 
