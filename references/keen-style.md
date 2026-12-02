@@ -712,6 +712,9 @@ blender -b <copy.blend> --python <skill>/scripts/keen_check.py -- --era newer --
 - **Without Blender**: `--out` saves `<name>.survey.json`, and `python keen_check.py --compare <name>.survey.json
   --era classic` re-prints the report. `--model <file.glb or .fbx>` surveys an exported or vanilla model, and
   `--build-rules` rebuilds `keen-rules.json` from such surveys.
-- **The ranges predate Warfare III** (built 2026-11-05). The 1.211 update re-exported five of the surveyed models
-  (`L_Battery`, `L_GatlingTurret`, `N_L_GatlingTurretReskin`, `N_L_MediumCalibreTurret`, `N_L_RocketTurretReskin`),
-  and they have not been surveyed again. The surveys themselves were not kept, so a rebuild means surveying all 60.
+- **Rebuilding the ranges after a game update**: `scripts/keen_vanilla_rules.py` surveys all 60 models in a
+  background Blender (about ten minutes) and builds a new `keen-rules.json` to compare with this one. Rebuild only when
+  Keen ships a new SDK FBX for a surveyed model: the surveys read the SDK FBX files, not the game's `.mwm` files.
+  Warfare III (1.211) rebuilt the game models of several turrets with their FBX unchanged, which left those surveys
+  unchanged, and re-exported the FBX of the large battery and the large conveyor junction, which moved the classic
+  large ranges (rebuilt 2026-12-01).

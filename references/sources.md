@@ -132,6 +132,14 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   its files, not run), and the Import Complete traps seen in the kitbash run. Owner, 2026-12-01, on Icon Studio's
   subparts: turrets with only azimuth and elevation subparts render right; other animated subparts usually came out
   in the wrong orientation, Keen's torpedo launcher included.
+- `keen-rules.json` rebuilt for 1.211 (2026-12-01): the file hashes in the decompiled game-code repo's
+  `game_files.json` (one commit per game version) show 50 changed main models between 1.210.014 and 1.211.019. On
+  the turrets only the base model, its LOD0 and its build stages changed; every subpart file is byte-identical and the
+  base dummy names match the old SDK FBX. The ModSDK re-exported the FBX of 21 existing models (dated 2026-11-16);
+  of the 60 surveyed models only the large battery and the large conveyor junction are among them, and the turret FBX
+  files are still the 2026-10-18 ones the surveys read. `scripts/keen_vanilla_rules.py` re-surveyed all 60 on
+  Blender 5.3 (the first build ran on 4.5): classic-small came out identical in all 46 checks, newer-large and
+  newer-small within 0.0003, and classic-large moved in 16 checks.
 
 ## Not yet verified
 
@@ -154,6 +162,4 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
   VoidMaterial's purpose is read from its texture and the copied-material route for it is not run; plural
   `Constructions` files in `import_complete` are a code read; whether the hatch and visual-ammo components are new in
   1.211 rests on their absence from the 1.210 server code; which frame a maintenance panel's `OpenDirection` uses; what
-  the game draws for a material with no textures. `keen-rules.json` predates W3: Keen re-exported five of its 60 surveyed models
-  (`L_Battery`, `L_GatlingTurret`, `N_L_GatlingTurretReskin`, `N_L_MediumCalibreTurret`, `N_L_RocketTurretReskin`),
-  and the ranges have not been rebuilt from them.
+  the game draws for a material with no textures.
