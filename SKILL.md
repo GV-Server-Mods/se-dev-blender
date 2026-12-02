@@ -27,6 +27,33 @@ Everything below was checked against SEUT 1.2.1 on Blender 4.5 unless marked "un
 and exporting a kitbashed block (model, LODs, collision) also works on SEUT 1.2.2-alpha.3 with Blender 5.3
 (2026-11-26); the rest is not rechecked there.
 
+## Use these tools first
+
+The skill's scripts do its routine checks in one call and leave the scene as they found it. Reach for them before
+an MCP's ready-made tools. Each script's docstring gives its exact call.
+
+| Job | Tool | Instead of |
+|---|---|---|
+| See how a model looks after each change: any angle, close-up, low grazing view, wireframe | The MCP's own `look` where it has one, otherwise `scripts/views.py`: live through the MCP's code tool (sees unsaved edits) or in a background Blender (the saved file) | Blender Lab's `get_screenshot_of_*`, `render_viewport_to_path`, `render_thumbnail_to_path` |
+| Render a block icon | `scripts/icon_render_bg.py`, background (`--subparts` for turrets, `--fit` to frame) | SEUT's `icon_render_preview`, which adds a window per render |
+| Snap decals onto the game's vertex grid, the last build step on a model past 2 m from its origin | `scripts/decal_snap.py`, live | offsets set by hand |
+| Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python | |
+| Read an exported `.mwm`'s dummies: muzzles, detectors, subpart empties | `scripts/mwm_dummies.py`, plain Python | |
+| Rebuild a vanilla mesh an Exact boolean welded | `scripts/restore_cut_normals.py`, live | |
+| Compare an export's normals with the vanilla model it came from | `scripts/mwm_normals_vs_vanilla.py`, plain Python | |
+| Measure each blockout pass against straight-on reference views | `scripts/ortho_measure.py`, live or background | |
+| Check a model against Keen's measured style | `scripts/keen_check.py`, background, on a copy of the .blend | |
+| Rebuild Keen's style ranges after a game update | `scripts/keen_vanilla_rules.py`, plain Python | |
+| Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy of the .blend | |
+| Map the pieces of a new or changed decal atlas | `scripts/extract_atlas_regions.py`, live; then `annotate_atlas.py`, plain Python with Pillow | |
+
+A screenshot (`get_screenshot_of_area_as_image`, `get_screenshot_of_window_as_image`) shows the user's screen as it
+is. Take one only to see what the user sees, never to check a model.
+
+Live: `ns = {"__name__": "views"}; exec(open(r"<skill>/scripts/views.py").read(), ns)`, then
+`result = ns["shoot"](r"<scratch>/v.png", collection="Main", views=["three_quarter", "graze"], size=512)`.
+Background: `blender -b <file>.blend --python <skill>/scripts/<script>.py -- <args>`.
+
 ## Workflow
 
 0. **Is it installed?** If the user has no Blender, SEUT, Havok, ModSDK or converted textures yet, or an
@@ -94,17 +121,11 @@ checkable steps and leave the scene tidy.
    decal positions), draw it over an ortho render and get a yes first [owner]: `references/design-detailing.md`,
    step 2.
 3. One change per script; print only what you need (names, counts, dimensions).
-4. `look` after each meaningful change. In this skill that means either tool:
-   - the MCP's own `look`: `mode=angles` with `views` for shape, `shading=wireframe` for topology, `max_size`
-     400-512 for quick checks;
-   - without one, `scripts/views.py`, which tiles the same kind of views into one small PNG to read back. Run it
-     through any MCP's code tool (sees unsaved edits) or in a background Blender (sees the saved file) [HARD on
-     Blender 5.3, both ways; written for 4.x too, not yet run there]:
-     `ns = {"__name__": "views"}; exec(open(r"<skill>/scripts/views.py").read(), ns)`, then
-     `result = ns["shoot"](r"<scratch>/v.png", collection="Main", views=["three_quarter", "graze"], size=512)`.
-     Views include `graze` (the low-angle view below), `camera` and any direction; shading solid, material,
-     wireframe, xray or rendered; `center` with `distance` for close-ups. It puts every setting back.
-   To see the user's screen as it is, take a 3D-view screenshot (Blender Lab: `get_screenshot_of_area_as_image`).
+4. **Check after each meaningful change** with the first tool in "Use these tools first". The MCP's own `look`:
+   `mode=angles` with `views` for shape, `shading=wireframe` for topology, `max_size` 400-512 for quick checks.
+   `scripts/views.py` [HARD on Blender 5.3, live and background; written for 4.x too, not yet run there] tiles the
+   views into one small PNG: `graze` (the low-angle view below), `camera` or any direction; solid, material,
+   wireframe, xray or rendered shading; `center` with `distance` for close-ups.
    Compare with the reference, fix the largest difference first.
    For milestone and critic reviews, include a **low-angle / mount-face grazing view** (catches floating, sunken
    or overhanging parts) and a **wireframe shot** (catches intersecting geometry) alongside the 3/4 and close-up
