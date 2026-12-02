@@ -712,3 +712,6 @@ blender -b <copy.blend> --python <skill>/scripts/keen_check.py -- --era newer --
 - **Without Blender**: `--out` saves `<name>.survey.json`, and `python keen_check.py --compare <name>.survey.json
   --era classic` re-prints the report. `--model <file.glb or .fbx>` surveys an exported or vanilla model, and
   `--build-rules` rebuilds `keen-rules.json` from such surveys.
+- **The ranges predate Warfare III** (built 2026-11-05). The 1.211 update re-exported five of the surveyed models
+  (`L_Battery`, `L_GatlingTurret`, `N_L_GatlingTurretReskin`, `N_L_MediumCalibreTurret`, `N_L_RocketTurretReskin`),
+  and they have not been surveyed again. The surveys themselves were not kept, so a rebuild means surveying all 60.

@@ -222,7 +222,8 @@ shape reference at most, and ask before spending credit.
   window"). If you do use the preview, leave its windows open, save before each render and tell the user to
   close them when you are done. Subparts need manual collection instancing to
   appear in the icon, and `scene.update_subpart_instances` crashed Blender on nested subparts. Recipe in
-  `references/bpy-recipes.md` (icons, step 4).
+  `references/bpy-recipes.md` (icons, step 4). Vanilla icons are full colour since Warfare III, and Keen's SE Icon
+  Studio (ModSDK `Tools\SEIconStudio`) renders subparts and whole mods with no Blender (`bpy-recipes.md`, "SE Icon Studio").
 - **Do not call `scene.export_all_scenes` on a file with several scenes from script** [HARD, crashed Blender
   4.5.10 twice]: export each scene with `scene.export` instead. `references/bpy-recipes.md`.
 - **A decal face whose corners all share one U (or one V) renders its normal map flipped** [HARD, seen on

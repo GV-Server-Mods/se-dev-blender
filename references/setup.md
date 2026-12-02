@@ -60,7 +60,9 @@ In the add-on preferences:
    video author used a folder in Documents). SEUT stores converted textures and its material library here.
 3. Open the Blender **System Console** (Window menu) first, then press **Update Textures from Game Files**.
    It converts every game texture and takes 30 minutes or more; Blender looks frozen meanwhile and the console
-   shows progress.
+   shows progress. Run it again after a game update that changes textures: Warfare III (1.211, 2026-11-16)
+   re-exported Atlas2 and added VoidMaterial (`vanilla-materials.md`), and SEUT's TIFs stay at the old version until
+   then.
 4. **Assets** and **MwmBuilder**: press Download & Install on each and wait until both say up to date. A
    "Rate Limit Exceeded" message is GitHub throttling; wait 30 to 60 minutes.
 5. **Havok Standalone Filter Manager**: point it at `hctStandAloneFilterManager.exe` in the Havok install
@@ -89,10 +91,10 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
    an advanced option for adding materials to the asset manager.
 5. Import options: Import FBX for one model (for example from the ModSDK), and `Import Complete` for a block
    with all its build-stage and LOD files in one step; pointing it at the parent model finds the rest.
-6. Icon: `bpy-recipes.md` ("Icons") describes SEUT's icon render mode. DDS is the best format: it loads fast
-   and uses less memory. Icon style: the blue filter is SEUT's default and matches today's vanilla icons; the
-   owner says the Warfare III update (next month, written 2026-10) moves all vanilla icons to full colour, so
-   prefer the full-colour option for new blocks.
+6. Icon: `bpy-recipes.md` ("Icons") describes SEUT's icon render mode and SE Icon Studio, Keen's own icon tool in
+   the ModSDK. DDS is the best format: it loads fast and uses less memory. Icon style: since Warfare III (1.211)
+   vanilla icons are full colour with no blue filter, 128 x 128 BC7 sRGB [HARD, game files], so turn on SEUT's
+   full-colour option (`renderColorOverlay`); the blue filter is SEUT's default and now matches only older icons.
 7. Put the exported `Data` and `Models` folders (and `Textures` for the icon) in a mod folder under
    `%APPDATA%\SpaceEngineers\Mods\<ModName>`. The SBC `Icon` path must point at the `.dds`.
 8. For real use replace the raw `{LOC:...}` or plain names with a localization file, which also makes the

@@ -155,6 +155,12 @@ Outlines (UV points in order; the piece's polygon uses the same points as positi
 
 ## Atlas2
 
+Warfare III (1.211) re-exported all four Atlas2 textures on 2026-11-16 with the layout unchanged [HARD, pixel diff
+against SEUT's TIFs; not checked in game]: the cargo label block ("MXS-2859-B / NET / TARE", pixels 24,1222 to
+311,1590) moved 1-2 px at its edges, and the rest changed only by re-compression. The boxes below still hold.
+SEUT's TIFs stay at the old version until "Update Textures from Game Files" is run again; catalogue this sheet again
+after that.
+
 Full size 2048 x 2048 px, 89 pieces. Re-catalogued at full resolution and checked piece by piece against the owner's markup. Boxes are snapped to every pixel with alpha above 0.02 that is connected to the piece, so faint edges are inside; where two pieces touch, the boundary sits on the emptiest line between them. `inside` rows are pieces within a larger sign (no transparent border to snap to; measured from the colour texture). Pieces whose box would overlap a neighbour have an outline instead (listed under the table; use the outline as the decal face's shape with the same points as UVs, then triangulate).
 
 | id | u0 | v0 | u1 | v1 | px | piece | tags |

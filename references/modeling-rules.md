@@ -126,6 +126,8 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   12-face box with one baked material (`CargoContainerSmall_LOD2`). SEUT's defaults of 25 / 50 m are only
   defaults. Do not decimate hard: keep every material the block shows from a distance, and never let a
   decimate pass delete decal or accent faces (`bpy-recipes.md`, "LOD from script").
+- Newer vanilla blocks (1.211) mostly switch at 8 / 25 / 45 m on large grid, give big weapons four LODs, and give
+  every build stage its own LODs: table in `block-scenes.md`, "Vanilla reference numbers".
 - Without a collision model the game makes a box from the bounding box. Construction (BS) models should share
   the main block's collision. Collision, subpart and dummy changes need a full game restart [collision: wiki;
   subparts: owner; dummies: game code, even when the meshes changed too]; mesh and texture changes only need

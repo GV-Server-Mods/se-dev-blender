@@ -26,6 +26,11 @@ three `Line` meshes, `Protection_Bars` and `metal_pipe`. Its `_LOD1..3.fbx` and
 `CargoContainerLargeConstruction_1..3.FBX` beside it are ready starting points for the LODs and build stages
 of a block kitbashed from it.
 
+**Conveyor port donors** [HARD, names read from the SDK FBX files]: in every cargo container each port is its own mesh
+with its `detector_conveyor*` empty beside it: `detector_conveyor_section_NNN` for a large port,
+`detector_conveyor_small_section_NNN` for a small one (the small-grid medium and large containers have both). The
+LOD1 files keep the port meshes too, so a kitbashed port can take its LOD1 from the same container. The large-grid large container keeps them in LOD2 as well; every other LOD drops them.
+
 Another source: you can export a grid from the game itself, including modded blocks [owner tip, credit to
 Brd; video by Chipstix213]. Face the grid in game and press Ctrl+Alt+E. The warning says modded blocks cannot
 be exported, but they can. The files land in a `SpaceEngineers_ExportedModels` folder on the desktop, and the
@@ -46,7 +51,11 @@ Run on `CargoContainerSmall.FBX` it took about 24 s and gave a far cleaner resul
   476, `Conveyor` 2, the keypad frame and text banner as `PaintedMetal_Darker` only, and the grey outer frame as
   `PaintedMetal_Colorable` only. The raw FBX import instead gives `PaintedMetalScratched_*` on a share of the
   faces, which is what the owner saw as scratched edges that vanilla does not have (see "Match the vanilla look").
-  So the importer's mapping is the one that matches the game.
+  So the importer's mapping is the one that matches the game. Why [HARD, SEUT source `seut_ot_remap_materials.py`,
+  `seut_text.py`]: the remap after import swaps every `...Scratched_...` material for the same name without
+  `Scratched` when the library has it, under the file setting **Fix Scratched Materials** (on by default, in the SEUT
+  panel). It also strips a `.001`-style suffix when the library has the base name, so W3 strays such as
+  `Atlas3_Colorable.001` to `.006` and `GratingMetallic.001` land on the library materials.
 
 ```python
 imp = getattr(bpy.ops.scene, 'import')          # `import` is a Python keyword
@@ -65,6 +74,38 @@ Gotchas:
   under your own single root (E031), and delete the rest, as in step 3 onward below. Delete the imported scene,
   unused materials and the stray `Material` afterwards.
 - A direct export of the imported model with no changes works (MWM written), so it is a safe base to cut down.
+- **Materials with no library match stay local** [HARD, SEUT source; W3 names from Keen's XMLs]: the remap above
+  only finds names the library has. W3 models also carry `VoidMaterial` and `VoidMaterial.001` (not in SEUT's library
+  yet: `vanilla-materials.md`) and strays with no textures at all in Keen's XML (`ZenUV_Generic_Material.002` in
+  `WarheadReskinSmall`, `SE_Blocks_PBR Slot #1`). After an import, list the mesh materials with no `library` and
+  deal with each before export: VoidMaterial as described there, a stray by moving its faces to the material it
+  should have been (what the game draws for a stray is not established).
+- **SEUT leaves a `.glb` beside every FBX it imports** [HARD, SEUT source `seut_ot_import.py`; seen in the ModSDK
+  folder]: it converts through glTF, and the add-on preference **Keep GLB Files** (on by default) keeps the
+  file to make the next import faster. So the SDK's `OriginalContent\Models` collects `.glb` files that are not Keen's.
+  Turn the preference off, or delete them when done.
+
+## Import Complete on a vanilla model [HARD, run on SEUT 1.2.1 / Blender 4.5.10 on W3 flare launchers, 2026-11-17]
+
+`scene.import_complete` (recipe: `bpy-recipes.md`, "`import_complete` and `export_all_scenes`") brings in the main
+model, its LOD1-3, every build stage and each stage's LODs, and sets the collision collection's `hkt_file` to Keen's
+`.hkt`, so the block needs no collision objects: the exported `.mwm` carries the Havok data. Traps:
+
+- It needs a SEUT main scene first (`sceneType`, then `recreate_collections`). Outside one, `scene.import` raised
+  `KeyError 'SEUT'` in `remap_materials`.
+- It sets SEUT's default LOD distances (25 / 50 / 100 m), not Keen's. Copy the distances from Keen's XML
+  (`block-scenes.md`, "Vanilla reference numbers").
+- In a small-grid scene it can leave `gridScale` on `'large'` (seen twice). Set `gridScale = 'small'` again after it.
+- Setting `subtypeId` on a scene that is not the window's scene did not rename it. Make the scene active
+  (`window.scene = sc`) first.
+- **Plural `Constructions` file names make it fail** [HARD, SEUT 1.2.1 and 1.2.2 source; not run]: most W3 stages are
+  `<Name>Construction_N[_LODm]`, which it reads, but `ArtilleryCannon` and `ArtilleryTurret` use
+  `<Name>_ConstructionsN`. Its `determine_fbx_type` looks for digits right after `_Construction`, finds the `s`, and
+  raises a `TypeError`. Import those stages one by one with `scene.import` into their BS collections, or run it on a
+  scratch copy of the files with the stages renamed `<Name>Construction_N` [SOFT, not run].
+- **To keep Keen's build stages unchanged**, delete the BS and BS LOD contents after the import [HARD, run]:
+  `recreate_collections` brings back empty BS collections, the export skips them, and the SBC keeps Keen's
+  `BuildProgressModels` entries.
 
 ## Raw import recipe, fallback [HARD, tested on SEUT 1.2.1 / Blender 4.5]
 
@@ -127,9 +168,11 @@ part and merge the duplicate slot (port frame result: `PaintedMetal_Yellow` 272,
 `Conveyor` 2). The owner found the same on the keypad frame (`DoorTerminalFrame`) and the dark text banner
 (`TextSign`): vanilla is clean, ours had `PaintedMetalScratched_Darker` on 208 and 196 faces, swapped to
 `PaintedMetal_Darker`. The grey outer port frame (`LargeConveyorFrame`, `PaintedMetalScratched_Colorable`) was
-left as imported and not compared. General rule: after a kitbash, put the new block next to the vanilla one in game, and where a
-kitbashed part looks worn and the vanilla one does not, use the clean variant of the material. Do not
-assume the FBX material names are what the game renders.
+left as imported and not compared. The cause [HARD, Keen's SDK `Materials.xml` and the vanilla `.mwm`]: Keen's library
+points every `PaintedMetalScratched_*` name at the clean textures and the vanilla models store those, while SEUT's
+library keeps the scratched textures (`vanilla-materials.md`, "Where Keen's SDK library differs"). So on a kitbashed
+part, use the clean material wherever the FBX names a scratched one. Do not assume the FBX material names are what the
+game renders.
 
 3. Move the parts you keep into the block. The imported root has scale 0.01 (the meshes are in cm), so
    unparent each kept object keeping its world transform, then apply scale:
@@ -212,6 +255,8 @@ assume the FBX material names are what the game renders.
   - Check the export against the vanilla model with `scripts/mwm_normals_vs_vanilla.py`. An untouched vanilla
     mesh reads 0 vertices over 5 degrees, with a maximum of about 1.4 from the normal packing. The welded
     launcher read 3,585.
+  - A cutter with no UVs leaves zero-area UVs on the cut walls: unwrap it first, or delete the walls the fitted part
+    hides (`bpy-recipes.md`, "Booleans").
   - Possibly simpler, not yet run [SOFT]: boolean only a separated copy of the faces the cutter touches and put
     the result back as its own island. Keen's meshes are split along every hard edge, so an island is fine. The
     copy's normals still need setting as above, since the boolean welds them too.
@@ -256,7 +301,6 @@ assume the FBX material names are what the game renders.
 
 ## Not yet tested
 
-- `scene.import_complete` (main model plus its build stages and LODs in one step) was not run; `scene.import`
-  was, and is the preferred route above.
+- `scene.import_complete` on plural `Constructions` files (code read only; "Import Complete on a vanilla model").
 - Exporting a block made from kitbashed parts in game (the model exports like any other; only the look was
   not checked).

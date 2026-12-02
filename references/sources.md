@@ -43,7 +43,7 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 
 - SEUT wiki hub (`Modding/Tools/Space_Engineers_Utilities`, Tutorials and Reference) all pages now read except the three YouTube videos and the Planet Editor (planet modding, out of scope): Installation Guide, Addon Preferences, Notifications (overview and panel), and Add and Context Menu were read late and folded into `errors.md` and `bpy-recipes.md`.
 - Step 4 tests on scratch block `S4Test` (SEUT 1.2.1): MountPoints, BuildProgressModels, MirroringX/Y, `update` mode and the icon path read from the generated SBC; icon rendered and converted to DXT5 DDS. Not yet seen in game.
-- Port frame material: the owner saw the vanilla yellow frame clean and the kitbashed one with scratched edges; swapped to `PaintedMetal_Yellow` and re-exported; cause not established (`kitbash.md`).
+- Port frame material: the owner saw the vanilla yellow frame clean and the kitbashed one with scratched edges; swapped to `PaintedMetal_Yellow` and re-exported (`kitbash.md`). Cause found on 2026-12-01 (Warfare III entry below).
 
 - Chipstix213's YouTube tutorial series (SEUT setup for Blender 3.0, The First Model, The Next Steps), supplied by the owner as auto-generated transcripts (speech-to-text errors likely, so only claims that make sense against the add-on or game data were kept): install order, first-model workflow, export size options, local test mod folder, world settings for fast testing, icon render mode, inventory through entity components. Credited in `README.md` and `references/setup.md`. SEUT's icon renderer then read in `seut_icon_render.py` and run on `S4Test`; this corrected the earlier claim that SEUT makes no icon. Entity component and container XML checked against the game's `EntityComponents.sbc` and `EntityContainers.sbc` (LockerRoom blocks).
 
@@ -116,6 +116,20 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 - Highlight names (2026-12-01, issue #2): `MyHudSelectedObject` checks each `highlight` name against the main
   model's mesh sections and clears the list at the first miss; `MyHighlight.DrawRenderableComponent` draws
   from LOD 0 only. That SEUT appends `_section` when linking is read in `seut_empties.py`.
+- Warfare III (1.211, game and ModSDK of 2026-11-16; issue #2, 2026-12-01): an AI-written survey of the game
+  `Content`, the SDK `OriginalContent`, the decompiled 1.211 client against the 1.210.014 dedicated server, and the SEUT
+  assets, plus a W3 flare launcher kitbash on SEUT 1.2.1 / Blender 4.5.10 (2026-11-17). Rechecked for this skill:
+  VoidMaterial and the scratched, RustyMetal and WarningSignsEaster entries in the SDK `Materials.xml`; the clean
+  textures stored under `PaintedMetalScratched_*` in the vanilla `CargoContainerSmall_LOD0.mwm`; LOD distance sets
+  counted over the SDK model XMLs (the build-stage claim narrowed to 66 of 81 newer models); the `barrel` fallback in
+  `MySmallMissileLauncher.LoadDummies`; `MyVisualAmmoComponent`, `MyMissileLauncherHatchComponent`,
+  `MyMaintenancePanelComponent` and their entries in `EntityComponents.sbc` and `EntityContainers.sbc`; the inset flare
+  launcher's dummies and the cargo port meshes by name in the SDK FBX files; SEUT 1.2.1 and 1.2.2 source for
+  `determine_fbx_type`, Keep GLB Files and the import remap. The remap read showed that SEUT's Fix Scratched Materials
+  setting and `.001` stripping explain the clean look of SEUT imports, and that the issue's "strip `.00N` before
+  linking" is already done by SEUT's importer for library names. Taken from the issue as measured there: the
+  VoidMaterial texture layout, the Atlas2 pixel diff, the icon counts and format, SE Icon Studio's options (read from
+  its files, not run), and the Import Complete traps seen in the kitbash run.
 
 ## Not yet verified
 
@@ -133,3 +147,11 @@ Empty Properties reference, Collisions, Mountpoints and Mirroring tutorials, Mat
 - Dummy and subpart presets other than the vanilla-type turret names the gatling used; ToolCore subparts.
 - Behaviour on SEUT 1.2.2-alpha / Blender 5.x beyond export (model, LODs, collision) and `views.py`.
 - `views.py` on Blender 4.x; a community MCP on Blender 5.x beyond the port timeouts in `errors.md`.
+- Warfare III items (issue #2): SE Icon Studio was not run (its user-data path, render folder, mod output and capture
+  size are unconfirmed, and no headless mode was found); the Atlas2 changes come from a pixel diff, not the game;
+  VoidMaterial's purpose is read from its texture and the copied-material route for it is not run; plural
+  `Constructions` files in `import_complete` are a code read; whether the hatch and visual-ammo components are new in
+  1.211 rests on their absence from the 1.210 server code; which frame a maintenance panel's `OpenDirection` uses; what
+  the game draws for a material with no textures. `keen-rules.json` predates W3: Keen re-exported five of its 60 surveyed models
+  (`L_Battery`, `L_GatlingTurret`, `N_L_GatlingTurretReskin`, `N_L_MediumCalibreTurret`, `N_L_RocketTurretReskin`),
+  and the ranges have not been rebuilt from them.

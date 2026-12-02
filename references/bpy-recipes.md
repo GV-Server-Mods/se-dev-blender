@@ -245,11 +245,22 @@ def export_lod_with_base_names(lod_collection, export_fn):
      and lower `renderZoom` until there is a margin on every side.
   5. The next export with `'new'` or `'update'` writes `Icon` as `Textures\GUI\Icons\<SubtypeId>.dds` because
      that file exists under `scene.render.filepath`. Copy the file into the mod's `Textures\GUI\Icons`.
-  Icon style [owner, 2026-10]: vanilla icons currently use the blue filter, which is SEUT's default. The
-  owner says the Warfare III update (due the following month) changes all vanilla icons to full colour, so
-  for new blocks set `renderColorOverlay = True`, which skips the blue conversion nodes (the video author also
-  offers the full colour render as an option). Confirm against the game's current icons if the user is
-  matching a specific version.
+  Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of the 1,279 files in
+  `Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. So set
+  `renderColorOverlay = True` for new blocks, which skips SEUT's blue conversion nodes; the blue filter, SEUT's
+  default, now matches only the old icons. 195 definitions changed their `<Icon>`, mostly to give small-grid blocks
+  icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
+  its own icon too.
+  **SE Icon Studio**, Keen's icon tool [HARD, read in its files; not run by this skill]: new in the ModSDK on
+  2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's override file
+  covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender when an icon
+  needs subparts (it can hide, offset or turn each subgrid and subpart), when a whole mod needs icons (batch runs
+  with glob filters or filter files; "Run Auto", "Run with Pauses", "Start at"), or when the SBC `<Icon>` paths should
+  follow (option "Update SBC Icon Paths on Export", one DDS per definition). It reads the game's `Content` folder,
+  the ModSDK folder and a tools folder, all set in Settings before it loads anything; mods through "Load Mod" as
+  `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB DDS like SEUT's, into
+  `Textures\GUI\Icons\Cubes\` (or `Components`, `Items`, `Ammo`). texconv needs the Visual C++ 2012 runtime. No
+  command-line or headless mode was found, and where its PNGs and mod output land is not confirmed.
   `scene.copy_render_options` and `scene.copy_render_offset` copy these settings to every scene in the file.
   Run on scratch block `S4Test` [HARD, tested]. An earlier version of this skill said SEUT could not make an
   icon; that was wrong. The Pillow route (render a PNG, `Image.save('X.dds', pixel_format='DXT5')`) still
@@ -453,7 +464,8 @@ def export_lod_with_base_names(lod_collection, export_fn):
   name, fills `Main`, `LOD1`, `LOD2`, and attaches the `.hkt` as the collection's external `hkt_file` (no
   collision objects). It returned `4 of 4 files successfully imported (I021)`. LOD and BS collections are left
   hidden in the view layer. Call it as `getattr(bpy.ops.scene, 'import_complete')(filepath=...)` under the
-  usual `temp_override`.
+  usual `temp_override`. On Keen's models it sets SEUT's LOD distances instead of Keen's, can leave a small scene on
+  large grid, and fails on plural `_ConstructionsN` stage files: `kitbash.md`, "Import Complete on a vanilla model".
 - **Round trip:** a block exported, imported with `import_complete` into a fresh scene and exported again gave
   `.mwm` files of identical size, and the imported Main collection had the same 71 objects. `.mwm` sizes are
   not good evidence on their own: they came out as a power of two plus 428 bytes (1,049,004 = 1 MiB + 428;
@@ -487,6 +499,12 @@ def export_lod_with_base_names(lod_collection, export_fn):
   lofted cutter, and keep a part that fills the pocket (a lamp shroud) 2 mm off the cutter's faces, so no two
   faces coincide. The exact solver wants the target to be one closed shell [HARD, run]: cut the solid first,
   then join loose extras that only touch it (brows, lips, fins) afterwards.
+  **A cutter with no UVs gives the cut walls zero-area UVs** [HARD, counted on a port cut into a vanilla model]:
+  the walls are built from the cutter's faces and take its UVs, so with none they collapse to one point, which risks
+  E032 and the game crash in SKILL.md. Unwrap the cutter before the cut, or fix the walls after it. Walls hidden
+  behind a part fitted into the hole (a kitbashed port) can go: delete the faces whose vertices all lie on the cutter
+  (`BVHTree.find_nearest` against the cutter, within a small tolerance such as 0.1 mm). UV the rest. Decal meshes are open, so
+  cut them with `use_hole_tolerant = True`.
 - **Material indices through bmesh** [HARD, run: every face of a multi-material part came out index 0]:
   `bm.to_mesh(me)` clamps each face's `material_index` to the mesh's slot count, so a mesh with no slots yet
   loses them all. Append the materials to `me.materials` before `to_mesh`. Joining bmeshes through a temporary

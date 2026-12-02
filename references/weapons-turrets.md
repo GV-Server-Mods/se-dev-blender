@@ -11,6 +11,7 @@ subpart and dummy names must match the config exactly.
 - Subpart tree
 - Dummies and empties
 - What the configs expect
+- Vanilla missile and flare launchers
 - Vanilla Gatling turret as a template
 - Splitting a turret into subpart scenes
 - Build checklist
@@ -87,6 +88,7 @@ Add with `scene.add_dummy` (UI: Add > Empty > Dummy). Relevant presets:
 |---|---|
 | `muzzle_projectile_` | where projectiles start; fire direction is always the empty's +Y axis |
 | `muzzle_missile_` | where missiles start; keep some distance from the mesh or they collide |
+| `barrel_` | vanilla missile launchers only: used as missile muzzles when the model has no `muzzle_` dummies ("Vanilla missile and flare launchers") |
 | `dummy_camera` | camera position and orientation for cockpit-type blocks and turret-type blocks |
 | `dummy_head` | overrides head camera position in cockpit-type blocks |
 | `dummy_detector_shiptool_` | origin of ship tool effects (not visual) |
@@ -144,6 +146,34 @@ Work shape fields use an `Emitter` dummy (for example `muzzle_projectile_001`) a
 inside a subpart the wiki says the name must include `subpart_`; the exact form is unclear, test it.
 Definitions list in `Data\ToolCoreFiles.txt`, one file name per line, all directly in `Data`. Add the tool to the
 `ShipTools` category (`ConveyorSorter/<Subtype>`) to bind left and right click.
+
+## Vanilla missile and flare launchers [HARD, game code and SDK models of 1.211]
+
+- **Muzzles, then `barrel` as a fallback.** `MySmallMissileLauncher.LoadDummies` (rocket, torpedo and flare
+  launchers) first takes the `muzzle_missile` and `muzzle_projectile` dummies through `MyGunBase.LoadDummies`.
+  Only when it finds none does it turn every dummy whose name contains `barrel` (any case) into a missile muzzle.
+  Names match by `contains`, so `muzzle_missile_left` counts too. Keen ships both sets in matching positions, so a
+  model with only `barrel_NNN` dummies still fires; give a new model `muzzle_missile_NNN` dummies and do not rely on
+  the fallback.
+- **Inset flare launcher** (W3; SDK `Inset_FlareLauncher`): the large one has 12 `barrel_NNN` and 12
+  `muzzle_missile_NNN` empties at the same places, the muzzles 0.1-0.15 m in front of the face, and one
+  `detector_inventory` with `highlight=Barrels_section01`; the small one has 6 and 6, highlighting `Body_section01`.
+  The old flare launcher uses the same scheme with 32 and 32. It has **no conveyor dummies**, so players load it by
+  hand; a modded copy that should take ammo through conveyors needs its own ports (`interaction-highlights.md`).
+- **Loaded missiles shown on the model** (`MyVisualAmmoComponent`, used by the torpedo launchers): it draws the loaded
+  ammo's `MissileModelName` model at each dummy its definition lists (`DummyNames`, `muzzle_missile_001` for the torpedo
+  launchers), one per loaded round up to the number of dummies, turned at random about its Y axis and tinted by the
+  magazine's `ColorMaskHsv`. It looks for each dummy in the main model first, then in every subpart. A block gets it
+  through its entity container (`EntityContainers.sbc`, `VisualAmmoComponent`), so a mod can reuse Keen's
+  definition. Put the listed muzzle where the loaded missile should sit, pointing the way it fires.
+- **A launcher hatch** (`MyMissileLauncherHatchComponent`, used by the large torpedo launcher): opens the block's
+  maintenance-panel subpart while the launcher is switched on and closes it when off. The large torpedo launcher's
+  `subpart_Hatch` slides 1.4 m. The subpart and its fields: `doors-subparts.md`, "Maintenance panels and launcher
+  hatches".
+- Both components are new in 1.211 as far as the code shows: they are missing from the 1.210 dedicated server's
+  code (no 1.210 client was compared).
+- Other W3 dummy names: `muzzle_missile_left` / `_right` and `barrel_left` / `_right` (assault turret reskin's
+  `Part2`), `explosion` (Prototech micro emitter), `detector_conveyorline_small`.
 
 ## Vanilla Gatling turret as a template [verified by import]
 

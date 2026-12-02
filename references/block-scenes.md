@@ -114,6 +114,24 @@ Subpart scenes (moving parts) use the same layout without BS or mountpoints; see
 | Gatling turret and its subparts | 20 m | 60 m | 150 m |
 | Turret build stages | 20 m | none | none |
 
+Warfare III and the blocks Keen re-exported with it (1.211) follow a common vanilla norm [HARD, SDK model XMLs,
+2026-11-16]:
+
+| Model | LOD distances |
+|---|---|
+| Large grid, the usual set (529 of about 1,070 large main models) | 8 / 25 / 45 m |
+| Small grid | 5 / 15 / 35 m or 8 / 25 / 45 m |
+| Big weapons, four LODs: `ArtilleryTurret`, `AssaultTurretReskin` | 8 / 45 / 65 / 130 m |
+| `TorpedoLauncher`, four LODs | 10 / 35 / 60 / 120 m |
+| Build stages of newer models | their own LOD1-3, mostly at the main model's distances |
+
+- **Every build stage gets LODs** on the newer models: in 66 of the 81 models dated 2026-11-16 that have stages, each
+  stage has the same LOD distances as the main model. Older blocks Keen re-exported keep one stage LOD at 5 m
+  (`BatteryLarge`, `ConveyorSorter`), and the torpedo launcher's first two stages use the artillery's four distances.
+- SEUT's default set has one build-stage LOD (`BS1_LOD1`). A SEUT LOD collection points at the Main or BS collection
+  it belongs to, and `import_complete` builds such LODs for every stage of a Keen model [HARD, SEUT source
+  `seut_ot_import_complete.py`], so a new block can carry LODs on each stage the same way (Create Collection).
+
 SEUT's own defaults (25 / 50 / 100 m) are a starting point; set distances to the block's size and weight.
 Vanilla stage models carry their own `.hkt` files; mods should not copy that (see Collision above).
 

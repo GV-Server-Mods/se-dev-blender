@@ -13,6 +13,7 @@ checked against the decompiled game code (`MyObjectBuilder_AdvancedDoorDefinitio
 - Model side (Blender)
 - Orientation quirk
 - SBC side: advanced door definition
+- Maintenance panels and launcher hatches
 - Gotchas
 
 ## The three door kinds
@@ -87,6 +88,30 @@ while a bolt slides). Scaling or hiding a part is not possible; parts only move 
 Element names inside the lists come from the object builder types (no `XmlArrayItem` renames were found, so the
 items are probably `SubpartDefinition` and `Opening` elements); confirm against a working modded advanced door
 before relying on them.
+
+## Maintenance panels and launcher hatches [HARD, game code and `EntityComponents.sbc`, 1.211; not built by this skill]
+
+A panel or hatch that slides or swings on any block type, with no door code: a subpart driven by a
+`MaintenancePanelComponent`. Keen uses it for the access panels (`LargeBlockAccessPanel1` to `4`) and, since Warfare
+III, for the large torpedo launcher's hatch.
+
+- **Model**: the panel is its own subpart scene linked by a `subpart_<Name>` empty. The component takes the subpart
+  whose empty name contains its `SubpartName` (`subpart_Hatch` for `Hatch`); a block with only one such component and
+  no `SubpartName` takes any subpart. Players open and close it by hand through a `detector_maintenance` empty (use
+  object "maintenance"; the small warhead reskin names it `detector_maintenance_small`). With several panels, `DetectorName` names the
+  detector each one answers to (access panel 4: `detector_maintenance_8229`). Warhead reskins carry
+  `subpart_*_Hatch` and `detector_maintenance` empties, the jump seat a `detector_maintenance`.
+- **Definition fields** (`MyObjectBuilder_MaintenancePanelComponentDefinition`): `IsRotation` (swing, or slide when
+  false), `OpenDirection` (slide: `Base6Directions` index, 0 Forward, 1 Backward, 2 Left, 3 Right, 4 Up, 5 Down;
+  swing: rotation axis, 0 X, 1 Y, 2 Z, 3 the custom axis in `HingePosition`), `MinPosition` and `MaxPosition`
+  (metres for a slide, degrees for a swing), `HingePosition`, `UseobjectHingePosition` and `UseobjectOpenDirection`
+  (the hinge and axis the detector swings about, so it follows a swinging panel), `OpenSpeed`, `CloseSpeed`, `DefaultOpened`, `DefaultOpeningDirectionRevert`. The block's entity container
+  in `EntityContainers.sbc` adds the component by subtype.
+- **Torpedo launcher hatch**: `IsRotation` false, `OpenDirection` 1, `MaxPosition` 1.4 (a 1.4 m slide), speeds 2.3,
+  `DefaultOpened` true, `SubpartName` `Hatch`. Its container adds `MissileLauncherHatchComponent` too, which opens the
+  panel when the launcher is switched on and closes it when off (`weapons-turrets.md`).
+- Whether `OpenDirection` is read in the subpart's frame or the block's, given the 180-degree turn of subpart scenes
+  (`modeling-rules.md`, "Which way a subpart faces"), is not established: check the direction in game.
 
 ## Gotchas
 

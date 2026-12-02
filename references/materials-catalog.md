@@ -11,7 +11,7 @@ Measured on SEUT assets 1.7.3 textures and SE game files; tags as in `SKILL.md`.
 - Emissive presets and colors
 - Screens, glass, holo
 - Picking a material
-- Measured table for all 165 materials
+- Measured table for all 165 materials, plus VoidMaterial
 
 ## Reading the ADD texture [HARD, wiki; coverage measured]
 
@@ -33,6 +33,11 @@ glowing. The table at the end shows the share of each texture that is paintable 
 Fixed-colour siblings share the same atlas and UVs but are not paintable: `*_Darker`, `*_VeryDark`, `*_Yellow`,
 `*_Chrome`, `Atlas3_Darker`, `Atlas4_Chrome`. Swap between a Colorable and a fixed sibling without changing
 UVs [SOFT, same atlas file names in the table].
+
+`PaintedMetalScratched_*` looks clean on vanilla blocks: Keen's own library points those names at the clean
+`PaintedMetal*` textures, and the vanilla `.mwm` files store those [HARD, `vanilla-materials.md`, "Where Keen's SDK
+library differs"]. SEUT's library keeps the scratched textures, so on a mod block the Scratched variant really shows
+scratched edges. Pick it for that look; to match a vanilla part, use the clean material.
 
 Paint keeps a colour map's brightness: the painted value is the colour map's value plus half the paint's value
 offset [HARD, `colorize_1` read in the export colorize shader; owner saw the result in game]. So a paintable
@@ -247,7 +252,7 @@ to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along 
 5. Static light panels and screens: the dedicated materials above.
 6. Only if nothing fits: a new material (`materials.md`).
 
-## Measured table for all 165 materials
+## Measured table for all 165 materials, plus VoidMaterial
 
 | Material | Technique | Measured behaviour (share of ADD texture) |
 |---|---|---|
@@ -362,7 +367,7 @@ to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along 
 | PaintedMetalScratched_Colorable | MESH | paint 100% |
 | PaintedMetalScratched_Darker | MESH | no ADD texture |
 | PaintedMetalScratched_VeryDark | MESH | no ADD texture |
-| PaintedMetalScratched_Yellow | MESH | no ADD texture. Worn edges; the vanilla cargo container's port frame looks clean in game, so prefer `PaintedMetal_Yellow` there (`kitbash.md`) |
+| PaintedMetalScratched_Yellow | MESH | no ADD texture. Worn edges; vanilla blocks that name it render the clean `PaintedMetal_Yellow` textures (Keen's library), so use `PaintedMetal_Yellow` to match them (`kitbash.md`) |
 | PanelingColorable | DECAL_CUTOUT | paint 45% |
 | PanelingDarker | DECAL_CUTOUT | fixed color |
 | PanelingDarkerNoReskin | DECAL_CUTOUT | fixed color |
@@ -409,6 +414,7 @@ to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along 
 | TransparentScreenArea90 | HOLO | no ADD texture |
 | TransparentScreenArea_Outside | GLASS | no ADD texture |
 | VendingScreen_01 | MESH | emissive 100% |
+| VoidMaterial | MESH | paint 12% (the top grey strip only; not in SEUT assets 1.7.3, from the game DDS). Eight swatch strips, one of them bright metal, each fading to black at U = 0 (`vanilla-materials.md`) |
 | WarningSigns1 | MESH | fixed color |
 | WarningSignsEaster | MESH | fixed color |
 | WindowInside | GLASS | no ADD texture |
