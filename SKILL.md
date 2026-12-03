@@ -28,7 +28,8 @@ Two setups were used: SEUT 1.2.1 on Blender 4.5.10 for most of the skill, and SE
 for a kitbashed block's edit and export (model, LODs, collision), `scripts/views.py`, Blender Lab's MCP, the Keen
 style survey, boolean cutter UVs and Import Complete on a vanilla model. `references/sources.md` says what ran where.
 
-Contents: Use these tools first; Workflow; Driving the live Blender (MCP); Rules that fail silently or late;
+Contents: Use these tools first; When something looks wrong in game; Workflow; Driving the live Blender (MCP);
+Rules that fail silently or late;
 Reusing SE textures; Decals before geometry (default); Interaction points highlight real geometry (default style);
 Reference files.
 
@@ -41,9 +42,13 @@ an MCP's ready-made tools. Each script's docstring gives its exact call.
 |---|---|---|
 | See how a model looks after each change: any angle, close-up, low grazing view, wireframe | The MCP's own `look` where it has one, otherwise `scripts/views.py`: live through the MCP's code tool (sees unsaved edits) or in a background Blender (the saved file) | Blender Lab's `get_screenshot_of_*`, `render_viewport_to_path`, `render_thumbnail_to_path` |
 | Render a block icon | `scripts/icon_render_bg.py`, background (`--subparts` for turrets, `--fit` to frame) | SEUT's `icon_render_preview`, which adds a window per render |
-| Snap decals onto the game's vertex grid, the last build step on a model past 2 m from its origin | `scripts/decal_snap.py`, live | offsets set by hand |
+| Snap decals onto the game's vertex grid on a model past 2 m from its origin | `export_scenes.py` runs `scripts/decal_snap.py` in memory at every export; run it live only to look at the result | offsets set by hand |
 | Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python | |
 | Read an exported `.mwm`'s dummies: muzzles, detectors, subpart empties | `scripts/mwm_dummies.py`, plain Python | |
+| Score each LOD switch at the size the game draws it | `scripts/lod_switch.py`, background | renders compared by eye |
+| Export: build the export mesh in memory (triangles, no degenerate faces, decals snapped), check it, export, keep unchanged files, read it back; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (prep steps in `export_prep.py`) | `scene.export` on the .blend as modelled, or prep steps saved into it |
+| Find faces an export lost, every scene and LOD; run it first when something looks wrong in game | `scripts/mwm_vs_blend.py`, background (reads `.mwm` with `mwm_mesh.py`) | rendering the .blend, which can look right while the export is not |
+| Run many checks on one .blend without restarting Blender each time | `scripts/bg_worker.py` once as a background task, then `scripts/bw.py` per job | a fresh `blender -b` per check (about 45 s of startup each) |
 | Rebuild a vanilla mesh an Exact boolean welded | `scripts/restore_cut_normals.py`, live | |
 | Compare an export's normals with the vanilla model it came from | `scripts/mwm_normals_vs_vanilla.py`, plain Python | |
 | Measure each blockout pass against straight-on reference views | `scripts/ortho_measure.py`, live or background | |
@@ -58,6 +63,18 @@ is. Take one only to see what the user sees, never to check a model.
 Live: `ns = {"__name__": "views"}; exec(open(r"<skill>/scripts/views.py").read(), ns)`, then
 `result = ns["shoot"](r"<scratch>/v.png", collection="Main", views=["three_quarter", "graze"], size=512)`.
 Background: `blender -b <file>.blend --python <skill>/scripts/<script>.py -- <args>`.
+
+## When something looks wrong in game
+
+The .blend can look right while its export is wrong, so read the export first [HARD, 2026-12-02: a dozen renders
+of a correct .blend came before one readback found a face the exporter had half dropped]:
+1. Read the user's screenshot: which part, which side, which way the camera looks.
+2. Run `scripts/mwm_vs_blend.py` on the export folder. It lists every face a `.mwm` lacks, per scene and LOD.
+3. With a clean readback, render that view with backface culling on
+   (`scene.display.shading.show_backface_culling`): the game never draws a face from behind.
+4. Undo an editor's work (cull, z-fight fix) only once the readback clears the export.
+
+Give the user the cause in one line as soon as it is found.
 
 ## Workflow
 
@@ -86,14 +103,21 @@ Background: `blender -b <file>.blend --python <skill>/scripts/<script>.py -- <ar
    body shape Box / Sphere / Capsule / Cylinder / Convex Hull. `references/modeling-rules.md`.
 6. **LODs and build stages** (`LOD1..3`, `BS1..3`), then mountpoints and mirroring if the block needs them,
    and a check of every interaction point (`references/pipeline.md`, stage 11).
-7. **Check before export.** Run the checklist in `references/errors.md`; most failures are UVs,
-   non-ASCII names, unapplied collision modifiers, or geometry outside the bounding box.
+7. **Check before export: a hard gate.** Export, or offer to, only once `references/pipeline.md` stages 10 and
+   11 are done and logged and the checklist in `references/errors.md` passes [owner: an export offered before
+   stage 10 shipped z-fighting its scan would have caught]. Most checklist failures are UVs, non-ASCII names,
+   unapplied collision modifiers, or geometry outside the bounding box.
 8. **Export** (`scene.export`) needs a saved .blend, a mod path and an `...\Models\...` export folder, and a
    3D viewport context override, through the MCP or from a background `blender -b` run that borrows the
    file's saved window (which leaves the user's open Blender alone). Run end to end on SEUT 1.2.1 (model, LODs,
    collision, SBC) and on SEUT 1.2.2-alpha.3 (model, LODs, collision); the exact recipe and its traps are in
-   `references/bpy-recipes.md` ("Export through the MCP"). Only the user can load the result in game: give them
-   in-game test steps.
+   `references/bpy-recipes.md` ("Export through the MCP"). Export with `scripts/export_scenes.py` in a fresh
+   background Blender: it builds the export mesh in memory, stops on any check, exports, puts back files whose
+   only change is MwmBuilder's new 16-byte block, and reads the export back. The .blend keeps its faces as
+   modelled, the way an artist keeps an editable source and builds the export mesh at export time. The export
+   itself takes seconds; a slow round lost its time elsewhere. When files change that the user would not expect,
+   say in one line which tool changed them. Only the user can load the result in game: give them in-game test
+   steps.
    **Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
    offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
    models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
@@ -165,6 +189,7 @@ Script hygiene:
   `bpy.context.window.scene = sc`; `look` shows the active scene (`views.py` takes `scene=`).
 - Never print a mesh's material list or every custom property of an imported FBX: tens of thousands of
   characters. Print counts, then a short slice.
+- Send a long report to a file and search the file; a report cut to its first lines loses the totals at its end.
 - Study vanilla imports in a throwaway scene, then delete the scene, objects, meshes, images and unused
   materials (materials only drop after their meshes are removed). Raw `bpy.ops.import_scene.fbx` makes
   thousands of junk material slots; SEUT's importer is cleaner.
@@ -193,16 +218,30 @@ shape reference at most, and ask before spending credit.
   `VRage.Import.PositionPacker`; an exported `.mwm` matched it exactly]. Each vertex is stored as half floats times
   floor(max |x|, |y|, |z|), so 4 m out it lands on a 3.9 mm grid along its largest axis, 6 m out on 5.9 mm. A decal
   1.5 mm off a surface there rounds onto or behind it and vanishes or breaks into wedges [owner, in game]. On a model
-  that reaches past 2 m, run `scripts/decal_snap.py` as the last build step. `references/bpy-recipes.md`, "Decal offset".
+  that reaches past 2 m, `scripts/export_scenes.py` runs `scripts/decal_snap.py` last, in memory, on Main, every
+  LOD and every build stage. `references/bpy-recipes.md`, "Decal offset".
 - **Shade curved parts smooth and bevel hard edges** [HARD, owner saw faceted cylinders]:
   `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` on every part. `references/modeling-rules.md`.
   Beside kitbashed vanilla parts, rebuild the normals by Keen's measured rule: `references/bpy-recipes.md`,
   "Matching vanilla shading".
+- **The export splits n-gons into triangles and can lose part of a face** [HARD, `.mwm` read back, 2026-12-02]: a
+  bevel strip with 12 corners, 8 of them in a line along one edge, reached the game as one real triangle and a fan
+  of zero-area ones, so half of it was a hole; decimated LODs lost concave n-gons the same way. Split every exported,
+  non-collision face into triangles in Blender before export, keeping each corner's normal
+  (`scripts/triangulate.py`), then drop zero-area faces: `scripts/export_scenes.py` does both in memory, and reads
+  the export back with `scripts/mwm_vs_blend.py`.
 - **An Exact boolean welds the whole object it cuts** [HARD, measured on 16 exported models; owner saw the
   shading in game]: cutting a port into a kitbashed vanilla mesh merged every split vertex in it, and Keen's
   normals then read back up to 60 degrees off far from the cut (smeared bevels, odd wedges at the corners). After
   any cut, rebuild the mesh from the pre-cut checkpoint (`scripts/restore_cut_normals.py`) and check the export
   against vanilla (`scripts/mwm_normals_vs_vanilla.py`): `references/kitbash.md`, "Cutting into a vanilla mesh".
+- **One zero normal darkens a whole material** [HARD, MwmBuilder's Assimp import read in its code; a turret's
+  plinth frame drew near black in SE Icon Studio, 2026-12-02]: MwmBuilder loads the FBX with Assimp's
+  `FindInvalidData`, which drops a material's whole normal array when one corner normal is zero and rebuilds it
+  from the faces; about half came out pointing inward. A near-zero-area face or a zero-length edge (two vertices on
+  one point, often left by face deletes or merges) gives that zero normal while the .blend looks right. Before
+  export, `scripts/drop_degenerate.py` (run in memory by `export_scenes.py`) deletes faces under 1e-8 m² and
+  merges the ends of edges under 1 µm, keeping the other corners' normals.
 - **LOD meshes export with Blender's `.001` suffix in their section names** [HARD, SEUT 1.2.1 and 1.2.2]: a
   LOD copy of `Body_section01` is named `Body_section01.001`, and SEUT writes that name into the LOD's `.mwm`, so
   the section no longer matches the main model's. Export each LOD once with its section objects renamed to the

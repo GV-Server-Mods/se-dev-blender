@@ -109,6 +109,21 @@ case such as `Dummy_`: it is not stripped, and the conveyor code then rejects th
 Rotate each muzzle so its +Y axis points the way the weapon fires. Muzzle empties live in the subpart that
 moves with the barrel (the part named as the muzzle part in the config), or in the main model for fixed weapons.
 
+WeaponCore aims from a pivot: the elevation part's origin, moved along the barrel's up to the height of the muzzle
+part's model box centre [HARD, `WeaponController.UpdatePivotPos`]. A muzzle above or below that centre (a bottom
+barrel that fires, a pod drive whose part also holds the frame) lands that much high or low at every range. Set
+`HardWare.Offset = Vector(x, y, z)` (metres, the elevation part's frame, y = up) to the muzzle's height minus the box
+centre's [HARD: WC adds it to the pivot; a 7.65 cm offset was read from the exported models].
+
+Slaved weapons on one block (`TurretAttached` true, `TrackTargets` false) hold the tracking weapon's own `Target`
+object, and when any of them fails to track, WeaponCore resets that target for all of them (`SessionUpdate.AimAi`)
+[HARD, WC source]. A slaved weapon fails when its aim reaches a limit, so give each one limits it never reaches in
+play. An elevation-only weapon (`MinAzimuth` = `MaxAzimuth`) still gets an azimuth window of ±`AimingTolerance`
+and steps an unused azimuth toward the target at `RotateRate`, so a slaved elevation-only drive drops the shared
+target two ticks into any swing: give it `RotateRate = 0` and `DisableLosCheck = true` (at rate 0 it reads as
+locked mid-swing and would cast LOS rays toward targets beside and behind the turret) [HARD, WC source; a slaved pod
+drive hopped targets on every swing].
+
 Subpart direction: on vanilla turret types each subpart scene's content is turned 180 degrees (muzzle toward +Y);
 the rule and the sorter-turret case are in `modeling-rules.md`, "Which way a subpart faces". Check the muzzle
 direction after any rotation.
@@ -233,7 +248,12 @@ Done on a large gatling turret built in one scene with a `part` tag on every obj
    WeaponCore falls back to the middle muzzle (`GetScope`). Symptom of a scope inside the shell: the turret turns
    a few degrees every few seconds instead of tracking (a scope behind a radome window sat inside the shell from
    2 to 90 degrees) [owner; cause read from code; after the fix the turret works in game]. Check the scope's path
-   through the elevation range against the collision shapes before export.
+   through the elevation range against the collision shapes before export. Only the forward ray needs to be clear
+   [HARD, `AiTargeting.cs`, `WeaponTracking.cs`]: WeaponCore takes a grid target from the pivot without the scope
+   ray and casts it only once aimed, and it checks a missile from wherever the scope is now, so a shadow behind the
+   head is normal on every turret. Keep the scope on its weapon's elevation part, never moved off it to clear rays
+   to the back [owner]. The scope never enters aim or lead, which run from the pivot (`MyPivotPos`). A sight tucked
+   inside a turning head's round collision needs a longer arm: pitching swings a short one back into the shell.
 6. **Camera for manual control** [HARD, `MyLargeTurretBase.GetCameraDummy` and `GetViewMatrix`; vanilla SBC and
    `.mwm` files]. Vanilla turret types take the manual-control view from the dummy named in the SBC
    `<CameraDummyName>` (default `camera`, matched exactly) in the elevation subpart's model (the game's Base2).

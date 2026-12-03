@@ -171,6 +171,13 @@ that window. Unhide the collision collection and its objects first ("Cannot edit
 materials load as missing, and no technique can be read. A copy of the file in another folder kept its
 materials.
 
+`scripts/export_scenes.py` is this recipe as a tool [HARD, SEUT 1.2.2-alpha.3, Blender 5.3, 2026-12-02: all 31
+models of a turret came out the same as the ones built the old way]:
+`blender -b <file>.blend --python <skill>/scripts/export_scenes.py -- [scene ...] [--sbc none|update|new]`. Run
+each export in its own fresh background Blender, never in a kept-open check worker (`scripts/bg_worker.py`): an
+SEUT error popup crashes a background Blender (`ui::popup_menu_end`), so the tool swaps SEUT's popup for a print
+(`SEUT_POPUP` lines), and its in-memory export mesh must never be saved. The worker can stay open meanwhile.
+
 **Base section names on the LODs** [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]: object names are
 unique across the file, so a LOD's copy of `Tubes_section_01` is `Tubes_section_01.001`, and SEUT writes that
 into the LOD `.mwm`. Export once into a scratch mod folder per LOD, with that LOD's section objects (and their
@@ -465,7 +472,8 @@ format loads, but it froze the owner's PC on one ("extremely unstable"), so rend
   duplicate object rather than swapping the real one's mesh; and check the key objects exist
   (`name in bpy.data.objects`) before saving a checkpoint.
 - **Appending parts:** `bpy.data.libraries.load(path, link=False)` with `dst.objects = [names]` pulls the old
-  parent in as `<Name>.001` as well. Compute the world matrix *before* removing that parent, from the parent's
+  parent in as `<Name>.001` as well. Assign a copy, `dst.objects = list(names)` [HARD, Blender 5.3, 2026-12-02]:
+  the load fills the list you assigned with the objects it made, so a later lookup by name in it fails. Compute the world matrix *before* removing that parent, from the parent's
   `matrix_basis`: `parent.matrix_basis @ o.matrix_parent_inverse @ o.matrix_basis` (for a one-level hierarchy).
   Do not trust `matrix_world` of appended objects that are not linked to a scene yet [HARD, seen]: a parent
   stored at z = -2.5 with a 180 degree turn reported an identity `matrix_world`, which put every child in the
@@ -528,8 +536,10 @@ format loads, but it froze the owner's PC on one ("extremely unstable"), so rend
     the corner (ray cast along the normal, then nearest point, then the barycentric blend of that triangle's corner
     normals), and fall back to a computed normal where nothing lies under it. It cures shading, not folded geometry:
     check which of the two a wedge is before fixing it.
-  - Score each switch from 8 azimuths x 2 elevations at the game's draw size (`block-scenes.md`, LODs). A worst view
-    of 12.8% changed pixels at 300 m came down to 1.4% once the frames and the split mesh kept their own ratios.
+  - Score each switch from 8 azimuths x 2 elevations at the game's draw size (`block-scenes.md`, LODs) with
+    `scripts/lod_switch.py`, in a background Blender. A worst view of 12.8% changed pixels at 300 m came down to 1.4%
+    once the frames and the split mesh kept their own ratios. Score with Workbench's object outline and cavity off
+    (the script does): both follow object boundaries, and a turret base scored 9.6% with no visible change.
 - A SEUT scene exported this way produced `Models\<Subtype>.mwm`, `_LOD1`, `_LOD2` (plus a `.hkt.mwm` that the earlier install of the same block did
   not need) directly under `Models`; copy the three `.mwm` files into the mod's `Models` folder (LOD paths are
   relative to the mod root).
@@ -677,11 +687,32 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   its ring, which are layered on purpose). Typical finds and fixes: barrel back caps on a rotor face and
   bearing caps flush with a leg (cut the caps); doubled faces inside one object (keep the larger); a black
   floor on the floor of its socket (lift it 1 mm); thin strap plates modelled on the side faces of the bands they
-  hold (slide each plate 2 mm out); seam decal T-joins at the cross seam's height (lift the stem's tip 0.7 mm);
-  a shell's flat bottom repeating the ceiling of a notch in the plate below it (cut the shell's copy); a ring
+  hold (slide each plate 2 mm out); a shell's flat bottom repeating the ceiling of a notch in the plate below it (cut the shell's copy); a ring
   round a drum built as a closed cylinder, its end disc in the drum's end face [owner saw it flicker] (build the
   ring as an outer wall and two end faces, open on the inside where the drum fills it, its vertices on the drum's
   angles); a frame lining a recess in the recess walls' own planes (set the lining 2 mm into the opening).
+  **Scan rules that keep false finds out** [HARD, a turret, 2026-12-02; owner saw the flush hinge ends in game]:
+  - Probe each triangle's centre and points 15% in from its corners, not the face's vertex average: a concave
+    n-gon's average lies in its hole (a 14-sided deck ring "covered" the deck plate inside it).
+  - Count a probe only where it lies straight over the other face (the offset to the nearest point runs along
+    that face's normal). Faces side by side across a small gap cannot fight.
+  - Normals within about 3.6 degrees (`dot > 0.998`): faces further apart touch in a band under 5 mm wide.
+  - Skip decal over decal: decals write no depth, so draw order decides ("Lay layered decals side by side"). A
+    pass that deleted "doubled" decal faces removed every pointed T-join tip lying on its cross seam.
+  - Scan the game-rounded positions too (`decal_snap.pack`): 3.7 m from the origin, faces level in Blender read
+    0.5 mm apart, and faces 4-8 mm apart round to within 0.3 mm.
+  **Fixing a flush pair** [HARD, same turret]: the scan reports and a script deletes only exact duplicates (a face
+  another covers completely, same material); fix every other find by hand, one at a time, after looking at it
+  [owner, 2026-12-02: a bulk mover moved the wrong part and cut weld decals twice]. Checkpoint the .blend first.
+  Find the part that really overlaps and fix that one: a strut's side moved out cut 14 weld triangles, where the
+  real overlap was its toe dipping 6 mm into the box below (lift the toe onto the box top). Where moving a face is
+  the fix, move the smaller face, with every face of its welded island in that plane, to 1.5 mm plus one grid step
+  plus 0.5 mm clear of the other, on the side it is already on. A level face (an offset under 0.05 mm, printed as
+  -0.00) stands out, unless that leaves the bounding box; reading -0.00 as a side sank one half of a symmetric
+  part. Moving 1 mm at a time against a 1.5 mm check ratchets a part into its neighbour. Then check the decal
+  snap's design faults (`export_prep.prepare()` prints them; revert after): a new one means the fix cut a weld or
+  decal traced along the face, so restore the checkpoint and fix the real overlap. Rebuild the LODs afterwards:
+  they are copies of the Main meshes.
   **Nudge rather than cut when in doubt** [owner saw both mistakes in game]: cutting a radome's window walls
   because a frame sat on them let players see the sky through the gap at an angle, and cutting a brace's end
   chamfers left a broken corner where the brace stuck out past the beam it joined. Only cut a face that is
@@ -936,7 +967,11 @@ these tools first"); the traps below are for renders you set up yourself.
   every part, and two critic rounds reported them as modelling faults. A render (`bpy.ops.render.render`) ignores
   the viewport hide (`layer_collection.hide_viewport`), so set `hide_render` on everything outside Main for the
   render and restore it afterwards, looping over a copied list ("Moving parts between .blend files, LODs from
-  script", crash rule). `views.py` renders only the `collection` or `objects` you pass.
+  script", crash rule). `views.py` renders only the `collection` or `objects` you pass. `scene.ray_cast` hits
+  the LOD copies too [HARD, 2026-12-02]: skip hits on `_LODn` objects, or build a `BVHTree` from one collection.
+- **Judge holes with backface culling on** [HARD, 2026-12-02]: Workbench draws back faces unless
+  `scene.display.shading.show_backface_culling` is True, so a render can show a face's inside through a hole the
+  game shows as sky. The game never draws a face from behind.
 - **A render that saves nothing** [HARD, run on Blender 5.3 with SEUT 1.2.2-alpha.3, 2026-11-29]: a SEUT scene
   has a compositor node group set (`scene.compositing_node_group`), and while `render.use_compositing` is on,
   `bpy.ops.render.render(write_still=True)` returns FINISHED and writes no file. Turn `use_compositing` off for

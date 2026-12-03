@@ -18,7 +18,8 @@ Tags as in SKILL.md. "The owner" is the user the skill was built with, who loade
 - SEUT 1.2.2-alpha.3, Blender 5.3: opening, editing and exporting a kitbashed block (model, LODs, collision) and
   base section names on the LODs (2026-11-26), export from a background Blender and the render that saves nothing
   (2026-11-29), `scripts/views.py` (2026-11-30), Import Complete with plural `Constructions`, the
-  `keen_vanilla_rules.py` re-survey and the boolean cutter-UV rerun (2026-12-01).
+  `keen_vanilla_rules.py` re-survey and the boolean cutter-UV rerun (2026-12-01), the export and check scripts
+  (2026-12-02 and 03; "Export, import, SBC and LODs").
 - MCPs: a community `mcp-for-blender` (Blender 4.5 and 5.3) and Blender Lab's MCP 1.0.3 (Blender 5.3).
 - Game and ModSDK: the first surveys read the SDK files of 2026-10-18; the Warfare III notes and the rebuilt
   `keen-rules.json` read 1.211 (game and ModSDK of 2026-11-16).
@@ -175,6 +176,14 @@ Tags as in SKILL.md. "The owner" is the user the skill was built with, who loade
   left beside them; the two counts agree.
 - Camera FOV (2026-12-01): `MyCamera` (the FOV passed as the y angle of the projection), `MyRender11` (stored in a
   field named `FovH`), `MyCommon.MoveToNextFrame` (LOD coefficient) and `MyConstants.FIELD_OF_VIEW_CONFIG_DEFAULT`.
+- Export and check scripts (SEUT 1.2.2-alpha.3, Blender 5.3): `export_scenes.py` with `export_prep.py`,
+  `triangulate.py`, `drop_degenerate.py` and `decal_snap.py` exported a 7-scene turret (31 models, 2026-12-02) and a
+  4-scene one (19 models, 2026-12-03) from fresh background Blenders; the 16-byte put-back was found by byte compare.
+  `mwm_vs_blend.py` with `mwm_mesh.py` read both back, and its axes per scene type match `mwm_dummies.py`'s (a
+  keypad and its terminal detector on the same side). `bg_worker.py` with `bw.py` ran checks and renders on both
+  files. `lod_switch.py` (2026-12-03) scored the 4-scene turret's 12 switches; with Workbench's outline and cavity
+  on, a base scored 9.6% where the renders matched (0.0% with both off). Zero normals and the Assimp
+  `FindInvalidData` path: MwmBuilder's import code, and a plinth frame that drew near black in SE Icon Studio.
 
 ### Subparts, turrets and doors
 

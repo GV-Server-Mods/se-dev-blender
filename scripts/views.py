@@ -70,6 +70,11 @@ def shoot(out, scene=None, objects=None, collection=None, views=("front", "right
         raise ValueError("shading must be one of %s" % ", ".join(SHADINGS))
     sc = bpy.data.scenes[scene] if scene else bpy.context.scene
     keep = _targets(sc, objects, collection)
+    win = bpy.context.window or next(iter(bpy.context.window_manager.windows), None)
+    prev_scene = None
+    if sc.view_layers[0].depsgraph is None and win:  # a background Blender has one only for the window's scene [HARD]
+        prev_scene, win.scene = win.scene, sc
+        sc.view_layers[0].update()
     dg = sc.view_layers[0].depsgraph
     dg.update()
     pts = []
@@ -92,6 +97,8 @@ def shoot(out, scene=None, objects=None, collection=None, views=("front", "right
     tile = max(64, int(size) // max(cols, rows))
 
     saved, objs, datas, mods, dists = [], [], [], [], []   # datas: (bpy.data collection name, datablock)
+    if prev_scene:
+        saved.append((win, "scene", prev_scene))           # restored last
 
     def setp(owner, attr, val):
         saved.append((owner, attr, getattr(owner, attr)))

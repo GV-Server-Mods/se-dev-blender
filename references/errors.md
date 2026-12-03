@@ -103,7 +103,7 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
 7. Decal seams, on the whole model and not only the decals you laid: every T-join pointed, every corner mitred,
    no line that fades out or stops inside a plate. Check top-down close renders of each junction and line end,
    inherited and kitbashed lines included (`references/atlas-regions.md`, "Joins and ends", "Inherited seams").
-   Then the decal snap as the last build step.
+   The decal snap runs last, in memory, at export (`scripts/export_scenes.py`).
 8. `export_sbc_type` read back before the export: `'new'` or `'update'` the first time, `'update'` after that
    (`'new'` again writes `<SubtypeId>_1.sbc`) [HARD, `seut_ot_export.py`]: `references/bpy-recipes.md`, "Export
    through the MCP".

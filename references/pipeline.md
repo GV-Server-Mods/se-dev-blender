@@ -36,12 +36,24 @@ needs only stages 1, 2 and 7 to 13.
 9. **Split into subpart scenes** if anything moves (`weapons-turrets.md`, `doors-subparts.md`).
 10. **LODs, buried-face cull, build stages** (`block-scenes.md`; `bpy-recipes.md`, "Buried faces" and "Moving
     parts between .blend files, LODs from script"). Apply the modifiers first: the cull reads the final surface.
-    Trim the parts without decals here too. Every LOD keeps every material of Main.
+    Trim the parts without decals here too. Every LOD keeps every material of Main. After any geometry edit, run
+    the whole order again [HARD, a turret, 2026-12-02: each step caught a fault the one before it left]:
+    1. Buried-face cull, then the whole-model z-fight scan until it is clean. The scan reports; delete exact
+       duplicate faces by script and fix every other find by hand (`bpy-recipes.md`, "Whole-model z-fight scan"
+       and "Fixing a flush pair").
+    2. Seam ends: every free decal seam end square, as Keen ends them (`atlas-regions.md`, "Joins and ends").
+    3. LODs and build stages, rebuilt from Main.
+    The .blend keeps its faces as modelled: triangles, degenerate faces and the decal snap happen in memory at
+    export (stage 12), so they can never be stale or make the file hard to edit.
 11. **Collision, mountpoints, mirroring, interaction points** (`modeling-rules.md`, `interaction-highlights.md`).
     Interaction points are done when each detector covers its whole mesh (`errors.md`, "Pre-export checklist", item 4a),
     each conveyor detector sits inside the block cell whose face carries the port, offset from that cell's centre
     toward the neighbour (`interaction-highlights.md`, "Conveyor connection points"; `errors.md` item 4b), and every detector is on a fixed part (`turret-design.md`).
-12. **Export and in-game test** (SKILL.md steps 7 and 8, `errors.md`). Done when the user has loaded it in game
+12. **Export and in-game test** (SKILL.md steps 7 and 8, `errors.md`). `scripts/export_scenes.py` in a fresh
+    background Blender: in memory, every face split into triangles (the exporter splits some wrong), degenerate
+    faces dropped (one zero normal darkens a whole material), the decal snap last on Main, every LOD and every
+    build stage; then its checks, the export, and the readback: no face of any model or LOD
+    missing. Done when the user has loaded it in game
     and aimed at every interaction point up to the rim of its mesh: the outline shows, the terminal or inventory
     opens, and a conveyor placed against each port connects.
 13. **Icon**: `scripts/icon_render_bg.py` in a background Blender by default (`bpy-recipes.md`, "Icons").
