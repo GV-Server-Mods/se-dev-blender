@@ -19,9 +19,9 @@ modelled recesses); how far to take that is the user's call, so ask.
    as real panels. Prefer them over the light-grey `Decals` sheet, which nearly vanishes on
    light paint.
 3. **Signs and hazards at Keen's sizes** [HARD, measured on 40 newer vanilla models]. `Atlas2` warning signs and
-   hazard marks, placed asymmetrically: text warning plates about 100-145 mm wide and pictogram triangles
-   55-80 mm, the same real size on small grid (not scaled down), about 150 mm (up to 225) on blocks of 2x2 cells and
-   up; stencil codes 20-35 mm tall. Count, placement and which sign fits which block: `references/keen-style/signs.md`
+   hazard marks, placed asymmetrically: text warning plates about 100-145 mm wide, the same real size on small
+   grid, about 150 mm (up to 225) on blocks of 2x2 cells and up; pictogram triangles 55-80 mm on large grid and
+   about 40-60 mm on small grid; stencil codes 20-35 mm tall. Count, placement and which sign fits which block: `references/keen-style/signs.md`
    ("Signs and markings").
 4. **Geometry only for silhouette, grazing light or collision.** Say which decal you rejected and why when you
    model a surface detail in 3D instead.
