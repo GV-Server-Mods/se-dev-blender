@@ -12,6 +12,7 @@ description: >-
   model", "SE model", "model this from the picture", "export to MWM" or "why does SEUT say E032", and not SEUT
   by name.
 license: MIT
+compatibility: Python 3.8 or later; Blender 4.x or 5.x with the SEUT addon; a Blender MCP for live work.
 ---
 
 # SEUT block modeling (Space Engineers 1, Blender 4.x and 5.x)
@@ -26,7 +27,7 @@ project, plus `se-dev-seut`; if unsure, search for `se-dev-seut/scripts/how.py`)
 shows headings only). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
 the skill was built with saw in game or asked for (`references/sources.md`).
 
-**At the start of every task** read `references/tools.md` (scripts that do routine checks in one call) and the
+**At the start of a modelling, checking or export task** (a quick question needs only how.py) read `references/tools.md` (scripts that do routine checks in one call) and the
 "At a glance" list in `references/silent-failures.md` (rules that break a block with no error; most bite while
 modelling). Read that file's full rules before the first export. **Through a Blender MCP** (nearly every task),
 read `references/live-blender.md` before the first call: every call changes the user's file, so checkpoint

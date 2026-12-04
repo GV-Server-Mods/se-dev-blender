@@ -106,18 +106,27 @@ def main():
             print(f'{rel}:{line}  {title}  ({len(chr(10).join(body)) // 4} tokens)')
         return 0 if found else 1
     if not found:
-        hits = []
+        scored = []
         for rel, path in skill_files(a.file):
             secs = list(sections(path))
             for line, title, body in secs:
                 # a section's own text: its lines outside the smaller sections nested in it
                 inner = {l2 + k for l2, _, b2 in secs if line < l2 < line + len(body) for k in range(len(b2))}
-                own = [ln for k, ln in enumerate(body) if line + k not in inner]
-                if words_in('\n'.join(own), words):
-                    hits.append((rel, line, title))
-        for rel, line, title in hits[:20]:
-            print(f'{rel}:{line}  {title}')
-        print(f'No heading has all of: {" ".join(words)}. {len(hits)} section(s) mention them'
+                own = '\n'.join(ln for k, ln in enumerate(body) if line + k not in inner).lower()
+                has = [w for w in words if w in own]
+                if has:
+                    scored.append((len(has), rel, line, title, has))
+        best = max((s[0] for s in scored), default=0)
+        # every word, or failing that the most words (at least two, or the one word asked for)
+        hits = [s for s in scored if s[0] == best and best >= min(2, len(words))]
+        for n, rel, line, title, has in hits[:20]:
+            print(f'{rel}:{line}  {title}' + ('' if n == len(words) else f'  (has: {" ".join(has)})'))
+        if not hits:
+            print(f'No section has two or more of: {" ".join(words)}. Try other words, or --list --file <name>.',
+                  file=sys.stderr)
+            return 1
+        what = 'mention them' if best == len(words) else f'have {best} of the {len(words)} words'
+        print(f'No heading has all of: {" ".join(words)}. {len(hits)} section(s) {what}'
               + (' (first 20 shown).' if len(hits) > 20 else '.') + ' Rerun with heading words from the list,'
               ' or open the file at that line.', file=sys.stderr)
         return 1 if not hits else 0

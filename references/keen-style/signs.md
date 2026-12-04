@@ -5,9 +5,14 @@ Part of `references/keen-style.md`, which lists the other parts.
 ## Signs and markings
 
 Newer blocks carry a few small signs at real size; classic blocks have almost none. Sizes are the full piece,
-width x height.
+width x height. Every sign and mark here is a vanilla decal piece: a bare `#n` is on `Atlas2`, `Decals #n` on
+`Decals_Atlas_A_01` (material `Decals`), `Atlas1 #n` on `Atlas1`. Find a piece's UV box with
+`python <skill>/scripts/find_decal.py <words>` (`references/atlas-regions.md`); place it by
+`references/decals.md` (offset, layering, the contact sheet).
 
 ### Warning signs
+
+Text warning plates and pictogram triangle decals: how many, how big on each grid, where.
 
 | What | Newer large grid | Newer small grid | Classic |
 |---|---|---|---|

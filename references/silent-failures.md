@@ -1,7 +1,7 @@
 # Rules that fail silently or late
 
 Each rule here breaks a block without an error at export, or shows only in game. Read the list at a glance
-at the start of every task (most rules bite while modelling) and the rules below, with their evidence and
+at the start of every modelling, checking or export task (most rules bite while modelling) and the rules below, with their evidence and
 fix, before the first export. Tags as in SKILL.md.
 
 ## At a glance

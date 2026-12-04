@@ -148,6 +148,14 @@ class How(unittest.TestCase):
         self.assertIn('references/modeling-rules.md', r.stdout)
         self.assertRegex(r.stdout, r'modeling-rules\.md:\d+  Collision\n')
 
+    def test_fallback_ranks_by_words_found(self):
+        """No section's own text has all three words; the sign table that has two must still be listed."""
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'how.py'), 'pictogram', 'triangle',
+                            'zzqx'], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('keen-style/signs.md', r.stdout)
+        self.assertIn('(has: pictogram triangle)', r.stdout)
+
     def test_finds_a_section_in_a_part(self):
         r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'how.py'), 'decal', 'offset'],
                            capture_output=True, text=True, encoding='utf-8')

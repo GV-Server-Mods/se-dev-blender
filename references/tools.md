@@ -1,6 +1,6 @@
 # Use these tools first
 
-Read this at the start of every task. Tags as in SKILL.md. `<skill>` is the skill's folder (SKILL.md, "Files");
+Read this at the start of every modelling, checking or export task. Tags as in SKILL.md. `<skill>` is the skill's folder (SKILL.md, "Files");
 run every script by its full path, `python <skill>/scripts/<script>.py`, from any working folder.
 
 The scripts do routine checks in one call and leave the scene as they found it. Reach for them before an MCP's
