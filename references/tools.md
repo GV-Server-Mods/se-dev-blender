@@ -1,0 +1,29 @@
+# Use these tools first
+
+Read this at the start of every task. Tags as in SKILL.md. `<skill>` is the skill's folder (SKILL.md, "Files");
+run every script by its full path, `python <skill>/scripts/<script>.py`, from any working folder.
+
+The scripts do routine checks in one call and leave the scene as they found it. Reach for them before an MCP's
+ready-made tools; each script's docstring gives its exact call.
+
+| Job | Tool |
+|---|---|
+| See a model after each change: any angle, close-up, grazing view, wireframe | The MCP's own `look`, otherwise `scripts/views.py`, live (sees unsaved edits) or background (the saved file). Not Blender Lab's screenshot or render tools |
+| Render a block icon | `scripts/icon_render_bg.py`, background (`--subparts`, `--fit`); not SEUT's `icon_render_preview`, which opens a window per render |
+| Export: build the export mesh in memory, check it, export, read it back; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
+| Find faces an export lost, every scene and LOD; first step when something looks wrong in game | `scripts/mwm_vs_blend.py`, background |
+| Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python |
+| Read an exported `.mwm`'s dummies (muzzles, detectors, subpart empties) | `scripts/mwm_dummies.py`, plain Python |
+| Score each LOD switch at the size the game draws it | `scripts/lod_switch.py`, background |
+| Run many checks on one .blend without a Blender start each time (about 45 s) | `scripts/bg_worker.py` once in the background, then `scripts/bw.py` per job |
+| Measure blockout passes against straight-on reference views | `scripts/ortho_measure.py`, live or background |
+| Check a model against Keen's measured style | `scripts/keen_check.py`, background, on a copy |
+| Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy |
+| Rebuild a vanilla mesh an Exact boolean welded; compare its normals with vanilla | `scripts/restore_cut_normals.py`, live; `scripts/mwm_normals_vs_vanilla.py`, plain Python |
+| Snap decals to the game's vertex grid | `export_scenes.py` does it at every export; run `scripts/decal_snap.py` live only to look |
+| Rebuild Keen's style ranges after a game update; map a new decal atlas | `scripts/keen_vanilla_rules.py`; `scripts/extract_atlas_regions.py` then `annotate_atlas.py` |
+
+Take a screenshot of the user's screen only to see what the user sees; check models with `look` or `views.py`.
+Live: `ns = {"__name__": "views"}; exec(open(r"<skill>/scripts/views.py").read(), ns)`, then
+`result = ns["shoot"](r"<scratch>/v.png", collection="Main", views=["three_quarter", "graze"], size=512)`.
+Background: `blender -b <file>.blend --python <skill>/scripts/<script>.py -- <args>`.

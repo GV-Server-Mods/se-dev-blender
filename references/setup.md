@@ -26,8 +26,7 @@ Tags as in SKILL.md. Guide pages:
 The agent cannot install Blender or Windows components for the user. Check what exists, then walk the user
 through only what is missing:
 
-1. Is Blender open and reachable through an MCP (any short call)? Which MCP fits which Blender: SKILL.md,
-   "Driving the live Blender", step 1. If there is no Blender MCP, this skill still helps with rules and file
+1. Is Blender open and reachable through an MCP (any short call)? Which MCP fits which Blender: `references/live-blender.md`, step 1. If there is no Blender MCP, this skill still helps with rules and file
    contents, and `blender -b` runs its scripts on saved files, but live modelling needs an MCP add-on.
 2. Is SEUT enabled (a "SEUT" tab in the 3D viewport sidebar, N key)? Is the Space Engineers version 1
    game installed (Steam)?
@@ -88,12 +87,12 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
 3. Mirroring and mountpoints (`modeling-rules.md`): turn the mode on, adjust, turn it off to save.
 4. Export panel options [HARD, SEUT source `seut_scene.py`, `seut_ot_export.py`]:
    - `Export All Scenes` or just the current one. From a script, export each scene on its own
-     (`bpy-recipes.md`, "`import_complete` and `export_all_scenes`").
+     (`references/bpy-recipes/moving-parts.md`, "`import_complete` and `export_all_scenes`").
    - `Delete Temporary Files`.
    - The SBC mode: `update` (the default, and what the video author uses) rewrites only the fields SEUT owns in
      an existing entry and keeps your edits, or writes a new file when there is none; `new` always writes a new
      file (`<SubtypeId>_1.sbc` when one exists); `none` writes no SBC. Keep `update` after the first export.
-     Details: `bpy-recipes.md`, "Export through the MCP".
+     Details: `references/bpy-recipes/export.md`, "Export through the MCP".
    - The export size. The scene's grid scale only says what size it was built at; Large and Small are separate
      export passes, each writing its own model and SBC entry. From a large scene, Small scales the model down
      0.2x for the small grid (0.6x with Medium, which shows only while Small is on); from a small scene, Large
@@ -104,7 +103,7 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
    with all its build-stage and LOD files in one step; pointing it at the parent model finds the rest.
 6. Icon: render it with `scripts/icon_render_bg.py` in a background Blender; SEUT's icon render mode is the
    fallback (it adds a window per render), and SE Icon Studio, Keen's own icon tool in the ModSDK, renders whole
-   mods. How, and the full-colour style vanilla icons use since Warfare III: `bpy-recipes.md`, "Icons". DDS is
+   mods. How, and the full-colour style vanilla icons use since Warfare III: `references/bpy-recipes/icons.md`, "Icons". DDS is
    the best format: it loads fast and uses less memory.
 7. Put the exported `Data` and `Models` folders (and `Textures` for the icon) in a mod folder under
    `%APPDATA%\SpaceEngineers\Mods\<ModName>`. The SBC `Icon` path must point at the `.dds`.
@@ -120,7 +119,7 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
   contracts, respawn ships and similar) so the world loads faster. Space Engineers does not accept most model
   changes on the fly, so the video author reloads the world often.
 - For simple model and texture changes the Debug Draw "Reload models" and "Reload textures" buttons are faster;
-  when a full game restart is needed instead: SKILL.md, Workflow step 8.
+  when a full game restart is needed instead: `references/export-and-test.md`.
 - Search the block by name in the G menu, drag it to the toolbar, place it, check collision, and use a
   grinder to step through the build stages. A new block with no localization shows its raw `DisplayName`.
 - Inventory size changes need a newly placed block, because blocks already in the world keep the inventory

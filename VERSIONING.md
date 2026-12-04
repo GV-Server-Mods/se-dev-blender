@@ -45,20 +45,24 @@ Bump the **Major** number when changes break paths or expectations that agents r
    measured or seen and recorded; **[SOFT]** inferred, or seen once without a check: verify before relying on
    it; **[owner]** what the user the model was built for (the owner) saw in game or asked for. One user's taste
    is not a rule: write it as a choice to ask about.
-3. **Commit** the files you changed with a conventional message and push. (In the maintainer's local setup, git
+3. **Run the checks**: `python tools/check_skill.py` (SKILL.md stays under Cline's 8,000-character cut, every
+   reference under about 5,000 tokens, every path and quoted section reference resolves) and
+   `python -m unittest discover tests`. A reference that outgrows its budget becomes an index at the same path
+   plus parts in a folder of the same name, like `references/bpy-recipes.md`.
+4. **Commit** the files you changed with a conventional message and push. (In the maintainer's local setup, git
    hooks then run `sync-skills.ps1` to refresh the installed copy; other installs pull or re-clone.)
    ```bash
    git add SKILL.md references/planets.md
    git commit -m "docs: add a planets reference"
    git push origin main
    ```
-4. **Tag the release** with an annotated tag and push it:
+5. **Tag the release** with an annotated tag and push it:
    ```bash
    git tag -a vX.Y.0 -m "vX.Y.0 - Planets reference"
    git push origin vX.Y.0
    ```
    Use the next version that has not shipped (`git tag -l` lists the released ones).
-5. **Publish a GitHub Release** with `gh release create vX.Y.0 --title "..." --notes-file release_notes.md`.
+6. **Publish a GitHub Release** with `gh release create vX.Y.0 --title "..." --notes-file release_notes.md`.
 
 ---
 

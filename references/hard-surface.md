@@ -16,14 +16,14 @@ Tags as in SKILL.md.
 3. **Bevels.** One bevel width per scale of feature (large, medium, small), sized as in `modeling-rules.md`,
    "Geometry and shading" (about 7 mm on large-grid hard edges), `harden_normals` on. When to apply them:
    `pipeline.md` (they stay live modifiers until stage 10). Edges that must stay sharp get no bevel.
-4. **Panel detail.** Decals first (SKILL.md, "Decals before geometry"). Model an inset or shallow extrude only
+4. **Panel detail.** Decals first (`references/decals.md`). Model an inset or shallow extrude only
    for silhouette, grazing light or collision, and avoid detail smaller than a texel can show.
 5. **Topology check.** Count non-manifold edges, loose verts and ngons with bmesh (snippet below; a community
    MCP's `get_scene_info` with `fields=["topology"]` reports the same). Fix non-manifold edges and loose verts
    on geometry you built before export; decal quads and kitbashed vanilla meshes are open by design.
 6. **UVs.** Unwrap after the shape is final, at the block's UV density on its tiling vanilla material
-   (`PaintedMetal_Colorable` for painted bodies; `materials.md` for armor and the method, `keen-style.md` for
-   functional blocks). Decal atlases go only on flat decal quads (SKILL.md, "Decals before geometry").
+   (`PaintedMetal_Colorable` for painted bodies; `materials.md` for armor and the method, `references/keen-style/materials.md`,
+   "Material shares and mapping", for functional blocks). Decal atlases go only on flat decal quads (`references/decals.md`).
 
 ## Snippets
 

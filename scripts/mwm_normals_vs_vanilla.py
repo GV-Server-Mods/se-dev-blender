@@ -64,6 +64,11 @@ def load(path):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):  # a Windows pipe is cp1252; reference text is not
+        try:
+            s.reconfigure(encoding='utf-8', errors='replace')
+        except AttributeError:
+            pass
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     key = lambda p: tuple(round(c * 1000) for c in p)

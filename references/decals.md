@@ -1,0 +1,45 @@
+# Decals before geometry (default)
+
+The default for every flat surface detail. Atlas pieces: `references/atlas-regions.md`; placing them from
+script: `references/bpy-recipes/decals.md`; Keen's sizes: `references/keen-style.md`. Tags as in SKILL.md.
+
+**Every flat surface detail is a decal unless you can say why it cannot be.** Panel lines, weld lines, access
+panels, hatches, vents and grilles, window plates, hinge panels, rivet and bolt rows, buttons, keypads, hazard
+stripes, warning signs: reach for a vanilla `DECAL_CUTOUT` decal first, every time, and actively look for more
+places a decal improves a plain surface; offer them unasked [owner: had to ask for decals again and again].
+Large features can be decals too (big bay panels, X panels and corner vent plates on a flat face instead of
+modelled recesses); how far to take that is the user's call, so ask.
+
+1. **Propose before you model.** When a surface needs detail, crop the candidate atlas regions into a
+   labelled contact sheet (normal-map relief preview, `references/atlas-regions.md` for the boxes), show it,
+   and let the user pick with a multiple-choice prompt. Offer several options per surface, not one.
+2. **Paint-colour panels first on painted surfaces.** `Atlas3_Colorable` (access panels, hinge panels, window
+   plates, slatted vents, grilles, dimple plates), `Atlas4_Colorable` (thin panel lines and trim bands),
+   `Atlas1Colorable` (plates, circuit schematic pieces) and `PanelingColorable` (panel seams) take the block's paint and get their relief from the normal map, so they read
+   as real panels. Prefer them over the light-grey `Decals` sheet, which nearly vanishes on
+   light paint.
+3. **Signs and hazards at Keen's sizes** [HARD, measured on 40 newer vanilla models]. `Atlas2` warning signs and
+   hazard marks, placed asymmetrically: text warning plates about 100-145 mm wide and pictogram triangles
+   55-80 mm, the same real size on small grid (not scaled down), about 150 mm (up to 225) on blocks of 2x2 cells and
+   up; stencil codes 20-35 mm tall. Count, placement and which sign fits which block: `references/keen-style/signs.md`
+   ("Signs and markings").
+4. **Geometry only for silhouette, grazing light or collision.** Say which decal you rejected and why when you
+   model a surface detail in 3D instead.
+5. **At the end, revisit every plain face** and offer more decals.
+
+Decals cost almost nothing in triangles and keep blocks consistent with vanilla. Wrap them to curved surfaces
+in narrow columns, mitre every seam join (T-joins end in a pointed tip, never square), and audit the seams you
+inherit (another author's pass, kitbashed vanilla lines) the same way before adding your own [owner: had to ask for
+it on an inherited deck; `references/atlas-regions/seams.md`, "Inherited seams"], place bolts from one
+written fastener plan, check text direction and obstruction with a render and a ray cast
+(`references/bpy-recipes/decals.md`, "Decals from script"; `references/design-detailing.md`).
+Decal quads sit just off the surface (not coplanar) to avoid z-fighting: about 1.5 mm [owner: bolt decals at
+3-4 mm looked like they floated in game]. Measure every decal's gap with a ray cast before export
+(`references/bpy-recipes/decals.md`, "Decal offset"); past 2 m from the origin the game's vertex rounding sets the real gap
+(`references/silent-failures.md`, "The game rounds vertex positions"). See `references/materials-catalog/paint-decal-dlc.md` ("Decal families" and "DLC materials (W012)") for normals and DLC pitfalls.
+**Lay layered decals side by side, not stacked.** Model decals are drawn with a depth test but no depth write,
+and the depth pass skips them [HARD, `MyGBufferRenderPass.InitPartForDecal`, `MyDepthRenderPass`]. So where two
+opaque decals overlap, the higher one does not win: draw order decides. Cut the lower piece round the upper one
+instead: a plate with a round hole round a ring, a ring with a hole round a centre button, all at the same height.
+(A ring 0.8 mm above a plate broke into wedges in game [owner]; the vertex rounding caused that, and it still
+did once the two lay side by side, until the decals were snapped.)

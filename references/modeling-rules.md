@@ -38,12 +38,12 @@
   `sum(p.use_smooth for p in me.polygons)`, which should be close to the polygon count, and do it for LOD
   meshes too. Flat decal quads can stay flat. Smoothing alone tilts the normals of a big flat face that meets
   a smoothed bevel, which shows as a fake angled shade in game [owner]; finish every bevelled part with an
-  applied Weighted Normal modifier (`bpy-recipes.md`, "Flat faces next to smoothed bevels"). Where built parts
-  sit beside kitbashed vanilla ones, rebuild their normals by Keen's measured rule instead (`bpy-recipes.md`,
+  applied Weighted Normal modifier (`references/bpy-recipes/bevels-shading.md`, "Flat faces next to smoothed bevels"). Where built parts
+  sit beside kitbashed vanilla ones, rebuild their normals by Keen's measured rule instead (`references/bpy-recipes/bevels-shading.md`,
   "Matching vanilla shading").
 - Every wide flat face shades flat [owner, HARD]. Soft folds of 10-30 degrees, wide faces beside thin strips,
   and lofted sides that follow the shapes under them each smeared or streaked large faces on a turret. The check
-  that finds them, and the fixes, are in `bpy-recipes.md`, "Shading check"; run it before the decal pass.
+  that finds them, and the fixes, are in `references/bpy-recipes/bevels-shading.md`, "Shading check"; run it before the decal pass.
 - Bevel every hard edge of real geometry [SOFT, owner: the test block's plain box extrusions looked unlike the
   game]. Vanilla parts carry a visible chamfer on nearly every edge, including the large chamfers where a
   raised frame meets its panel. Hand-built boxes with sharp 90 degree edges stand out next to vanilla ones; use
@@ -129,16 +129,16 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   model (5,852 faces, all materials kept, including `Decals` and `PaintedMetal_Yellow`); LOD2 at 60 m is a
   12-face box with one baked material (`CargoContainerSmall_LOD2`). SEUT's defaults of 25 / 50 m are only
   defaults. Do not decimate hard: keep every material the block shows from a distance, and never let a
-  decimate pass delete decal or accent faces (`bpy-recipes.md`, "LOD from script").
+  decimate pass delete decal or accent faces (`references/bpy-recipes/moving-parts.md`, "LOD from script").
 - Newer vanilla blocks (1.211) mostly switch at 8 / 25 / 45 m on large grid, give big weapons four LODs, and give
   every build stage its own LODs: table in `block-scenes.md`, "Vanilla reference numbers".
 - Without a collision model the game makes a box from the bounding box. Construction (BS) models share the
   main block's collision (`block-scenes.md`, "Collision"). Collision, subpart and dummy changes need a full game
-  restart; mesh and texture changes only a Debug Draw reload (`SKILL.md`, Workflow step 8).
+  restart; mesh and texture changes only a Debug Draw reload (`references/export-and-test.md`).
 - `BS1..BS3` are construction stages (typically shells with less geometry). `Apply Construction` assigns
   the Construction material; `Cut and Solidify` makes the scaffold look [HARD]. Both were run: Cut and Solidify
   leaves zero-area UVs that need a re-unwrap, `Add Bevels` uses a hairline 2.5 mm width whatever you ask for,
-  and `Apply Transformations` strips the rigid body (details in `bpy-recipes.md`, "Quick tools").
+  and `Apply Transformations` strips the rigid body (details in `references/bpy-recipes/subparts.md`, "Quick tools").
 - Every vanilla armor block has build stages [HARD, `CubeBlocks_Armor*.sbc`, `CubeBlocks_ArmorPanels.sbc`]:
   three on large grid and on most small-grid armor, two (0.50 / 1.00) on the 14 basic small-grid blocks and
   slopes in `CubeBlocks_Armor.sbc`, one on armor panels (`block-scenes.md`, "Build stages"). Simple
@@ -171,7 +171,7 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   - WeaponCore sorter turrets keep the empty's rotation (`AzimuthPart.OriginalPosition` in
     `WeaponController.AimBarrel`), so the half turn reaches the game there. The right arrangement for them is
     not settled: give the user in-game test steps for the facing (`weapons-turrets.md`).
-  Turret steps: `weapons-turrets.md`, "Splitting a turret into subpart scenes". Door SBC fields: `doors-subparts.md`.
+  Turret steps: `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes". Door SBC fields: `doors-subparts.md`.
 - Highlight empties need an object in `Main` (E025) and share its parent (W007).
 - Dummy and preset subpart empties come from `scene.add_dummy` / `scene.add_preset_subpart`. The wiki
   empty-properties page does not list dummy names; read them from SEUT's `empties` module when needed.

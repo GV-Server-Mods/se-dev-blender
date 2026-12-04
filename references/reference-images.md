@@ -95,11 +95,11 @@ continues from the files. Build from the table; when the user corrects something
 ## 4. Check loop
 
 After each pass, view the model at the reference's angle (`look` with `mode=angles`, or `scripts/views.py`;
-SKILL.md, "Driving the live Blender", step 4), list what differs (proportion first,
+`references/live-blender.md`, step 4), list what differs (proportion first,
 then form, then detail), and fix the largest error. Stop at the level of detail the asset needs; game
 blocks read at a distance, so silhouette and primary shapes matter more than micro detail.
 
 ## When a generator is tempting
 
 An image-to-3D mesh is a shape reference to model over at most, never the final mesh. Why, and asking before
-spending credit: SKILL.md, "Driving the live Blender".
+spending credit: `references/live-blender.md`.

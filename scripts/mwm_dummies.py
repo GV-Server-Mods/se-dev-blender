@@ -22,6 +22,7 @@ unrotated empty prints fwd (0, 1, 0) in both scene types, because a dummy's forw
 import argparse
 import math
 import struct
+import sys
 
 INDEXED_VERSION = 1066002   # files from this version on start with a tag index
 
@@ -104,6 +105,11 @@ def unit(vec):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):  # a Windows pipe is cp1252; reference text is not
+        try:
+            s.reconfigure(encoding='utf-8', errors='replace')
+        except AttributeError:
+            pass
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("models", nargs="+")
     parser.add_argument("--blender", choices=sorted(TO_BLENDER))

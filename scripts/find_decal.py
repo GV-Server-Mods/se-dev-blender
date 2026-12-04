@@ -1,13 +1,15 @@
 """Find decal atlas pieces by tag or description word (references/atlas-regions.md, "Tags").
 
-  python find_decal.py vent round          pieces matching every word (tag, variant word or description text)
-  python find_decal.py fastener -hex       a leading '-' excludes a word
-  python find_decal.py seam --sheet Decals_Atlas_A_01 --tags-only
-  python find_decal.py                     list the tag words with their counts
+  python <skill>/scripts/find_decal.py vent round      pieces matching every word (tag, variant word or description text)
+  python <skill>/scripts/find_decal.py fastener -hex   a leading '-' excludes a word
+  python <skill>/scripts/find_decal.py seam --sheet Decals_Atlas_A_01 --tags-only
+  python <skill>/scripts/find_decal.py                 list the tag words with their counts
 
 A word matches a tag exactly, one of the sheet's variant words (plain, colorable, darker, verydark, chrome,
 yellow), or any part of the description. --tags-only skips the description. Boxes print as u0 v0 u1 v1 in
-Blender UV convention; an 'outline' piece needs the outline listed under its table in atlas-regions.md.
+Blender UV convention; an 'outline' piece needs the outline listed under its table in the atlas-regions parts
+(ButtonsAtlas: references/atlas-regions/buttons-outlines.md). It reads references/atlas-regions.md and every
+part in references/atlas-regions/.
 """
 import argparse, os, re, sys
 from collections import Counter
@@ -17,10 +19,19 @@ ROW = re.compile(r'^\| (\d+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| ([\d.]+) \| 
 MAT = re.compile(r'^\| `([^`]+)` \| ([^|]+)\|')
 
 
+def files(path):
+    """atlas-regions.md and its parts in the atlas-regions folder beside it."""
+    part_dir = os.path.splitext(path)[0]
+    parts = sorted(os.path.join(part_dir, f) for f in os.listdir(part_dir) if f.endswith('.md')) \
+        if os.path.isdir(part_dir) else []
+    for p in [path] + parts:
+        yield from open(p, encoding='utf-8')
+
+
 def load(path):
-    """Return (pieces, variant words per sheet) parsed from atlas-regions.md."""
+    """Return (pieces, variant words per sheet) parsed from atlas-regions.md and its parts."""
     pieces, variants, sheet, in_mats = [], {}, None, False
-    for line in open(path, encoding='utf-8'):
+    for line in files(path):
         if line.startswith('## '):
             sheet = line[3:].strip(); in_mats = sheet.startswith('Which materials'); continue
         if in_mats and (m := MAT.match(line)):
@@ -39,6 +50,11 @@ def matches(p, words, variants, tags_only):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):  # a Windows pipe is cp1252; reference text is not
+        try:
+            s.reconfigure(encoding='utf-8', errors='replace')
+        except AttributeError:
+            pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('words', nargs='*', help='words that must all match; -word excludes')
     ap.add_argument('--sheet', help='only this atlas (prefix, case-insensitive)')

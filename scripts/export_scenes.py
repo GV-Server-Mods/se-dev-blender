@@ -11,7 +11,7 @@ done and logged (no script can see that). It never saves the .blend, which keeps
 4. A file whose bytes changed only in one 16-byte block is put back as it was: MwmBuilder writes a new block into
    every file on every export [HARD, byte compare, 2026-12-02], so an unchanged LOD would otherwise show as changed.
 5. mwm_vs_blend.compare() on each export folder: no face missing.
-The file must have been saved with a 3D viewport in its window (bpy-recipes.md, "From a background Blender").
+The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
 import os

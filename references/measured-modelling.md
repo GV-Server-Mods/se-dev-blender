@@ -54,8 +54,7 @@ signed-off sheet is the **source of truth**: it beats every picture, the concept
 
 When the views disagree too much to settle, a generated 3D proxy (Hyper3D takes up to five views and the
 table's proportions) can stand in for them: rendered in these same views, its outlines agree by construction,
-but its edges come out soft and its unseen sides are invented. Generators and their cost: SKILL.md, "Driving
-the live Blender". The user decides [SOFT, not tried].
+but its edges come out soft and its unseen sides are invented. Generators and their cost: `references/live-blender.md`. The user decides [SOFT, not tried].
 
 ## 2. Every blockout pass
 
@@ -80,7 +79,7 @@ Suggested tolerance: 5 cm on a large grid block, 1-2 cm on a small one [SOFT].
 Start a separate agent with fresh context: the Agent tool in Claude Code, a new thread elsewhere. Give it only:
 the concept art, the sheet's views, the dimension table, `report.md`, `overlays.png`, `board_<view>.png`,
 `detail_<n>.png`, and clean (overlay-free) renders of the model: at the art's angles, close-ups of each part
-group, and the grazing and wireframe views (SKILL.md, "Driving the live Blender", step 4). The same critic loop
+group, and the grazing and wireframe views (`references/live-blender.md`, step 4). The same critic loop
 works on detail passes too [SOFT]. Brief:
 
 ```
@@ -116,4 +115,4 @@ and the critic's list holds nothing high, the pass goes to the user (`pipeline.m
 A `check` of four views at 1 cm per pixel took about 6 s [HARD, run on Blender 4.5.10], and three views at 2 cm
 per pixel about 7 s [HARD, run]. The runs behind
 this file (a synthetic block with planted model and art errors, generated views of a finished turret):
-`sources.md`, "Modelling method, shading and pipeline".
+`references/sources/subparts-shading-style.md`, "Modelling method, shading and pipeline".

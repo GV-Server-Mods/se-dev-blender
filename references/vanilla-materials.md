@@ -33,8 +33,8 @@ Texture names are TIF/DDS base names under `Textures\Models\...`.
   scratched texture lines commented out; SEUT's library (table below) uses the scratched ones. The vanilla `.mwm` files
   store the clean textures under the scratched names [HARD, read in `CargoContainerSmall_LOD0.mwm`], so vanilla parts
   look clean in game while a mod part linked to SEUT's `PaintedMetalScratched_*` shows scratches (bare under paint:
-  `materials-catalog.md`, "Paintable (colorable) families"). SEUT's importer swaps these names for the clean materials
-  on import (`kitbash.md`, "Match the vanilla look").
+  `references/materials-catalog/paint-decal-dlc.md`, "Paintable (colorable) families"). SEUT's importer swaps these names for the clean materials
+  on import (`references/kitbash/import.md`, "Match the vanilla look").
 - `RustyMetal` and `RustyMetalScratched` have no ADD texture in Keen's file.
 - `WarningSignsEaster` is ALPHA_MASKED in Keen's file and MESH in SEUT's.
 - Keen's file also has `Armor_construction`, `FakeWater` (SHIELD), `RockDebris`, `SafeZoneShield`,

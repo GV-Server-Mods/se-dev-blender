@@ -1,0 +1,121 @@
+# bpy recipes for SEUT: Bevels and shading
+
+Part of `references/bpy-recipes.md`, which lists the other parts.
+
+## Bevels and shading
+
+- **Angle-limited bevels and segment counts**: a 12-sided cylinder's side edges meet at exactly 30 degrees, so a
+  Bevel with `angle_limit = 30` bevels every side edge and multiplies the triangles. Use 14 or more sides, raise
+  the limit, or skip the bevel on small cylinders (barrels, pins, piston bodies). Small hex bosses need no bevel.
+  The same trap hits shading: a 30-degree smooth-by-angle marks every side edge of a 12-sided (and a 10-sided,
+  36 degrees) cylinder sharp, so barrels and piston rods render faceted [owner]. On round parts, smooth edges
+  under 40 degrees, then add a Weighted Normal modifier (`FACE_AREA`, weight 50, `keep_sharp`) and apply it so
+  flat caps stay flat while sides and rim bevels read round.
+- **Flat faces next to smoothed bevels** [HARD, owner saw a fake angled shade on a flat slab face in game]: a
+  2-segment bevel on a 90-degree edge makes 30-degree steps, so smooth-by-angle 30 smooths them, and the big
+  face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the
+  same Weighted Normal modifier (`FACE_AREA`, weight 100, `keep_sharp`) to every bevelled part, boxes
+  included, then run the shading check below.
+- **Shading check** [HARD, run on every part of a large turret; the owner saw each fault below in solid view]:
+  for every mesh in the scene, evaluated with its modifiers, take each face over 0.01 m² that is at least 4 cm
+  wide (area over longest edge; narrower faces are bevel strips and modelled rounds, which turn on purpose) and
+  find the largest angle between its corner normals and its face normal. Flat faces should read under 1-2
+  degrees; round parts, and decals laid on them, show their facet step (5.6 degrees on 64 sides). Check every
+  moving group, the fixed base included.
+
+  ```python
+  dg = bpy.context.evaluated_depsgraph_get(); bad = []
+  for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
+      oe = o.evaluated_get(dg); me = oe.to_mesh()
+      for p in [p for p in me.polygons if p.area > 0.01]:
+          v = [me.vertices[i].co for i in p.vertices]
+          if p.area / max((a - b).length for a, b in zip(v, v[1:] + v[:1])) > 0.04:
+              dev = max(math.degrees(me.corner_normals[i].vector.angle(p.normal, 0)) for i in p.loop_indices)
+              if dev > 2:
+                  bad.append((o.name, round(dev, 1), round(p.area, 3), tuple(p.center)))
+      oe.to_mesh_clear()
+  ```
+
+  Count the hits per object: round parts and the decals on them return many at their facet step; any hit on a
+  flat part is a fault. To see what the user sees, render their exact view: read the 3D viewport's `region_3d` (`view_location`,
+  `view_rotation`, `view_distance`), put a camera at `view_location + view_rotation @ (0, 0, view_distance)`
+  and render with Workbench using their `shading.light` and `studio_light`, with cavity and shadows off.
+  Faults found and their fixes:
+  - **Soft folds**: two wide faces meeting at 10-30 degrees, under the 30 degree bevel and smoothing limits and
+    not sharp, shade as one curved gradient and the fold barely shows (corner normals 20-24 degrees off on 2-3 m²
+    armour sides). With nothing lying on the fold, lower that part's Bevel `angle_limit` below its folds (9-10
+    degrees). Where decals run along the fold, mark it sharp instead
+    (`me.set_sharp_from_angle(angle=math.radians(10))`, kept by Weighted Normal's `keep_sharp`): a 2 cm bevel
+    on a 20 degree fold drops the surface 2-4 mm under the decal, enough to show it floating.
+  - **Wide faces beside thin strips** on a part with no modifiers: 1.8 cm lip strips folding 24 degrees off
+    8 cm wide arms pulled the arms 19 degrees off. The Weighted Normal modifier above fixes it; the strips then
+    carry the turn as a bevel would.
+  - **A lofted part whose base follows the shapes under it** (a ridge lofted over a drum, the gap behind a cone
+    and the cone): with a fixed top width its sides twist between sections, and a base that narrows toward the
+    nose twists them more; smooth shading turns each twist into streaks. Make each side one flat plane running
+    down to a flat base buried below everything under it, place sections only on the profile's corners, and
+    narrow a nose with a flat facet (a vertical plane across each lower front corner) instead of a taper; check
+    the facet's crease stays clear of the surface it crosses. The rebuilt ridge went from 740 to 296 triangles.
+  - **Zero-area faces from a convex hull cut with `bisect_plane`**: near-coincident cuts left 26 on an 80-face
+    hull, and one threw a neighbour's normals 54 degrees off. Run
+    `bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-4)` after the cuts.
+- **A cut into a low-poly round part** [HARD, run on Blender 4.5; owner saw "funky surface issues" round a trough
+  cut into a 32-sided cone]: the boolean leaves uneven pieces of the round surface, and smooth or area-weighted
+  normals shade them in streaks (Weighted Normal at weight 100 snaps each vertex to its largest face). Give that
+  part true normals instead. Sort its faces into round surface, cut surface and flat ends, and mark the edges
+  between sorts sharp. Set each round-surface corner to the analytic normal, `normalize(radial - dr/da * axis)`
+  (radial from the part's axis, `dr/da` the profile's slope), each corner on a cylindrical cut to its normal
+  round the cut's axis, and the rest to their current `me.corner_normals`; then `me.normals_split_custom_set()`.
+  The Bevel modifier drops custom normals, with or without `harden_normals` (10-16 of 2,096 corners kept), and
+  Weighted Normal replaces them. So bevel that part in the mesh first (`bmesh.ops.bevel` on edges over 30
+  degrees, leaving the cut's lip crisp) and leave both modifiers off it. Custom normals survive a
+  `bm.from_mesh` / `bm.to_mesh` round trip.
+- **Custom normals are stored once per smooth fan** [HARD, Blender 4.5.10]: corners that meet across an edge
+  not marked sharp share one stored normal, so `normals_split_custom_set()` blends corners you set to
+  different normals. Setting a 150 mm slope flat without splitting its edges left the result changing on every
+  rerun. Before the call, mark sharp (`e.smooth = False` in bmesh, then `bm.to_mesh`) every edge whose two
+  faces' wanted normals differ at either end. Stored normals come back about 1e-3 off, so compare with a 2e-3
+  tolerance, or a rerun reports changes that are not there.
+- **Matching vanilla shading** [HARD, measured on one newer large-grid vanilla model before any change, then run
+  over a block built on it; not yet seen in game]: use it where built parts sit beside kitbashed vanilla ones and
+  must shade like them. Keen's normals there smooth every edge up to 60 degrees, most up to 70, and keep 90-degree
+  corners hard; large faces dominate the shared normal, so a large flat face stays flat and the bevel beside it
+  shades round. Many of Keen's normals are blends no rule rebuilds exactly. Share of Keen's corners each weighting
+  rebuilt within 2 / 6 degrees: face area 36 / 74%, area squared 72 / 84, area cubed 78 / 87, largest face only
+  83 / 83, flat-region area cubed 81 / 86 (95% of Keen's flat corners kept flat). Material boundaries made no
+  difference. The rule that came closest, per corner:
+  - Smooth across edges under 65 degrees; mark every edge over it sharp first (bullet above).
+  - Group faces into flat regions (joined edge to edge within 0.5 degree) and weight each face by its region's area
+    cubed, a region counting once at each corner. With plain area cubed, a bevel tinted the narrow strip of a large
+    flat top beside it into a dark wedge; the region gives the strip the whole top's weight.
+  - Join corners by position (rounded to 0.1 mm), not by vertex, so faces split apart in the mesh shade as one.
+  - Leave decal faces out: they keep their normals and add no weight.
+  - Keen's blends do not survive stretching [HARD, owner saw it]: a vanilla top face stretched to a 12.5 m deck kept
+    Keen's corners, which lean 45 degrees into the bevels, and the whole deck shaded as one slope. Run the shading check
+    on a kitbashed mesh you scaled or extended, and give its large flat faces (and the bevel corners in their fans)
+    the area-weighted rule instead of Keen's normals.
+  - Tell a shading fault from a rounded edge before fixing it [HARD, measured]: a check for corners far off their
+    face normal also flags every intended rounded edge. Set the flagged corners flat, render the same views, diff
+    them and revert the file. A rounded edge shows as a thin line along the edge; a fault shows as a patch across a
+    face. On a 12.5 m base, 217 corners up to 90 degrees off were all rounded rail edges or hidden behind other
+    parts. A corner that changes no pixel in any view is not worth fixing.
+  - Kitbashed vanilla parts keep Keen's normals. On a vanilla mesh you extended, keep every corner whose normal is
+    more than 0.5 degrees off its face normal (Keen's shading) and recompute the flat ones; where a recomputed corner's
+    smooth fan reaches a kept corner, take the kept normal nearest the rule's, so new and vanilla faces join without
+    a shading seam (674 such seams on the block before this step).
+
+  Then `use_smooth = True` on every face and `me.normals_split_custom_set()`, after the last Bevel or Weighted
+  Normal modifier is applied (both replace custom normals, above). A rerun changes nothing. Afterwards seams over
+  15 degrees remained only on tiny faces (small chamfers where two trims meet) and in the vanilla model itself.
+- **Edge-only wear:** `md = ob.modifiers.new('bev','BEVEL'); md.material = 1`, then give the mesh the slots
+  `[PaintedMetal_Darker, PaintedMetalScratched_Darker]` so only the bevel faces get scratches. For meshes that
+  are already bevelled, set `material_index = 1` on faces where `area / longest edge < 0.03`.
+  On paintable surfaces, use unpainted worn edges (`*Scratched_Darker` / `_VeryDark`) or no wear for now. By the
+  game's shader the scratches of `PaintedMetalScratched_Colorable` show through paint [HARD, shader and textures
+  read]: its ADD is flat (colour mask 1 everywhere), but paint is also cut by metalness, scaled down above 0.4 and
+  to zero at 0.7 unless an armor skin sets `MetalnessColorable`, and about 35% of the texels in SEUT's scratched
+  colour map sit at 0.7 or more, so those scratches stay bare metal. The owner saw no wear in game on such a part
+  [owner], perhaps because it carried the clean textures that SEUT's importer or Keen's library swap in for
+  Scratched names (`vanilla-materials.md`, "Where Keen's SDK library differs from SEUT's"). In-game test before relying on
+  painted wear: link a fresh part to SEUT's library `PaintedMetalScratched_Colorable`, export, paint the block a
+  light colour in game and look for bare metal along the edges.

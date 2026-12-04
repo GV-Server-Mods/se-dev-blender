@@ -48,7 +48,7 @@ door can give its subparts their own stages (`doors-subparts.md`). Turret subpar
   and LODn from the same views at LODn's distance, at that size, and score the share of model pixels that change; a
   pop the player would see stands out at once. Rendering larger than the game is a stricter check, smaller hides
   faults. `scripts/lod_switch.py` scores every switch of a file in one run. Recipe and the faults it found:
-  `bpy-recipes.md`, "Decimated LODs on a detailed model".
+  `references/bpy-recipes/moving-parts.md`, "Decimated LODs on a detailed model".
 
 ## Build stages
 
@@ -120,7 +120,7 @@ copy Keen's stage `.hkt` files nor build stage collision [HARD, SEUT 1.2.2-alpha
   the bounding box.
 - After `import_complete`, Main's `hkt_file` points at Keen's main `.hkt`; the importer skips Keen's stage files.
 - To keep Keen's stages unchanged, empty the BS collections so nothing exports and point `BuildProgressModels` at
-  the vanilla stage `.mwm` paths (`kitbash.md`, "Import Complete on a vanilla model"). A block's collision is
+  the vanilla stage `.mwm` paths (`references/kitbash/import.md`, "Import Complete on a vanilla model"). A block's collision is
   that of its current stage model, so the game then uses the collision inside the vanilla `.mwm`. That matters
   only when your finished block's shape differs from the vanilla one.
 

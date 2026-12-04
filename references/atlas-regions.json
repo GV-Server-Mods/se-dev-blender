@@ -2270,7 +2270,7 @@
     "v1": 0.5166,
     "w_px": 1024,
     "h_px": 34,
-    "piece": "thin panel line: V groove with a dark centre line (Keen's panel line on newer blocks, see \"Panel lines\")",
+    "piece": "thin panel line: V groove with a dark centre line (Keen's panel line on newer blocks, see `references/atlas-regions/seams.md`, \"Panel lines\")",
     "inside": false,
     "tags": "seam strip recessed hull trim paint tileable"
    },
@@ -6090,7 +6090,7 @@
     "v1": 0.2871,
     "w_px": 2048,
     "h_px": 26,
-    "piece": "row of round rivets that read raised under light from above, full width (see \"Riveted bands\")",
+    "piece": "row of round rivets that read raised under light from above, full width (see `references/atlas-regions/seams.md`, \"Riveted bands\")",
     "inside": false,
     "tags": "fastener strip raised hull machine trim paint tileable"
    },
@@ -6126,7 +6126,7 @@
     "v1": 0.2246,
     "w_px": 2048,
     "h_px": 26,
-    "piece": "row of round recessed dimples, full width (see \"Riveted bands\")",
+    "piece": "row of round recessed dimples, full width (see `references/atlas-regions/seams.md`, \"Riveted bands\")",
     "inside": false,
     "tags": "pattern strip recessed hull machine trim paint tileable"
    },
@@ -6150,7 +6150,7 @@
     "v1": 0.1753,
     "w_px": 2048,
     "h_px": 74,
-    "piece": "weld bead, full width (capped ends: repeat texels 62 to 1931, \"Weld lines\")",
+    "piece": "weld bead, full width (capped ends: repeat texels 62 to 1931, `references/atlas-regions/seams.md`, \"Weld lines\")",
     "inside": false,
     "tags": "seam strip raised hull machine trim fixed"
    },

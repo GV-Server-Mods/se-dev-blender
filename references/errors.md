@@ -32,7 +32,7 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
    and `bpy.data.filepath`. Also save the .blend before each risky script step; a crash loses the rest.
 2. **Read the crash log** [HARD, Windows, Blender 4.5.10: `Crate2.crash.txt` and `GatlingTurret.crash.txt` read]:
    `%TEMP%\<blend name>.crash.txt` (stack trace plus the last operators run). A trace through `pyrna_prop_collection_iter_next` means a loop over a live collection while data changed
-   (`bpy-recipes.md`, "Moving parts between .blend files, LODs from script"). A trace through `bpy_lib_exit`,
+   (`references/bpy-recipes/moving-parts.md`, "Moving parts between .blend files, LODs from script"). A trace through `bpy_lib_exit`,
    `BKE_blendfile_append` and `BLI_strncpy` came from listing one name twice in a single
    `bpy.data.libraries.load` call (`dst.meshes = ["Body", "Body"]`) [HARD, Blender 4.5.10]. List each name once.
    To compare a mesh before and after an edit, keep a copy in memory
@@ -59,8 +59,8 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
 6. **If the recorded path is missing** [SOFT] (context lost too), look in `C:\Program Files\Blender Foundation\`,
    the Steam library (`steamapps\common\Blender`), or ask the user; do not search the whole drive.
 
-- **Two kinds of Blender MCP server** [HARD, both used]: SKILL.md, "Driving the live Blender", step 1 (Blender
-  Lab's returns prints as `stdout` and has no `look`: check a model with `scripts/views.py`, SKILL.md "Use these
+- **Two kinds of Blender MCP server** [HARD, both used]: `references/live-blender.md`, step 1 (Blender
+  Lab's returns prints as `stdout` and has no `look`: check a model with `scripts/views.py`, `references/tools.md`, "Use these
   tools first").
 - **"Cannot relocate indirectly linked library ...SEUT.blend"** when opening a SEUT file on Blender 5.3 [HARD,
   seen 2026-11-26] is harmless: `Materials.blend` links `SEUT.blend` itself, both libraries load and none is
@@ -102,18 +102,18 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
    MwmBuilder and Havok paths valid in Addon Preferences (E012, E013).
 7. Decal seams, on the whole model and not only the decals you laid: every T-join pointed, every corner mitred,
    no line that fades out or stops inside a plate. Check top-down close renders of each junction and line end,
-   inherited and kitbashed lines included (`references/atlas-regions.md`, "Joins and ends", "Inherited seams").
+   inherited and kitbashed lines included (`references/atlas-regions/seams.md`, "Joins and ends", "Inherited seams").
    The decal snap runs last, in memory, at export (`scripts/export_scenes.py`).
 8. `export_sbc_type` read back before the export: `'new'` or `'update'` the first time, `'update'` after that
-   (`'new'` again writes `<SubtypeId>_1.sbc`) [HARD, `seut_ot_export.py`]: `references/bpy-recipes.md`, "Export
+   (`'new'` again writes `<SubtypeId>_1.sbc`) [HARD, `seut_ot_export.py`]: `references/bpy-recipes/export.md`, "Export
    through the MCP".
 9. Each `muzzle_*` empty's local +Y points out of the barrel: vanilla and WeaponCore weapons both fire along it
-   (SKILL.md, "Check every muzzle dummy against the system that fires the weapon").
+   (`references/silent-failures.md`, "Check every muzzle dummy against the system that fires the weapon").
 
 After the export, before loading the game:
 
 10. Grep the main `.mwm` for each `highlight` name, and each LOD `.mwm` for section names with a `.001` suffix:
-   `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <file>.mwm` (`references/bpy-recipes.md`, "Base
+   `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <file>.mwm` (`references/bpy-recipes/export.md`, "Base
    section names on the LODs").
 11. Compare each muzzle with the vanilla `.mwm`, or with the direction you meant, using `scripts/mwm_dummies.py`.
 
@@ -154,7 +154,7 @@ E051, E052) cover import, planets, animation, armatures and tool setup; read the
 ## Game load errors from the block SBC
 
 SEUT writes only the SBC fields it owns; an `'update'` export keeps the components, PCU and other values you add
-[HARD, `seut_ot_export.py`; `bpy-recipes.md`, "Export through the MCP"]. Only the game reads those values, so
+[HARD, `seut_ot_export.py`; `references/bpy-recipes/export.md`, "Export through the MCP"]. Only the game reads those values, so
 these errors show only when the world loads.
 
 | Symptom in game | Cause | Fix |
@@ -170,6 +170,6 @@ these errors show only when the world loads.
 | W002 | many UV verts at (0,0), shading may break |
 | W004 | texture resolution not power of two |
 | W005-W007 | empty without parent / parent has parent / highlight parent mismatch |
-| W012 | DLC material; the export goes on, and the game does not check materials (`materials-catalog.md`, "DLC materials (W012)") |
+| W012 | DLC material; the export goes on, and the game does not check materials (`references/materials-catalog/paint-decal-dlc.md`, "DLC materials (W012)") |
 | W013 | object without geometry |
 | W014 / W019 | texture slot empty / texture unsupported by the technique |

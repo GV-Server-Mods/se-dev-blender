@@ -127,7 +127,7 @@ III, for the large torpedo launcher's hatch.
     Read the exported dummy with `mwm_dummies.py` before picking a direction.
 - **Torpedo launcher hatch**: `IsRotation` false, `OpenDirection` 1, `MaxPosition` 1.4 (a 1.4 m slide), speeds 2.3,
   `DefaultOpened` true, `SubpartName` `Hatch`. Its container adds `MissileLauncherHatchComponent` too, which opens the
-  panel when the launcher is switched on and closes it when off (`weapons-turrets.md`).
+  panel when the launcher is switched on and closes it when off (`references/weapons-turrets/vanilla-and-splitting.md`, "Vanilla missile and flare launchers").
 
 ## Gotchas
 
@@ -136,5 +136,5 @@ III, for the large torpedo launcher's hatch.
   with no collision [SOFT, video]. Use generic scene names (`subpart_1` to `subpart_8` in the video) and
   descriptive empty names.
 - Every subpart needs collision (above), and subpart changes need a full game restart, not a model reload
-  (`SKILL.md`, Workflow step 8).
+  (`references/export-and-test.md`).
 - Keep a subpart scene on the same grid scale and export settings as the main scene (W001, W020).

@@ -34,9 +34,9 @@ new textures. Many vanilla blocks share atlases and tiling materials, which is w
    channel), or another tiling `PaintedMetal*` variant. `Atlas1Colorable`, `Atlas3_Colorable`,
    `Atlas4_Colorable`, `PanelingColorable` and the other `Atlas*`, `ButtonsAtlas_*`, `Decals` and `TextAtlas*`
    materials are `DECAL_CUTOUT` sheets: they go only on flat decal quads over a face, never on the body
-   (`materials-catalog.md`, "Decal families").
+   (`references/materials-catalog/paint-decal-dlc.md`, "Decal families").
 2. Link the material from `<SEUT Assets>\Materials\Materials.blend` (`link=True`). Linked, not copied, so
-   updates and the Vanilla flag follow it (`references/bpy-recipes.md`).
+   updates and the Vanilla flag follow it (`references/bpy-recipes/scene-materials-collision.md`, "Link a vanilla material").
 3. Lay out UVs: scale and place islands over the region of the atlas that has the look you want.
    Region boxes for the decal and detail atlases are in `references/atlas-regions.md` [SOFT: boxes found by
    script, small-piece descriptions read by eye]. For anything else, import a vanilla block that uses the
@@ -52,7 +52,7 @@ new textures. Many vanilla blocks share atlases and tiling materials, which is w
      armor, 0.40 UV/m was far too fine, and 0.07 UV/m was still "a tad" too fine. For an armor-style block
      start at **about 0.05 UV/m** (a 2.5 m face spans about 0.13 of the tile) [SOFT: 0.05 is extrapolated].
    - Functional (non-armor) cube blocks have fine detail. For machines, panels, weapons and other functional
-     blocks use Keen's measured **0.40 UV/m** (`keen-style.md`, "Material shares and mapping"). A vanilla
+     blocks use Keen's measured **0.40 UV/m** (`references/keen-style/materials.md`, "Material shares and mapping"). A vanilla
      reinforced conveyor tube matched the 0.40 UV/m probe by eye [owner], and the vanilla small cargo
      container's own model measures 0.495 UV/m [HARD, measured on its SEUT import].
    Pick the scale by what the block is, then adjust by eye against a vanilla block of the same kind wearing the
@@ -72,7 +72,7 @@ new textures. Many vanilla blocks share atlases and tiling materials, which is w
 5. If every material on the model is Vanilla, no textures need to ship with the mod [HARD, wiki].
 
 W012 marks a DLC-flagged material. It is a warning only, and the game itself does not check materials; whether a
-public block may use one is Keen's DLC policy and the user's call: `materials-catalog.md`, "DLC materials (W012)".
+public block may use one is Keen's DLC policy and the user's call: `references/materials-catalog/paint-decal-dlc.md`, "DLC materials (W012)".
 
 ## When a new material is unavoidable
 
@@ -100,4 +100,4 @@ a vanilla piece has the right shape but the wrong colour, gloss or paint behavio
 4. Ship the DDS files in the mod at that path. In game, "Reload models" is enough for new texture files: the
    renderer loads a texture path the first time a material asks for it, and "Reload textures" re-reads only
    textures already loaded [HARD, `MyFileTextureManager.GetTexture` and `ReloadTextures`; not yet seen in game].
-   When a reload is not enough: `SKILL.md`, Workflow step 8.
+   When a reload is not enough: `references/export-and-test.md`.

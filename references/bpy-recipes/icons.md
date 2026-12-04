@@ -1,0 +1,187 @@
+# bpy recipes for SEUT: Icons
+
+Part of `references/bpy-recipes.md`, which lists the other parts.
+
+## Icons
+
+Render block icons in a background Blender with `scripts/icon_render_bg.py` ("Without a window"): it leaves the
+user's Blender alone. SEUT's own `icon_render_preview` is the fallback; it adds a window to the user's Blender with
+each render [owner: about ten piled up in one session]. Both use SEUT's rig and compositor. Keen's SE Icon Studio
+renders whole mods with no Blender ("Icon style and SE Icon Studio"). A SEUT-rendered icon loads in game [owner,
+crate 2].
+
+### Without a window
+
+[HARD, tested] Render the saved .blend in a background Blender:
+`blender.exe -b <file.blend> --python <skill>/scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]]`.
+It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes
+the .blend. `--subparts` instances every subpart empty to its subpart scene's Main for this render, so a turret
+shows whole (what step 4 of "SEUT's icon renderer" does by hand, without touching the file). `--fit` ignores the
+saved zoom and empty location: it centres the model and sets the lens so its longest side fills FILL of the frame
+(default 0.9), measured from 128 px test renders, and prints the fill and centre offset of the result; the saved
+rotation still sets the angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a fixed gun and a turret with two nested
+subparts, blue filter and full colour; fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the
+compositor is a node group (`scene.compositing_node_group`; `scene.node_tree`, the Composite node and MixRGB are
+gone) and the engine is `BLENDER_EEVEE`; the script builds the same tree either way. Point the Render Layers node's
+`scene` at the icon scene: left alone it renders the file's active scene, which in a turret file was a subpart scene
+("Cannot render, no camera") [HARD, tested]. With that, the other scenes stay in the file, and `--subparts` needs
+them [HARD, run on Blender 4.5.10: a fix that deleted the other scenes first left the turret's base alone; a
+non-active scene of a 67-scene icon file rendered right with them kept, with and without `--fit`]. For icons that match Keen's, pass `--fit 0.77`: Keen's fill about 75 to 79% (below), the
+default 0.9 fills more.
+
+Then convert with SEUT's own preset, `texconv.exe <png> -ft DDS -f BC7_UNORM_SRGB -pmalpha -srgb -y -o <dir>`
+(texconv is in the add-on's `tools` folder). The result had SEUT's format (128 x 128, BC7 sRGB, 8 mips, same file
+size). "Cannot relocate indirectly linked library" lines in its output are harmless. Inside the live MCP session
+`save_render` wrote no pixels for a render started from the MCP timer; a SEUT scene's compositor stops a render
+from writing a file (`references/bpy-recipes/scene-materials-collision.md`, "A render that saves nothing", "Preview renders"). Checking a model live works with
+`scripts/views.py`.
+
+### SEUT's icon renderer
+
+[HARD, tested] SEUT's icon renderer (`seut_icon_render.py`, the Icon Render panel) builds a `Render (<SubtypeId>)`
+collection with an `Icon Render` empty, an `ICON` camera, key, fill and rim lights, and a compositor tree that gives
+the blue Space Engineers look (or the full colour render when `renderColorOverlay` is on). Then
+`scene.icon_render_preview` renders the Main model only (LODs, build stages and collision are hidden for the
+render) and writes `<SubtypeId>.dds`, converted by SEUT's own texture converter (header DX10, format 99 = BC7 sRGB,
+128 x 128, the same as vanilla icons). Script recipe:
+
+1. `scene.render.filepath = r"<mod>\Textures\GUI\Icons" + "\\"` (it must contain `Textures`; the folder is
+   created if missing). The operator refuses to run while the path is still `/tmp\`.
+2. `scene.seut.render_output_type = 'dds'` (or `'png'`), `renderResolution = 128`, optionally
+   `renderColorOverlay`, `renderZoom`, `renderDistance`, `renderEmptyLocation`, `renderEmptyRotation` to
+   frame the shot (they move the `Icon Render` empty and camera).
+3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
+   activates every other scene's render setup (the video author calls that an unfortunate side effect; it
+   does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
+4. `bpy.ops.scene.icon_render_preview()` under the same override; it opens a render window and ends with
+   `I018` and the file path. Then `renderToggle = 'off'`, which removes the helper objects again.
+   **Leave the preview window open; the user closes it** [owner, 2026-11-01]: it is a small extra window
+   (320 x 256, screen named `temp`). Closing it from script (`bpy.ops.wm.window_close()` under a
+   `temp_override(window=w)`) works, but crashed Blender 4.5.10 in a session of render-and-close runs
+   (`references/sources/subparts-shading-style.md`, "Icons"). Each render reuses or adds a preview window; when you are done, tell the user to close them.
+   Never close the user's main window. Save the .blend before each render. Find the main window as the one whose
+   screen is not named `temp` when you need a context override.
+   **Subparts are not in the icon** [HARD, tested]: the renderer shows only the base scene's `Main`
+   collection, so a turret renders as its base plate. Instance each subpart by hand for the render: for every
+   subpart empty, in the base scene and inside the subpart scenes (nested subparts follow on their own),
+   `e.instance_type = 'COLLECTION'; e.instance_collection = <that subpart scene's Main collection>`. Set them
+   back (`instance_type = 'NONE'`, `instance_collection = None`) before saving or exporting. Do not use
+   `scene.update_subpart_instances` for this (it crashed Blender: `references/bpy-recipes/subparts.md`, "Subparts, dummies, mirroring and mountpoints
+   from script").
+   On a vanilla-type turret or door, whose subpart content is turned 180 degrees in its scene
+   (`modeling-rules.md`, "Which way a subpart faces"), also turn the base scene's subpart empty 180 degrees about
+   Z for the render, and only that one (nested ones follow), then restore its matrix [HARD, run: without it the
+   guns pointed over the turret's back].
+   Frame with SEUT's own settings (`renderZoom`, `renderDistance`, `renderEmptyLocation`,
+   `renderEmptyRotation`) set before `renderToggle = 'on'`, and leave the rig, camera and lights SEUT builds as
+   they are [owner: "Just use SEUT the way it was meant to be used!", after a session overrode its light energies
+   by hand].
+   Framing: `renderEmptyRotation` z turns the model; if the gun points away from the camera, add or subtract
+   180 degrees. Check the PNG's bounding box for clipping; move `renderEmptyLocation` toward the clipped side
+   and lower `renderZoom` until there is a margin on every side.
+5. The next export with `'new'` or `'update'` writes `Icon` as `Textures\GUI\Icons\<SubtypeId>.dds` because
+   that file exists under `scene.render.filepath`. Copy the file into the mod's `Textures\GUI\Icons`.
+
+`scene.copy_render_options` and `scene.copy_render_offset` copy these settings to every scene in the file.
+Run on scratch block `S4Test` [HARD, tested]. The Pillow route (render a PNG,
+`Image.save('X.dds', pixel_format='DXT5')`) also works [HARD, tested] but needs the `seut` collection left visible.
+
+### Icon style and SE Icon Studio
+
+Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of the 1,279 files in
+`Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. So set
+`renderColorOverlay = True` for new blocks, which skips SEUT's blue conversion nodes; the blue filter, SEUT's
+default, now matches only the old icons. 195 definitions changed their `<Icon>`, mostly to give small-grid blocks
+icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
+its own icon too.
+
+**SE Icon Studio**, Keen's icon tool [HARD, read in its files; run by the owner, not by an agent]: new in the
+ModSDK on 2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's
+override file covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender
+when a whole mod needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start
+at"), or when the SBC `<Icon>` paths should follow (option "Update SBC Icon Paths on Export", one DDS per
+definition). It reads the game's `Content` folder, the ModSDK folder and a tools folder, all set in Settings before
+it loads anything; mods through "Load Mod" as `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB
+DDS like SEUT's, into `Textures\GUI\Icons\Cubes\` (or `Components`, `Items`, `Ammo`). texconv needs the Visual C++
+2012 runtime. No command-line or headless mode was found, and where its PNGs and mod output land is not confirmed.
+
+**Subparts in Icon Studio** [owner, 2026-12-01]: a turret whose subparts are only an azimuth and an elevation part
+renders right. Blocks with other animated subparts usually came out with those parts in the wrong orientation, even
+Keen's own torpedo launcher (its hatch). Render those in Blender (`icon_render_bg.py --subparts`, "Without a
+window").
+
+**Full colour that matches Keen's icons** [HARD, measured; the owner asked for it, 2026-11-22: "make the lighting
+match a little closer to keens", "white balance and tone"]. With `renderColorOverlay` on, SEUT's compositor still
+applies the lift it tunes for the blue look (Color Correction midtones gain 2.0, shadows gain 2.5; Bright/Contrast
+0.35/0.35), and Blender 4.x renders with the AgX view transform, which SEUT never sets. Together they flatten the
+render: shadows at 44 of 255 against Keen's 12, highlights 154 against 176, no warmth. Leave SEUT's rig as built
+unless the user asks for this; when they do, calibrate on a vanilla model they share a style with: render Keen's
+own block through the same rig and compare it with Keen's icon (percentiles of luminance over opaque pixels, channel
+means). For a vanilla suspension and 3x3 wheel against `WheelSuspension3x3Right` these matched (average colour
+78/76/74 against 81/77/77): view transform Standard, Color Correction gains 1/1, contrast 0.25, fill light x0.15,
+key light x1.6 with colour (1, 0.95, 0.95), exposure +1.4, and a gentle curve (display points 0.16->0.15,
+0.36->0.44, 0.68->0.70). A tone curve alone pushed hard enough to match the histogram speckled the rubber texture,
+and a white-balance gain tinted the blacks red: get the contrast and warmth from the lights, and use the curve only
+to finish. Keen's full colour icons come from Icon Studio, about 75 to 79% fill. Its default camera is 35 degrees up
+and 135 around (the 45 degree diagonal; SEUT's default is 20 up), but Keen sets many blocks by hand.
+
+**Keen's icon cameras** [HARD, read in Keen's override file, the copy built into `SEIconStudio.pck`: 438 of its
+1,479 entries set a camera]. The file is `default_icon_render_overrides.json` next to `SEIconStudio.exe`, one entry
+per subtype: `"cam_rot": [-up, -around, 0]` and an optional `"model_rot": [x, y, z]` that turns the model, in radians.
+
+- 20 up, 155 around is Keen's camera for long, tall and big blocks, not only weapons (87 entries): every turret and
+  missile launcher, all thrusters, drills, grinders, ore detectors, the 3x conveyor tubes and pipes, support beams,
+  exhaust pipes, the hydrogen engine, assembler, bulk containers and upgrade modules. The radio antenna mast is
+  15 up, 160 around.
+- Long fixed guns: 20 up, 160 around (small autocannon and assault cannon), 25 up for the artillery, 20 up and 147
+  around for the railguns. Pistons 20 to 25 up, 150 around; beacons 30 up and the compact antenna 35 up, both 150.
+- Ammo: 40 up, 145 around (35 for torpedoes). Flat things look down further at 135 around: floor slab, interior
+  plate and laser antenna 45, steel plate 55, datapad 65. Signs and LCD symbols face on (0 up).
+- A subtype without its own entry takes Keen's entry for its TypeId (`LargeMissileTurret#EMPTY_SUBTYPE` and the
+  gatling and small launcher ones at 20 up, 155 around; `SmallGatlingGun` and `OxygenTank` 30 up, 155) before the
+  35 up default [owner saw a modded missile turret load at 20]. A batch run for a mod therefore needs an entry for
+  every block it renders, even one that wants the default.
+- For modded blocks, follow these groups [owner, 2026-11-23]. Keep the 155 around: turning the camera round to fill
+  the frame pointed barrels at it. Raise a long block from 20 only where that fills clearly more (10% or so), and no
+  higher than about 35: 60 up was "way too steep". Turn a long item with `model_rot` instead (a missile pointing down
+  to the lower right, like Keen's ammo).
+
+SEUT's lights scale with `renderDistance` while the inverse square falls faster, so a large block rendered by moving
+the camera back comes out dark: scale the model to fit the distance-1 camera instead (icons show no scale).
+
+A wheel on a suspension: the wheel's `wheel` dummy goes on the suspension's `electric_motor` dummy, same
+orientation; the axle is the mwm +Y. The Left icon is the Right one mirrored across the vertical plane facing the
+camera's right (normal along the camera's x axis), which keeps the lights where they are; mirroring the model's own
+axis shows the block's other side instead. Rolling a suspension about its axle: Keen draws the wheel at the bottom
+of the icon, so put the `electric_motor` dummy below the block's centre. Keen's regular suspension centres it, so a
+roll calibrated on it can come out 180 degrees wrong; a modded lifted suspension, with its mount far along the
+model's +Z, then shows the wheel above the arm [owner saw every lifted icon upside down]. Pick the roll per model
+from where that dummy sits, and calibrate the angle on a vanilla model whose mount is off centre (Keen's compact).
+Since Warfare III (1.211) Keen's suspensions use only Right icons: a mod copying an older vanilla definition can
+still name a removed `...Left` icon (blank in the G menu) or a retired blue one that is still in the game folder
+(check the file's date). Compare the copy's icon with Keen's current definition.
+
+**An icon with the block's lights on** [HARD, read in the material and measured; a hover-engine mod's icons,
+2026-11]. SEUT's node group has no emissive colour: Emission Color is the ADD map's green channel (the glow mask),
+strength from `Emission Strength`. The library loads `_add` maps as sRGB while the game reads them raw, so a mask
+Keen stores at 0.25 reads about 0.05 in Blender and any glow comes out faint. Find which materials the block lights
+in its script (`SetEmissiveParts(material, colour, emissivity)`): one mod lit `emissive10` green at 5 and
+`emissive11` dark red at 1, which reads as grey; lighting both put green where the owner sees grey [owner]. In a
+copy of the group for those materials only: raise G to the power 1/2.2, multiply by that colour into Emission Color
+and by that emissivity into Emission Strength, and fade Base Color and Specular IOR Level to 0 under the mask (mask
+x4, clamped), or the white base washes the colour out [owner: "too washed out"]. Multiply the strength by Light Path
+"Is Camera Ray" as well: in game an emissive part lights nothing else and shows in no reflection [owner: "the green
+is reflecting off of other surfaces which isn't how SE works"].
+
+**Chrome like Icon Studio's** [SOFT, matched by eye; owner asked for its reflections]: Icon Studio draws `Chrome`
+and `Metal_Shiny` as near mirrors over a dark studio; through SEUT's materials in Cycles they read as satin.
+Roughness x0.3 on those materials, plus an HDRI that only glossy rays see (Light Path "Is Glossy Ray" mixes the world
+from the plain background to Blender's `datafiles\studiolights\world\studio.exr` at strength 0.6), matched it. City
+and courtyard tinted the chrome.
+
+**Rendering a modded `.mwm`**: older mods reuse names like `Material.125` for parts with different textures, so map
+parts to library materials by their CM texture, not their name. Icon Studio does not always show a model from the
+side its neighbours use: render a family of icons (sizes, armoured variants) facing the same way [owner: a 1x1 icon
+facing right "should follow the others and face left"]. Icon Studio crashes with a memory error on `.mwm` files
+older than `01157001` [HARD, owner run; those carry 7 more floats per mesh part]. A copy rewritten in the current
+format loads, but it froze the owner's PC on one ("extremely unstable"), so render those models in Blender.

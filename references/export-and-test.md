@@ -1,0 +1,40 @@
+# Export and in-game testing
+
+How a finished, checked block gets exported and tested in game. Tags as in SKILL.md.
+
+## Export
+
+**Export** (`scene.export`) needs a saved .blend, a mod path and an `...\Models\...` export folder, and a
+3D viewport context override, through the MCP or from a background `blender -b` run that borrows the
+file's saved window (which leaves the user's open Blender alone). Run end to end on SEUT 1.2.1 (model, LODs,
+collision, SBC) and on SEUT 1.2.2-alpha.3 (model, LODs, collision); the exact recipe and its traps are in
+`references/bpy-recipes/export.md` ("Export through the MCP"). Export with `scripts/export_scenes.py` in a fresh
+background Blender: it builds the export mesh in memory, stops on any check, exports, puts back files whose
+only change is MwmBuilder's new 16-byte block, and reads the export back. The .blend keeps its faces as
+modelled, the way an artist keeps an editable source and builds the export mesh at export time. The export
+itself takes seconds; a slow round lost its time elsewhere. When files change that the user would not expect,
+say in one line which tool changed them. Only the user can load the result in game: give them in-game test
+steps.
+
+**Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
+offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
+models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
+to pick up subpart changes] or collision (`references/silent-failures.md`, "Collision shapes ignore rotation"), and after any dummy change to a model file the game
+has already loaded, even when the meshes changed too [HARD, game code]: "Reload models" reloads only the
+render side (meshes, materials, section names), while the game keeps each model's dummies, with their
+`highlight` names and conveyor points, until it closes; on PC a world reload keeps them too. A model under a
+new file name loads fresh. A reload that shows old dummies, or a highlight that stays dark, is stale data,
+not a model fault [owner, 2026-11-17: a corrected port highlight stayed dark after a reload and lit up after
+a full restart].
+
+## When something looks wrong in game
+
+The .blend can look right while its export is wrong, so read the export first [HARD, 2026-12-02: a dozen renders
+of a correct .blend came before one readback found a face the exporter had half dropped]:
+1. Read the user's screenshot: which part, which side, which way the camera looks.
+2. Run `scripts/mwm_vs_blend.py` on the export folder. It lists every face a `.mwm` lacks, per scene and LOD.
+3. With a clean readback, render that view with backface culling on
+   (`scene.display.shading.show_backface_culling`): the game never draws a face from behind.
+4. Undo an editor's work (cull, z-fight fix) only once the readback clears the export.
+
+Give the user the cause in one line as soon as it is found.

@@ -17,7 +17,7 @@ this file keeps the design rules and points there.
 
 1. **The design doc also names the subpart chain**: which subpart each part moves with, the subpart and dummy
    names, and the elevation limits. If the model replaces an existing weapon, read its definition first and
-   match its names, or plan the config change with it (`weapons-turrets.md`, "Splitting a turret into subpart
+   match its names, or plan the config change with it (`references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart
    scenes"), and fill in the replacement contract (`design-detailing.md`, "Replacing a block's model").
 2. **Ask what drives the subparts.** Vanilla turret types hard-code names and spin; WeaponCore reads part names
    from its config, so any names work (`weapons-turrets.md`, "Spinning barrels").
@@ -46,7 +46,7 @@ this file keeps the design rules and points there.
   the opening round about that axis, cut the opening's top edge back for maximum elevation, and check both
   limits numerically.
 - **Collision for a housing that is not round** (a box gunhouse): all collision sits on the base and covers the
-  turret at rest (`weapons-turrets.md`, "Splitting a turret into subpart scenes", "Collision on the base"). Choose between a cylinder about the azimuth axis
+  turret at rest (`references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", "Collision on the base"). Choose between a cylinder about the azimuth axis
   out to the housing's farthest corner, which covers it at every azimuth but is bigger than the housing at
   rest, and a hull of the housing at rest, which fits at rest but leaves turned corners uncovered and covers
   empty space [owner chose the cylinder for a box gunhouse].
@@ -64,10 +64,10 @@ this file keeps the design rules and points there.
 - **Muzzle dummies** sit where rounds leave the barrel, pointing out along it (+Y in a subpart scene). When
   WeaponCore spins the barrel part, the muzzles go on the spin part (`MuzzlePartId` = the barrel), so they turn
   with the barrels (`weapons-turrets.md`, "Spinning barrels").
-- **Scope dummy** (WeaponCore `Scope`) outside every collision shape at every elevation (`weapons-turrets.md`,
+- **Scope dummy** (WeaponCore `Scope`) outside every collision shape at every elevation (`references/weapons-turrets/vanilla-and-splitting.md`,
   "Splitting a turret into subpart scenes", "Scope clear of the collision"). The manual-control `camera` is a
   separate dummy ("Camera for manual control" there).
-- Verify each dummy's world position in a fresh update after moving it (`bpy-recipes.md`, "`matrix_world` in a
+- Verify each dummy's world position in a fresh update after moving it (`references/bpy-recipes/moving-parts.md`, "`matrix_world` in a
   scene that is not on screen is stale").
 
 ## Interaction and ammunition

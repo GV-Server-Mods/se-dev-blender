@@ -39,28 +39,23 @@ crates, a WeaponCore gatling turret with subparts and kitbashed flare launchers.
 
 ## Files
 
-| File | Scope |
+The skill is built to load in any agent that reads Agent Skills. `SKILL.md` is a short map, about 6,800
+characters with its description (`python tools/check_skill.py --sizes` prints the figure): the workflow, the defaults, and which reference to read when. That keeps it
+whole in Cline, which cuts the middle out of any skill over 8,000 characters. Each reference holds one topic
+and stays under about 5,000 tokens. A big topic is an index at its usual path plus parts in a folder of the same
+name (`references/bpy-recipes.md` and `references/bpy-recipes/`), so links to the old paths still land.
+
+| Path | What it holds |
 | :--- | :--- |
-| [`SKILL.md`](./SKILL.md) | Workflow, rules that fail silently, Blender MCP guidance, index of references |
-| `references/pipeline.md` | Stage order of a whole build, builder scripts vs the .blend, the freeze |
-| `references/bpy-recipes.md` | Tested `bpy` snippets for SEUT scenes, materials, collision, export, icons, shaped parts, bevels, decals and preview renders |
-| `references/modeling-rules.md` | Geometry, collision, LODs, empties, mountpoints, mirroring |
-| `references/block-scenes.md` | Ideal scene layout, vanilla LOD distances, build stages |
-| `references/doors-subparts.md` | Doors and animated subparts, advanced door definition fields |
-| `references/characters-and-animation.md` | Outline for characters, creatures and handheld weapon animation controllers |
-| `references/weapons-turrets.md` | Sorter turrets, subpart chains, muzzle and camera dummies |
-| `references/interaction-highlights.md` | Highlight empties and the vanilla small cargo container example |
-| `references/materials.md`, `materials-catalog.md`, `vanilla-materials.md` | Texture types, behaviour catalog, all 165 materials |
-| `references/setup.md` | Installing Blender, SEUT, Havok and the ModSDK from scratch, first model, testing in game |
-| `references/kitbash.md` | Import recipe for reusing vanilla model parts, tested |
-| `references/atlas-regions.md` | UV boxes and tags for each piece of the vanilla decal atlases, and the rules for laying seams, joins and welds (JSON copy: `atlas-regions.json`; search with `scripts/find_decal.py`) |
-| `references/keen-style.md` | Keen's measured block style: sizes, spacing and placement on newer and classic vanilla blocks |
-| `references/design-detailing.md`, `turret-design.md` | Designing and detailing a block (design doc, blockout, decals, review checks); turret specifics |
-| `references/measured-modelling.md` | Blockouts measured from straight-on views: reference sheet, silhouette and landmark checks, critic |
-| `scripts/` | Atlas region map generators; `rebuild_check.py` (whole-model drift check), `decal_snap.py` (snaps decals to the game's vertex grid), `ortho_measure.py` (silhouette and landmark check), `mwm_dummies.py` (reads an exported model's dummies), `mwm_normals_vs_vanilla.py` (compares an exported model's normals with the vanilla model it was built from), `restore_cut_normals.py` (rebuilds a vanilla mesh an Exact boolean welded, from its pre-cut copy), `icon_render_bg.py` (SEUT-style icon from a background Blender, no window; Blender 4.x and 5.x, optional subparts and auto-framing), `views.py` (the model from several angles in one small tiled image, live through any MCP or in a background Blender; fills in for `look` on MCPs without one), `keen_check.py` (checks a model against `keen-style.md` on its visible surface, using the vanilla ranges in `references/keen-rules.json`), `keen_vanilla_rules.py` (rebuilds those ranges from the 60 vanilla models after a game update), `export_scenes.py` (exports from a background Blender: builds the export mesh in memory with `export_prep.py`, `triangulate.py`, `drop_degenerate.py` and `decal_snap.py`, checks it, exports, reads it back; never saves the .blend), `mwm_vs_blend.py` with `mwm_mesh.py` (lists faces an export lost), `lod_switch.py` (scores each LOD switch at the size the game draws it), `bg_worker.py` with `bw.py` (one background Blender kept open for checks) |
-| `references/errors.md` | SEUT error codes and fixes |
-| `references/hard-surface.md`, `reference-images.md` | Modeling technique and working from pictures |
-| `references/sources.md` | Provenance, what the owner confirmed in game, and what is still open |
+| [`SKILL.md`](./SKILL.md) | Workflow, defaults, which reference to read when |
+| `references/` | 27 topics, from setup and the build pipeline to Keen's measured style and the decal atlas maps; `SKILL.md` lists each with when to read it |
+| `references/*/` | Parts of the big topics: `bpy-recipes`, `atlas-regions`, `keen-style`, `kitbash`, `materials-catalog`, `weapons-turrets`, `interaction-highlights`, `sources` |
+| `references/*.json` | Data the scripts read: decal atlas boxes (`atlas-regions.json`) and Keen's style ranges (`keen-rules.json`) |
+| `scripts/how.py` | Prints the sections of the skill whose headings have the given words (`python <skill>/scripts/how.py decal offset`), for agents that read files whole |
+| `scripts/` | The modelling tools: export with readback, views, icons, decal snapping and search, `.mwm` readers, LOD scoring, Keen style check, measured blockouts, drift check. `references/tools.md` says which to use for what; each docstring gives its call |
+| `tools/check_skill.py` | Maintainer check: size budgets, frontmatter limits, every path and every quoted section reference |
+| `tests/` | Unit tests for the plain-Python tools: `python -m unittest discover tests` |
+| `evals/` | Test prompts with graders for whole builds |
 
 ## Versioning
 
@@ -69,15 +64,67 @@ the release checklist.
 
 ## Installation
 
-Clone into your agent's skills folder, for example for Claude Code:
+Clone the repository into a folder named `se-dev-seut` (the name must match the skill's `name`; Cline skips a
+skill whose folder name differs) inside a folder your agent scans for skills:
 
 ```bash
-git clone https://github.com/GV-Server-Mods/se-dev-seut.git ~/.claude/skills/se-dev-seut
+git clone https://github.com/GV-Server-Mods/se-dev-seut.git ~/.agents/skills/se-dev-seut
 ```
+
+`~/.agents/skills` is the shared location: every agent in the table below reads it except Claude Code and the
+Antigravity IDE. Where each agent looks:
+
+| Agent | User-wide | Per project |
+| :--- | :--- | :--- |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Cline | `~/.cline/skills/` or `~/.agents/skills/` | `.cline/skills/`, `.clinerules/skills/`, `.agents/skills/`, `.claude/skills/` |
+| Codex | `~/.agents/skills/` (`~/.codex/skills/` still works) | `.agents/skills/` |
+| Gemini CLI | `~/.gemini/skills/` or `~/.agents/skills/` | `.gemini/skills/` or `.agents/skills/` (trusted folders only) |
+| Antigravity | IDE: `~/.gemini/config/skills/`; CLI 2.36 and later: `~/.agents/skills/` | `.agents/skills/` |
+| GitHub Copilot (VS Code) | `~/.copilot/skills/`, `~/.agents/skills/` or `~/.claude/skills/` | `.github/skills/`, `.agents/skills/`, `.claude/skills/` |
+| Cursor | `~/.cursor/skills/` or `~/.agents/skills/` | `.cursor/skills/` or `.agents/skills/` |
+| OpenCode | `~/.config/opencode/skills/` or `~/.agents/skills/` | `.opencode/skills/` |
+| Kilo Code | `~/.kilo/skills/` or `~/.agents/skills/` | `.kilo/skills/` |
+| Devin Desktop (Windsurf) | `~/.agents/skills/` | |
+
+To use one copy in several agents, link the other folder to it instead of cloning twice:
+
+```bash
+ln -s ~/.agents/skills/se-dev-seut ~/.claude/skills/se-dev-seut
+```
+
+On Windows a junction needs no admin rights or Developer Mode:
+
+```powershell
+cmd /c mklink /J "%USERPROFILE%\.claude\skills\se-dev-seut" "%USERPROFILE%\.agents\skills\se-dev-seut"
+```
+
+Folders and limits were read
+from each agent's docs and source on 2026-12-03; they change often, so check your agent's docs if a skill does
+not show up.
+
+What the skill needs from the agent:
+- **Python 3.8 or later** for `scripts/how.py`, `scripts/find_decal.py` and the `.mwm` readers; Blender for the
+  rest.
+- **A file-read tool.** Most agents read 2,000 lines or about 48 KB per call, Antigravity 800 lines or 46,080
+  bytes; every reference fits in one read (`tools/check_skill.py` holds them to it).
+  `references/atlas-regions.json` (120 KB) is data for the scripts, not for reading.
+- **The skill's folder.** Some agents (Cline among them) give the model the SKILL.md text but not its folder, so
+  SKILL.md names the usual places to look.
 
 The Blender sections assume a Blender MCP add-on and a SEUT install. On Blender 5.1 and later that can be
 [Blender Lab's MCP](https://www.blender.org/lab/mcp-server/); on 4.x, a community one such as
-[mcp-for-blender](https://mcp-for-blender.com/). The skill works with either. The vanilla material paths assume SEUT's default asset folder, read from the add-on preferences.
+[mcp-for-blender](https://mcp-for-blender.com/). The skill works with either. The vanilla material paths assume
+SEUT's default asset folder, read from the add-on preferences.
+
+## Maintaining
+
+Run both before a commit:
+
+```bash
+python tools/check_skill.py          # size budgets, frontmatter, every path and quoted section reference
+python -m unittest discover tests    # the plain-Python tools
+```
 
 ## Credits
 

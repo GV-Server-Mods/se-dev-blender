@@ -77,7 +77,7 @@ def family(m):
 
 
 def variant_ok(dmat, hmat):
-    """does the decal variant suit its host (keen-style.md, "Decal variant follows the host"); None = no variant"""
+    """does the decal variant suit its host (references/keen-style/materials.md, "Decal variant follows the host"); None = no variant"""
     sheet = atlas_of(dmat)
     if sheet in (None, 'Atlas2', 'TextAtlas') or dmat == 'Decals':
         return None
@@ -292,7 +292,7 @@ def measures(S):
     st = [abs(d['stretch'] - 1) <= 0.05 for d in flat if d['stretch']]
     M['decal_stretch_ok'] = share(st) if len(st) >= 5 else None
 
-    # ---- the skill's craft rules (SKILL.md), fixed limits
+    # ---- the skill's craft rules (references/decals.md, silent-failures.md), fixed limits
     # 1.5 mm holds within 2 m of the origin; farther out the game stores vertices on a coarser grid and
     # decal_snap.py lifts decals to it, so a gap may reach that grid step plus 1.5 mm
     near = [d['gap'] for d in D if d['gap'] is not None and max(abs(x) for x in d['c']) < 2.0]
@@ -503,7 +503,7 @@ def compare(S, M, rules, era, out=print):
         tally[status] += 1
         out('%-4s  %s: %s' % (status, table, row))
         out('      here %s; %s' % (here, van))
-    out('\n== The skill\'s craft rules (SKILL.md), fixed limits')
+    out('\n== The skill\'s craft rules (references/decals.md, silent-failures.md), fixed limits')
     for cid, row, unit, ok in CRAFT:
         v = M.get(cid)
         status = 'INFO' if v is None else ('PASS' if ok(v) else 'WARN')
@@ -1319,6 +1319,11 @@ def report(S, argv):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):  # a Windows pipe is cp1252; reference text is not
+        try:
+            s.reconfigure(encoding='utf-8', errors='replace')
+        except AttributeError:
+            pass
     blender = 'bpy' in sys.modules or os.path.basename(sys.executable).lower().startswith('blender')
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
     if '--build-rules' in argv:

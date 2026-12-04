@@ -1,4 +1,4 @@
-"""Send a script to bg_worker.py and print its output: py bw.py <queue dir> <script.py> [args...]"""
+"""Send a script to bg_worker.py and print its output: python <skill>/scripts/bw.py <queue dir> <script.py> [args...]"""
 import os, sys, time
 
 q, script, args = sys.argv[1], os.path.abspath(sys.argv[2]), sys.argv[3:]
