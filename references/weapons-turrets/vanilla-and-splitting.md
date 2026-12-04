@@ -92,8 +92,9 @@ Done on a large gatling turret built in one scene with a `part` tag on every obj
    meshes, placed with the inverse transforms, and render it before export.
 9. **Snap the decals again in each subpart scene** [HARD, run on a 5-cell turret]. Each subpart model stores its
    vertices relative to its own origin, so the game's position grid (`references/silent-failures.md`, "The game rounds vertex positions") lies elsewhere than
-   in the one-scene model, and a snap done before the split no longer holds. Run `scripts/decal_snap.py` per subpart
-   scene with that scene active (`window.scene`): it reads the active scene's depsgraph, and an object of another
+   in the one-scene model, and a snap done before the split no longer holds. `scripts/export_scenes.py` snaps each
+   subpart scene itself at export, with that scene active. To look before export, run `scripts/decal_snap.py`
+   with the subpart scene as `window.scene`: it reads the active scene's depsgraph, and an object of another
    scene comes back without its modifiers, so decals get moved against unbevelled surfaces. Pick the azimuth
    origin's height with the grid in mind: on vanilla turret types the game keeps only the empty's position and turns
    about the vertical axis through it, so any point on that axis turns the part the same [SOFT: inferred from

@@ -27,11 +27,11 @@ project, plus `se-dev-seut`; if unsure, search for `se-dev-seut/scripts/how.py`)
 shows headings only). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
 the skill was built with saw in game or asked for (`references/sources.md`).
 
-**At the start of a modelling, checking or export task** (a quick question needs only how.py) read `references/tools.md` (scripts that do routine checks in one call) and the
-"At a glance" list in `references/silent-failures.md` (rules that break a block with no error; most bite while
-modelling). Read that file's full rules before the first export. **Through a Blender MCP** (nearly every task),
-read `references/live-blender.md` before the first call: every call changes the user's file, so checkpoint
-before risky edits and never delete their objects unasked.
+**Through a Blender MCP** (nearly every task), read `references/live-blender.md` first, before any call: every
+call changes the user's file, so checkpoint before risky edits and never delete their objects unasked. **Then, for a modelling, checking or export task**
+(a quick question needs only how.py), read `references/tools.md` (scripts that do routine checks in one
+call) and the "At a glance" list in `references/silent-failures.md` (rules that break a block with no error;
+most bite while modelling). Read that file's full rules before the first export.
 
 ## Workflow
 
@@ -49,17 +49,20 @@ before risky edits and never delete their objects unasked.
    `references/keen-style.md`. Rules: `references/modeling-rules.md`.
 3b. **Decals**: read `references/decals.md` before detailing any surface. Every flat detail is a vanilla decal
    first, offered unasked, 1.5 mm off the surface, never stacked; the user picks from a contact sheet.
+   Find a piece by name or kind: `python <skill>/scripts/find_decal.py <words>`.
 4. **UVs, then a linked vanilla material**; never bake (`references/materials.md`).
-5. **Collision** in `Collision - Main (...)`: at most 10 convex pieces inside the bounding box, rigid body Box,
-   Sphere, Capsule, Cylinder or Convex Hull.
-6. **LODs, build stages**, mountpoints, mirroring, interaction points (`references/pipeline.md`, stage 11).
+5. **Collision** in `Collision - Main (...)`: at most 10 convex pieces inside the bounding box, rigid body Sphere,
+   Capsule, Cylinder, Box or Convex Hull, cheapest first (`references/modeling-rules.md`).
+6. **LODs, build stages**, mountpoints, mirroring, interaction points (`references/pipeline.md`, stage 11); icons
+   with `scripts/icon_render_bg.py`.
 7. **Hard gate**: export, or offer to, only after `references/pipeline.md` stages 10 and 11 are done and logged
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
    z-fighting its scan would have caught]. Most failures: UVs, non-ASCII names, unapplied collision modifiers,
    geometry outside the bounding box.
-8. **Export** with `scripts/export_scenes.py`, then give the user in-game test steps: only they can load it.
-   Debug Draw "Reload models" covers mesh and texture changes only; after a dummy, subpart or collision change,
-   tell them to restart the game. More: `references/export-and-test.md`.
+8. **Export** with `scripts/export_scenes.py` (LOD `.001` section names: `references/bpy-recipes/export.md`),
+   then give the user in-game test steps: only they can load it. Debug Draw "Reload models" covers mesh and
+   texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or collision change, tell them to
+   restart the game. More: `references/export-and-test.md`.
 
 **Wrong in game?** Run `scripts/mwm_vs_blend.py` on the export before looking at the .blend, then render the
 user's view with backface culling on (`references/export-and-test.md`). Decals that shatter far from the origin:
@@ -80,7 +83,7 @@ user's view with backface culling on (`references/export-and-test.md`). Decals t
 | `tools`, `silent-failures` | the scripts to use; rules that fail silently |
 | `setup`, `live-blender`, `pipeline` | installing, first model; working through an MCP; stage order and gates |
 | `bpy-recipes`, `hard-surface` | scripting scenes, materials, export, icons, bevels, decals; bmesh building |
-| `modeling-rules`, `block-scenes` | geometry, collision, LODs, empties, mirroring; scene layout, vanilla LOD distances |
+| `modeling-rules`, `block-scenes` | geometry, collision shapes, LODs, empties, subpart facing; scene layout, vanilla LOD distances |
 | `export-and-test`, `errors` | exporting and testing in game; SEUT errors and the pre-export checklist |
 | `reference-images`, `measured-modelling` | a picture, blueprint or photo; blockouts from straight-on views |
 | `design-detailing`, `keen-style`, `decals` | designing a block; Keen's sizes for ports, vents, signs; decal-first detailing |

@@ -156,6 +156,26 @@ class How(unittest.TestCase):
         self.assertIn('keen-style/signs.md', r.stdout)
         self.assertIn('(has: pictogram triangle)', r.stdout)
 
+    def how(self, *words):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'how.py'), *words],
+                           capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_parent_prints_whole_when_it_fits(self):
+        """A bullet inside "Collision" also matches; the whole section, cost ranking included, must print."""
+        out = self.how('collision', '--file', 'modeling-rules')
+        self.assertIn('Cost, high to low', out)
+
+    def test_oversized_section_prints_its_opening_and_contents(self):
+        out = self.how('export', 'through', 'the', 'MCP')
+        self.assertIn('cut at --max', out)
+        self.assertIn('sections inside: From a background Blender', out)
+
+    def test_stopwords_and_plurals(self):
+        out = self.how('why', 'do', 'my', 'subparts', 'face', 'backwards')
+        self.assertIn('**Which way a subpart faces', out)
+
     def test_finds_a_section_in_a_part(self):
         r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'how.py'), 'decal', 'offset'],
                            capture_output=True, text=True, encoding='utf-8')
@@ -168,7 +188,8 @@ class FindDecal(unittest.TestCase):
     def test_tables_match_the_json_copy(self):
         """atlas-regions.md (index and parts) and atlas-regions.json must list the same pieces."""
         pieces, _ = find_decal.load(find_decal.MD)
-        data = json.load(open(os.path.join(ROOT, 'references', 'atlas-regions.json'), encoding='utf-8'))
+        with open(os.path.join(ROOT, 'references', 'atlas-regions.json'), encoding='utf-8') as f:
+            data = json.load(f)
         md = {(p['sheet'], p['id']): p for p in pieces}
         js = {(sheet, r['id']): r for sheet, v in data.items() for r in v['regions']}
         self.assertEqual(sorted(md), sorted(js))

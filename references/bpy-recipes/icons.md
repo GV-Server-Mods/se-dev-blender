@@ -4,13 +4,13 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 
 ## Icons
 
-Render block icons in a background Blender with `scripts/icon_render_bg.py` ("Without a window"): it leaves the
+Render block icons in a background Blender with `scripts/icon_render_bg.py` ("Icons without a window"): it leaves the
 user's Blender alone. SEUT's own `icon_render_preview` is the fallback; it adds a window to the user's Blender with
 each render [owner: about ten piled up in one session]. Both use SEUT's rig and compositor. Keen's SE Icon Studio
 renders whole mods with no Blender ("Icon style and SE Icon Studio"). A SEUT-rendered icon loads in game [owner,
 crate 2].
 
-### Without a window
+### Icons without a window: scripts/icon_render_bg.py
 
 [HARD, tested] Render the saved .blend in a background Blender:
 `blender.exe -b <file.blend> --python <skill>/scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]]`.

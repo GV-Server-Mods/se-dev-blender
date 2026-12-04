@@ -14,8 +14,8 @@ Where each piece sits in the vanilla decal atlases, so a decal quad can be UV-ma
   pipe, the X-panel triangles) have outlines, and a repeating pattern or a multi-part panel is one decal.
   The raw numbers, outlines included, are in `atlas-regions.json` (script data, too large to read; search it with
 `python <skill>/scripts/find_decal.py <words>`).
-- An outline is listed under its atlas's table (ButtonsAtlas outlines are in `references/atlas-regions/buttons-outlines.md`): use it as the decal face's shape, with the same points as
-  positions and UVs, then triangulate. `inside` rows sit within a larger opaque piece, so their boxes are measured
+- An outline is listed under its atlas's table (ButtonsAtlas outlines are in `references/atlas-regions/buttons-outlines.md`): use it as the decal face's shape: the points unchanged as
+  UVs, and mapped from the box into the decal's size as positions, then triangulate. `inside` rows sit within a larger opaque piece, so their boxes are measured
   from the colour or normal map instead of snapped.
 
 ## Parts

@@ -10,7 +10,7 @@ width x height. Every sign and mark here is a vanilla decal piece: a bare `#n` i
 `python <skill>/scripts/find_decal.py <words>` (`references/atlas-regions.md`); place it by
 `references/decals.md` (offset, layering, the contact sheet).
 
-### Warning signs
+### Warning signs: text plates and pictogram triangles (high voltage, flame)
 
 Text warning plates and pictogram triangle decals: how many, how big on each grid, where.
 

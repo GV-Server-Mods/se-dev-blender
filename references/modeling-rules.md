@@ -88,7 +88,8 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   [HARD] (`block-scenes.md`, "Collision").
 - Max 10 objects (E022). Each must be convex. Use as few as possible.
 - Allowed rigid body shapes: Box, Sphere, Capsule, Cylinder, Convex Hull. Never Cone, Mesh or Compound
-  Parent (E054). Cost, high to low: Convex Hull, Box, Cylinder, Capsule, Sphere [HARD, wiki].
+  Parent (E054). Cost, high to low: Convex Hull, Box, Cylinder, Capsule, Sphere, so Sphere is cheapest
+  [HARD, wiki].
 - Rigid bodies are axis fixed: a rotated cylinder will not work as modelled. Use Convex Hull for angled
   shapes.
 - **Keep every collision object at the origin with its vertices in place** [HARD, owner's Physics Primitives
@@ -99,7 +100,7 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
   Primitives debug draw (convex hulls draw red). SEUT only tags each mesh with its shape type and Havok fits the
   shape to the vertices; with the vertices in place, a `BOX` and a `SPHERE` came out of the Havok filter
   wrapped in `hkpConvexTranslateShape`/`hkpConvexTransformShape`, so they keep their offset [HARD in the .hkt,
-  SOFT in game]. Prefer boxes and spheres where they fit; for wide, flat round parts use hull prisms, since a
+  SOFT in game]. Prefer a primitive over a hull where it fits (sphere, capsule, cylinder, then box, cheapest first); for wide, flat round parts use hull prisms, since a
   fitted cylinder may follow the mesh's longest dimension and lie on its side [SOFT].
 - The wiki says collision appears slightly bigger in game, so shrink shapes a little. In a test of a 2.5 m
   bevelled cube, a 2.45 m box felt "a tad too small" against the model in game [HARD, tested by the owner].
@@ -149,7 +150,7 @@ mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is
 - Subpart empty links to a scene of type `Subpart`; the subpart scene must use the same grid export
   settings (W001, W020) and cannot loop into itself (E005) [HARD].
 - Empties should have a parent object (W005) and the parent should itself be unparented (W006).
-- **Which way a subpart faces** [HARD: SEUT `seut_export_utils.py`, the game code named below, and a shipped
+- **Which way a subpart faces (backward, orientation, turned 180 degrees)** [HARD: SEUT `seut_export_utils.py`, the game code named below, and a shipped
   SEUT turret's .blend read against its exported .mwm]. SEUT exports main scenes with FBX forward `Z` and
   subpart scenes with `-Z`: a main scene's -Y becomes the model's forward (-Z), and so does a subpart scene's +Y.
   Every empty exports with its local +Y as the dummy's forward and +Z as its up, so an unrotated subpart empty in

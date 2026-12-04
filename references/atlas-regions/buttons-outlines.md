@@ -4,7 +4,9 @@ Part of `references/atlas-regions.md`, which lists the other parts.
 
 ## ButtonsAtlas outlines
 
-Outlines (UV points in order; the piece's quad or polygon uses the same points as positions and UVs):
+Outlines (atlas UV points in order). Use them as the face's UVs unchanged; for its vertex positions map each
+point into the decal's size: x = (u - u0) / (u1 - u0) * width, y = (v - v0) / (v1 - v0) * height, with the
+row's box (`references/atlas-regions/buttons.md`):
 
 - 4 key C1 [inside], rounded corners: (0.2998, 0.9395), (0.3006, 0.9393), (0.3012, 0.9389), (0.3016, 0.9382), (0.3018, 0.9375), (0.3018, 0.9146), (0.3016, 0.9138), (0.3012, 0.9132), (0.3006, 0.9127), (0.2998, 0.9126), (0.2769, 0.9126), (0.2761, 0.9127), (0.2755, 0.9132), (0.2751, 0.9138), (0.2749, 0.9146), (0.2749, 0.9375), (0.2751, 0.9382), (0.2755, 0.9389), (0.2761, 0.9393), (0.2769, 0.9395)
 - 5 key C2 [inside], rounded corners: (0.3286, 0.9395), (0.3294, 0.9393), (0.33, 0.9389), (0.3304, 0.9382), (0.3306, 0.9375), (0.3306, 0.9146), (0.3304, 0.9138), (0.33, 0.9132), (0.3294, 0.9127), (0.3286, 0.9126), (0.3057, 0.9126), (0.3049, 0.9127), (0.3043, 0.9132), (0.3039, 0.9138), (0.3037, 0.9146), (0.3037, 0.9375), (0.3039, 0.9382), (0.3043, 0.9389), (0.3049, 0.9393), (0.3057, 0.9395)

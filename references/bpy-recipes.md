@@ -15,7 +15,7 @@ This file is split so each part stays small. Open the part that holds the sectio
 |---|---|
 | `references/bpy-recipes/scene-materials-collision.md` | Scene and collections; Mesh into Main, bevel, UV, material; Link a vanilla material; Collision object; Multi-piece blocks, diagonal members, UVs; Preview renders; Operators seen in the addon source (signatures tested only where noted) |
 | `references/bpy-recipes/export.md` | Export through the MCP (From a background Blender, Base section names on the LODs, `export_sbc_type`) |
-| `references/bpy-recipes/icons.md` | Icons (Without a window, SEUT's icon renderer, Icon style and SE Icon Studio) |
+| `references/bpy-recipes/icons.md` | Icons (Icons without a window, SEUT's icon renderer, Icon style and SE Icon Studio) |
 | `references/bpy-recipes/moving-parts.md` | Moving parts between .blend files, LODs from script (`import_complete` and `export_all_scenes`) |
 | `references/bpy-recipes/shaped-parts.md` | Shaped parts and booleans (Booleans, Moving vertices of a textured part, Triangle budget, Buried faces) |
 | `references/bpy-recipes/bevels-shading.md` | Bevels and shading (Flat faces next to smoothed bevels, Shading check, Matching vanilla shading, Edge-only wear) |

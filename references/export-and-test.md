@@ -16,7 +16,7 @@ itself takes seconds; a slow round lost its time elsewhere. When files change th
 say in one line which tool changed them. Only the user can load the result in game: give them in-game test
 steps.
 
-**Fast in-game loop** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
+**Fast in-game loop: Reload models, and when to restart** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
 offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
 models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
 to pick up subpart changes] or collision (`references/silent-failures.md`, "Collision shapes ignore rotation"), and after any dummy change to a model file the game

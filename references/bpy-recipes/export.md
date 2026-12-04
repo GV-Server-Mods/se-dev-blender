@@ -20,7 +20,8 @@ with bpy.context.temp_override(window=win, area=area, region=region, scene=scn):
     result = bpy.ops.scene.export()
 ```
 
-**From a background Blender** [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-29]:
+### From a background Blender [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-29]
+
 `blender -b <file>.blend --python export.py` exports without touching the user's open Blender. There
 `bpy.context.window` is None, but the file's saved windows load with their screens, so the override above works
 with `win = bpy.context.window or bpy.context.window_manager.windows[0]`, `win.scene = scn`, and
@@ -37,7 +38,9 @@ each export in its own fresh background Blender, never in a kept-open check work
 SEUT error popup crashes a background Blender (`ui::popup_menu_end`), so the tool swaps SEUT's popup for a print
 (`SEUT_POPUP` lines), and its in-memory export mesh must never be saved. The worker can stay open meanwhile.
 
-**Base section names on the LODs** [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]: object names are
+### Base section names on the LODs [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]
+
+`scripts/export_scenes.py` does not do this. Object names are
 unique across the file, so a LOD's copy of `Tubes_section_01` is `Tubes_section_01.001`, and SEUT writes that
 into the LOD `.mwm`. Export once into a scratch mod folder per LOD, with that LOD's section objects (and their
 meshes) renamed to the base name and the Main or other-LOD objects holding the name moved aside, restore the
@@ -63,6 +66,8 @@ def export_lod_with_base_names(lod_collection, export_fn):
             if obj is None: old.name = mname
             else: obj.name = old; obj.data.name = mname
 ```
+
+### Export passes and settings
 
 - **Small-grid blocks** [HARD, run; passes read in `seut_ot_export.py`]: `gridScale` only says what size the
   scene is built at (0.5 m cells for small, 2.5 m for large: viewport grid, bounding box, mountpoint scale).

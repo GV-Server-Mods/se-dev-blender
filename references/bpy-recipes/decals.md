@@ -44,6 +44,8 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     separately. On a 5x5 large turret reaching 6.7 m, 5,550 of 24,330 decal triangles came out under 0.3 mm after
     rounding, 2,390 at or behind their surface: a dome window, underside text, a whole sign. `snap()` left 166,
     all small pieces on 25 mm bevels or in recesses, where the rounding warps the solid parts themselves.
+    Subpart scenes round about their own origin, so put a turret subpart's origin near its decals:
+    `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
   - What the snap costs: the gap becomes 0.6 mm up to one grid step (up to 6 mm at 6 m), and vertices shift
     sideways about as much as the game's own rounding (1.4 mm against 1.25 mm on a window 4.6 m out), so a round
     decal there shows a slight wobble either way. It records each corner's normal first and restores it as custom

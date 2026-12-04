@@ -4,7 +4,8 @@ Part of `references/atlas-regions.md`, which lists the other parts.
 
 ## ButtonsAtlas
 
-Full size 2048 x 2048 px, 66 pieces. Single keys on a panel are `inside` rows and can be used as small decals on their own. Each key's box runs to the
+Full size 2048 x 2048 px, 66 pieces. Rows marked "(outline below)" have their outline in
+`references/atlas-regions/buttons-outlines.md`, listed by id. Single keys on a panel are `inside` rows and can be used as small decals on their own. Each key's box runs to the
 outer edge of its recess: the outer of the light lip in the colour map and the last tilted texel of the bevel
 in the normal map [HARD, measured; owner: colour alone stopped short on the dark keys, whose faces are darker
 than the recess line]. Its outline rounds the corners (radius 4 px, 11 px on F1-F6) so no square panel

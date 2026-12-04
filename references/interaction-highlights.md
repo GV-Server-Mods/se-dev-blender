@@ -160,6 +160,9 @@ Model `Models\Cubes\Large\CargoContainerSmall.mwm`, SDK FBX at
 
 ## Rules and gotchas
 
+- **A fixed highlight still dark after "Reload models"** is stale dummy data: the game keeps a model's dummies
+  until it closes. Restart the game: `references/export-and-test.md`, "Fast in-game loop".
+
 - **Detectors only work in the block's main model, not in a subpart** [HARD, game code]. `MyUseObjectsComponent`
   builds its detectors from `Container.Entity.GetModel().Dummies` (the block's own model), and `MyEntitySubpart`
   has no use-object component; the character's detector only walks from the hit entity up through its parents.

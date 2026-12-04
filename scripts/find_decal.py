@@ -25,7 +25,8 @@ def files(path):
     parts = sorted(os.path.join(part_dir, f) for f in os.listdir(part_dir) if f.endswith('.md')) \
         if os.path.isdir(part_dir) else []
     for p in [path] + parts:
-        yield from open(p, encoding='utf-8')
+        with open(p, encoding='utf-8') as f:
+            yield from f
 
 
 def load(path):

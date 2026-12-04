@@ -36,6 +36,11 @@ SECREF = re.compile(r'(?<![A-Za-z0-9_/.-])((?:references/[A-Za-z0-9_/-]+\.md)|[a
 QUOTED = re.compile(r'["“]([^"”]+)["”]')
 
 
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
 def tokens(text):
     return len(text.replace('\r', '')) // 4
 
@@ -48,7 +53,7 @@ def norm(s):
 def sections(path, cache={}):
     if path not in cache:
         names, fence = set(), False
-        for line in open(path, encoding='utf-8'):
+        for line in read(path).splitlines():
             if line.startswith('```'):
                 fence = not fence
             if fence:
@@ -90,7 +95,7 @@ def main(argv=None):
     problems, sizes = [], []
     rel = lambda p: os.path.relpath(p, ROOT).replace('\\', '/')
 
-    skill = open(os.path.join(ROOT, 'SKILL.md'), encoding='utf-8').read()
+    skill = read(os.path.join(ROOT, 'SKILL.md'))
     fm = frontmatter(skill)
     if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', fm.get('name', '')) or len(fm.get('name', '')) > 64:
         problems.append(f"SKILL.md: name {fm.get('name')!r} must be lowercase letters, digits and hyphens, at most 64")
@@ -113,13 +118,13 @@ def main(argv=None):
     for p in files(('.md',)):
         r = rel(p)
         if r.startswith('references/'):
-            t = tokens(open(p, encoding='utf-8').read())
+            t = tokens(read(p))
             sizes.append((t, r))
             if t > REF_TOKENS:
                 problems.append(f'{r}: about {t} tokens (limit {REF_TOKENS}); split it into an index and parts')
 
     for p in files(('.md', '.py')):
-        r, text = rel(p), open(p, encoding='utf-8').read()
+        r, text = rel(p), read(p)
         if not (r in ('SKILL.md', 'README.md') or r.startswith(('references/', 'scripts/'))):
             continue  # shipped content only: maintainer docs and this script hold example paths
         lines = text.splitlines()

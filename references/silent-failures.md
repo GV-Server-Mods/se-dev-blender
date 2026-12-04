@@ -55,7 +55,9 @@ fix, before the first export. Tags as in SKILL.md.
   floor(max |x|, |y|, |z|), so 4 m out it lands on a 3.9 mm grid along its largest axis, 6 m out on 5.9 mm. A decal
   1.5 mm off a surface there rounds onto or behind it and vanishes or breaks into wedges [owner, in game]. On a model
   that reaches past 2 m, `scripts/export_scenes.py` runs `scripts/decal_snap.py` last, in memory, on Main, every
-  LOD and every build stage. `references/bpy-recipes/decals.md`, "Decal offset".
+  LOD and every build stage. `references/bpy-recipes/decals.md`, "Decal offset". A turret split into subpart
+  scenes gets its own grid per subpart origin: put the origin near the decals,
+  `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
 - **Shade curved parts smooth and bevel hard edges** [HARD, owner saw faceted cylinders]:
   `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` on every part. `references/modeling-rules.md`.
   Beside kitbashed vanilla parts, rebuild the normals by Keen's measured rule: `references/bpy-recipes/bevels-shading.md`,

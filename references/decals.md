@@ -18,8 +18,9 @@ modelled recesses); how far to take that is the user's call, so ask.
    `Atlas1Colorable` (plates, circuit schematic pieces) and `PanelingColorable` (panel seams) take the block's paint and get their relief from the normal map, so they read
    as real panels. Prefer them over the light-grey `Decals` sheet, which nearly vanishes on
    light paint.
-3. **Signs and hazards at Keen's sizes** [HARD, measured on 40 newer vanilla models]. `Atlas2` warning signs and
-   hazard marks, placed asymmetrically: text warning plates about 100-145 mm wide, the same real size on small
+3. **Signs and hazards at Keen's sizes** [HARD, measured on 40 newer vanilla models]. Warning signs and hazard
+   marks, mostly on `Atlas2` (the HV triangle and DANGER HIGH VOLTAGE are `Decals_Atlas_A_01` #38 and #37;
+   find any with `python <skill>/scripts/find_decal.py <words>`), placed asymmetrically: text warning plates about 100-145 mm wide, the same real size on small
    grid, about 150 mm (up to 225) on blocks of 2x2 cells and up; pictogram triangles 55-80 mm on large grid and
    about 40-60 mm on small grid; stencil codes 20-35 mm tall. Count, placement and which sign fits which block: `references/keen-style/signs.md`
    ("Signs and markings").
