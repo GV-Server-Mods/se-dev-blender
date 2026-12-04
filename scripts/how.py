@@ -11,7 +11,8 @@ A section runs from its heading to the next heading of the same or higher level;
 paragraph (and through a code block its lead ends a colon before). Words match case-insensitively, a plural
 matches its singular, and words like "the", "how" or "in" are ignored, as are [HARD ...] tags in headings.
 A matching section prints whole when it fits; one too big prints its opening and its sub-headings, then the
-smaller matches inside it. Closer matches print first; provenance in references/sources/ prints last. With no
+smaller matches inside it. Closer matches print first; SKILL.md (already loaded) and the provenance in
+references/sources/ print last. With no
 heading match, it lists the sections whose own text has the most of the words, so you can open the right one.
 Output stops near --max tokens (default 1,600, about 6,400 characters, so with its notes it stays under
 Cline's 8,000-character cut of a tool result). Python 3.8 or later, no Blender needed.
@@ -174,7 +175,9 @@ def main():
     def rank(f):
         title = set(re.findall(r'[a-z0-9]+', clean(f[2]).lower()))
         extra = sum(1 for t in title if not any(t in forms(w) or w in t for w in words))
-        return f[0].startswith('references/sources/'), extra, len('\n'.join(f[3]))
+        # SKILL.md is already in the agent's context, and sources/ is provenance: both print last
+        where = 2 if f[0].startswith('references/sources/') else 1 if f[0] == 'SKILL.md' else 0
+        return where, extra, len('\n'.join(f[3]))
 
     state = {'budget': a.max * 4, 'left': [], 'printed': False}
 

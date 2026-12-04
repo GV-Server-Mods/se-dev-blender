@@ -23,8 +23,8 @@ shape, UVs, material *name*, collision, bounding box and empties ship. Model for
 **Files.** `<skill>` means this skill's folder, the one holding this SKILL.md (often `~/.agents/skills/`,
 `~/.claude/skills/` or `~/.cline/skills/`, or `.agents/skills/`, `.claude/skills/`, `.clinerules/skills/` in the
 project, plus `se-dev-seut`; if unsure, search for `se-dev-seut/scripts/how.py`). Read only what the task needs:
-`python <skill>/scripts/how.py <heading words>` prints the sections whose headings have all the words (`--list`
-shows headings only). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
+`python <skill>/scripts/how.py <heading words>` prints the sections whose headings have all the words
+(`--list --file <name>` shows one file's headings). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
 the skill was built with saw in game or asked for (`references/sources.md`).
 
 **Through a Blender MCP** (nearly every task), read `references/live-blender.md` first, before any call: every
@@ -38,6 +38,7 @@ most bite while modelling). Read that file's full rules before the first export.
 0. **Not installed** (Blender, SEUT, Havok, ModSDK, textures) or an export path fails: `references/setup.md`.
 1. **Scene.** New scene, `scene.seut.sceneType = 'mainScene'`, `subtypeId`, `gridScale` (`'large'`/`'small'`),
    then `bpy.ops.scene.recreate_collections()`. Setting `subtypeId` renames the scene: look it up again.
+   `gridScale` sets only the build size; the exported grid is `export_largeGrid` / `export_smallGrid`.
    Recipes: `references/bpy-recipes.md`.
 2. **Size first.** A cell is 2.5 m (large) or 0.5 m (small) [HARD, `seut_bbox.py`]; `bBox_X/Y/Z` count cells; the
    origin is the block centre, so a 1x1x1 large block spans +-1.25 m. Metres, export scale 1.0 unless the user
@@ -54,15 +55,15 @@ most bite while modelling). Read that file's full rules before the first export.
 5. **Collision** in `Collision - Main (...)`: at most 10 convex pieces inside the bounding box, rigid body Sphere,
    Capsule, Cylinder, Box or Convex Hull, cheapest first (`references/modeling-rules.md`).
 6. **LODs, build stages**, mountpoints, mirroring, interaction points (`references/pipeline.md`, stage 11); icons
-   with `scripts/icon_render_bg.py`.
+   with `scripts/icon_render_bg.py` (`references/bpy-recipes/icons.md`).
 7. **Hard gate**: export, or offer to, only after `references/pipeline.md` stages 10 and 11 are done and logged
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
    z-fighting its scan would have caught]. Most failures: UVs, non-ASCII names, unapplied collision modifiers,
    geometry outside the bounding box.
-8. **Export** with `scripts/export_scenes.py` (LOD `.001` section names: `references/bpy-recipes/export.md`),
-   then give the user in-game test steps: only they can load it. Debug Draw "Reload models" covers mesh and
-   texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or collision change, tell them to
-   restart the game. More: `references/export-and-test.md`.
+8. **Export** with `scripts/export_scenes.py` (it leaves LOD `.001` section names:
+   `references/bpy-recipes/export.md`), then give the user in-game test steps: only they can load it. Debug Draw
+   "Reload models" covers mesh and texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or
+   collision change, tell them to restart the game. More: `references/export-and-test.md`.
 
 **Wrong in game?** Run `scripts/mwm_vs_blend.py` on the export before looking at the .blend, then render the
 user's view with backface culling on (`references/export-and-test.md`). Decals that shatter far from the origin:
