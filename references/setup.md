@@ -101,9 +101,9 @@ grey, the texture conversion did not finish or the Asset Directory is wrong.
    - Export Materials is an advanced option for adding materials to the asset manager.
 5. Import options: Import FBX for one model (for example from the ModSDK), and `Import Complete` for a block
    with all its build-stage and LOD files in one step; pointing it at the parent model finds the rest.
-6. Icon: render it with `scripts/icon_render_bg.py` in a background Blender; SEUT's icon render mode is the
-   fallback (it adds a window per render), and SE Icon Studio, Keen's own icon tool in the ModSDK, renders whole
-   mods. How, and the full-colour style vanilla icons use since Warfare III: `references/bpy-recipes/icons.md`, "Icons". DDS is
+6. Icon: try SE Icon Studio, Keen's own icon tool in the ModSDK, first; when it fails, render it with
+   `scripts/icon_render_bg.py` in a background Blender, and SEUT's icon render mode is the last fallback (it adds
+   a window per render). How, and the full-colour style vanilla icons use since Warfare III: `references/bpy-recipes/icons.md`, "Icons". DDS is
    the best format: it loads fast and uses less memory.
 7. Put the exported `Data` and `Models` folders (and `Textures` for the icon) in a mod folder under
    `%APPDATA%\SpaceEngineers\Mods\<ModName>`. The SBC `Icon` path must point at the `.dds`.

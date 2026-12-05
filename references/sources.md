@@ -81,7 +81,8 @@ Other owner sightings are tagged [owner] where they are used.
   recipe (`references/kitbash/import.md`, "Raw import recipe, fallback").
 - `views.py` on Blender 4.x; `scripts/ortho_measure.py` through the live Blender (only background runs so far); a
   community MCP on Blender 5.x beyond the port timeouts in `errors.md`.
-- Warfare III items (issue #2): SE Icon Studio was not run by an agent, only by the owner (its user-data path,
+- Warfare III items (issue #2): SE Icon Studio was run by the owner, not yet by an agent (agents run it first from
+  2026-12-05, owner; its user-data path,
   render folder, mod output and capture size are unconfirmed, and no headless mode was found); the Atlas2 changes
   come from a pixel diff, not the game; VoidMaterial's purpose is read from its texture and the copied-material
   route for it is not run. The maintenance panel frames and the look of a material with no textures are code

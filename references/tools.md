@@ -9,7 +9,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Job | Tool |
 |---|---|
 | See a model after each change: any angle, close-up, grazing view, wireframe | The MCP's own `look`, otherwise `scripts/views.py`, live (sees unsaved edits) or background (the saved file). Not Blender Lab's screenshot or render tools |
-| Render a block icon | `scripts/icon_render_bg.py`, background (`--subparts`, `--fit`); not SEUT's `icon_render_preview`, which opens a window per render |
+| Render a block icon | SE Icon Studio first; when it fails, `scripts/icon_render_bg.py`, background (`--subparts`, `--fit`); not SEUT's `icon_render_preview`, which opens a window per render |
 | Export: build the export mesh in memory, check it, export, read it back; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it. It does not fix LOD `.001` section names: `references/bpy-recipes/export.md`, "Base section names on the LODs" |
 | Find faces an export lost, every scene and LOD; first step when something looks wrong in game | `scripts/mwm_vs_blend.py`, background |
 | Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python |

@@ -35,7 +35,7 @@ fix, before the first export. Tags as in SKILL.md.
   armor-style blocks and 0.40 on functional ones.
 - **Mountpoints** are axis aligned and trimmed to the bounding box; **mirroring** takes 90-degree steps, and an
   asymmetric block needs a mirror-model scene.
-- **Icons**: render them with `scripts/icon_render_bg.py`, not SEUT's preview, which opens a window per render.
+- **Icons in Blender** (after SE Icon Studio fails): render them with `scripts/icon_render_bg.py`, not SEUT's preview, which opens a window per render.
 
 ## The rules
 
@@ -113,9 +113,9 @@ fix, before the first export. Tags as in SKILL.md.
   crashes or the MCP connection drops").
 - **Removing a mesh also deletes every object still using it** [HARD]: check `m.users == 0` first.
   `references/bpy-recipes/moving-parts.md`, "Moving parts between .blend files, LODs from script".
-- **Render icons with `scripts/icon_render_bg.py` in a background Blender** [owner]: SEUT's `icon_render_preview`
-  adds a window to the user's Blender per render. Subparts, Warfare III's full-colour icons and Keen's SE Icon
-  Studio: `references/bpy-recipes/icons.md`, "Icons".
+- **In Blender, render icons with `scripts/icon_render_bg.py` in a background Blender** [owner]: SEUT's
+  `icon_render_preview` adds a window to the user's Blender per render. Keen's SE Icon Studio comes first; subparts
+  and Warfare III's full-colour icons: `references/bpy-recipes/icons.md`, "Icons".
 - **On a file with several scenes, export each scene with `scene.export`, not `scene.export_all_scenes`, from
   script** [HARD, crashed Blender 4.5.10 twice with two scenes; worked with one].
   `references/bpy-recipes/moving-parts.md`, "import_complete and export_all_scenes".

@@ -4,11 +4,13 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 
 ## Icons
 
-Render block icons in a background Blender with `scripts/icon_render_bg.py` ("Icons without a window"): it leaves the
-user's Blender alone. SEUT's own `icon_render_preview` is the fallback; it adds a window to the user's Blender with
-each render [owner: about ten piled up in one session]. Both use SEUT's rig and compositor. Keen's SE Icon Studio
-renders whole mods with no Blender ("Icon style and SE Icon Studio"). A SEUT-rendered icon loads in game [owner,
-crate 2].
+Try Keen's SE Icon Studio first ("Icon style and SE Icon Studio"); it is hit and miss [owner, 2026-12-05]. Render
+in Blender when it fails (a crash, a freeze, or a wrong icon) or when that section names Blender for the block
+(animated subparts beyond azimuth and elevation, `.mwm` files older than `01157001`). In Blender, render in a
+background Blender with `scripts/icon_render_bg.py` ("Icons without a window"): it leaves the user's Blender alone.
+SEUT's own `icon_render_preview` is the last fallback; it adds a window to the user's Blender with each render
+[owner: about ten piled up in one session]. Both Blender routes use SEUT's rig and compositor. A SEUT-rendered icon
+loads in game [owner, crate 2].
 
 ### Icons without a window: scripts/icon_render_bg.py
 
@@ -95,10 +97,11 @@ default, now matches only the old icons. 195 definitions changed their `<Icon>`,
 icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
 its own icon too.
 
-**SE Icon Studio**, Keen's icon tool [HARD, read in its files; run by the owner, not by an agent]: new in the
+**SE Icon Studio**, Keen's icon tool [HARD, read in its files; the owner's runs below]: new in the
 ModSDK on 2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's
-override file covers every W3 block, so it is probably the tool that made the W3 icons. Use it instead of Blender
-when a whole mod needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start
+override file covers every W3 block, so it is probably the tool that made the W3 icons. Agents run it first for any
+icon, driving its window with computer use, and check each icon it writes; a failed one goes to Blender [owner,
+2026-12-05]. It fits best when a whole mod needs icons (batch runs with glob filters or filter files; "Run Auto", "Run with Pauses", "Start
 at"), or when the SBC `<Icon>` paths should follow (option "Update SBC Icon Paths on Export", one DDS per
 definition). It reads the game's `Content` folder, the ModSDK folder and a tools folder, all set in Settings before
 it loads anything; mods through "Load Mod" as `.mwm` files. Output is a PNG, then the SDK's texconv makes a BC7 sRGB
