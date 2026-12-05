@@ -43,7 +43,7 @@ Full size 2048 x 2048 px, 61 pieces. Rows 59-61 are combined strips (a riveted b
 | 33 | 0.3525 | 0.4097 | 0.4302 | 0.5903 | 159x370 | tall chamfered plate with four vertical grooves | panel polygon hull machine paint |
 | 34 | 0.4429 | 0.4102 | 0.5264 | 0.5894 | 171x367 | tall capsule plate with end tabs and side notches | panel polygon machine paint |
 | 35 | 0.729 | 0.4404 | 0.7715 | 0.5273 | 87x178 | lifting lug: rounded tab with a round hole near one end (eyelet, zip pull) | clamp pill machine fixed |
-| 36 | 0.3442 | 0.3438 | 0.7812 | 0.3955 | 895x106 | chain strip: interlocking dog-bone links between two thin rails | pattern strip machine trim fixed |
+| 36 | 0.3442 | 0.3438 | 0.7812 | 0.3955 | 895x106 | zipper strip: interlocking clothes-zipper teeth between two thin rails (do not pitch as a mechanical chain/rail) | pattern strip trim fixed |
 | 37 | 0 | 0.4687 | 0.3067 | 0.6875 | 628x448 | DANGER HIGH VOLTAGE sign (whole) | sign rect flat hull machine fixed |
 | 38 | 0.0034 | 0.3125 | 0.1846 | 0.4648 | 371x312 | high-voltage warning triangle, yellow | sign triangle flat hull machine fixed |
 | 39 | 0.1875 | 0.3125 | 0.3442 | 0.4688 | 321x320 | pressure gauge: dial 0-6 bar with green, yellow and red zones | sign round flat machine console fixed |
