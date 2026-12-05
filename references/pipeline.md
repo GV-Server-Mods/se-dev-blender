@@ -26,12 +26,17 @@ needs only stages 1, 2 and 7 to 13.
    Each interaction point's mesh is built with the part that carries it, as its own object with its detector
    (`references/interaction-highlights/build-steps.md`, "Build steps", step 1).
 5. **Shading check.** Done when no flat face wider than about 4 cm shades more than 1-2 degrees off its own normal
-   (`references/bpy-recipes/bevels-shading.md`, "Shading check"). Some fixes add or move geometry, so this comes before decals.
+   (`references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is silently clamped by
+   `use_clamp_overlap`, and `scripts/keen_check.py` reports no unintended WARNs (`references/keen-style.md`, "Checking a model"). Some fixes add or move geometry, so this comes before decals.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find
    which heavy parts carry decals, count decal vertices within 6 mm of each part (`BVHTree.find_nearest`)
    [HARD, run]. Parts with none (hoses, handles, pipes, fittings) wait for stage 10.
-7. **Decal pass**, one decal group at a time from a contact sheet (`references/decals.md`).
+7. **Decal pass and pre-freeze flat-feature audit**, one decal group at a time from a contact sheet (`references/decals.md`).
+   Before moving to stage 8, audit every non-silhouette 3D feature proud or recessed by `<= 2 cm` (thin slabs, bezels,
+   inlays, backing pads, tiny slats) and list them with tri counts so the user can choose which to demote to decals or
+   seams while builders are still live (`references/design-detailing.md`, "Small raised hatches and plates can be decals").
+   Re-run `scripts/keen_check.py` before freezing.
 8. **Freeze** (next section). Locks every shape: a change after this is hand work, done by editors.
 9. **Split into subpart scenes** if anything moves (`weapons-turrets.md`, `doors-subparts.md`).
 10. **LODs, buried-face cull, build stages** (`block-scenes.md`; `references/bpy-recipes/shaped-parts.md`, "Buried faces";

@@ -175,6 +175,11 @@ Model `Models\Cubes\Large\CargoContainerSmall.mwm`, SDK FBX at
 - Never raw-import vanilla FBX with `bpy.ops.import_scene.fbx` for study: it creates thousands of junk
   material slots. Use SEUT's importer (`scene.import_complete` / Import FBX) or import into a throwaway
   file and purge afterwards.
+- **Flush decal-only highlight meshes (avoid proud 3D backing pads)** [HARD, rendered; owner saw a faint outer box halo]:
+  putting a thin (`3-4 mm`) proud 3D backing pad slightly wider than a `DECAL_CUTOUT` hatch or button decal (such as
+  `Atlas3_Colorable #31` or `ButtonsAtlas_Darker #1`, which already bake their own bezel/recess normal) leaves an
+  unwanted outer box outline around the decal. Make the flush decal mesh itself the `<Name>_section_1` object
+  (`1.5 mm` off the body) and link `detector_inventory_N` or `detector_terminal_N` directly to it instead.
 - **Outlining a subpart** [HARD, game code `MyHudSelectedObject.ComputeHighlightIndices` and SEUT
   `seut_empties.py`; not yet seen in game]: the detector stays in the main model (rule above), and its highlight
   list names the subpart empty instead of a mesh. SEUT accepts any object with the same parent as the detector

@@ -111,4 +111,6 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   Every vertex measured 1.50-1.54 mm off the surface.
 - **Decals on curved surfaces:** split the quad into columns that follow the radius (8 columns for a 0.4 m
   sign on a 1.05 m cylinder) instead of one flat quad, which would float or sink by about 2 cm at the edges.
-  Check text direction in a render: the first try read mirrored, fixed by reversing U (`u = u0 + u1 - u`).
+  Check text direction in a render AND numerically when laying any sign or stencil: verify
+  `(u_dir.cross(v_dir)).dot(normal_out) > 0` (right-handed UV tangent frame facing outward); a negative dot means
+  the text reads mirrored backwards from outside and needs `u_dir` negated (or `u = u0 + u1 - u`).

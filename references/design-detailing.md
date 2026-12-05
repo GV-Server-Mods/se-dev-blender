@@ -96,7 +96,10 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
 - **Small raised hatches and plates can be decals** [owner]: a pair of 3D coin hatches with handles cost 576
   triangles; an `Atlas3_Darker` hatch decal (handle slot and screws) replaced them. A later pass turned thin
   panels, pads and tabs into decals too (about 1,600 triangles), keeping the pieces that give real relief
-  (round flanges, a small handle, cooling fins) [owner]. When a part becomes a decal: delete the bolt decals
+  (round flanges, a small handle, cooling fins) [owner]. Where a vent or hatch does need light recess relief,
+  a small shallow pocket (about `10 mm` deep with lightly sloped walls) holding a fine vent decal inside reads
+  far cleaner than heavy 3D bars or bulky boxes [owner]. Before stage 8 freeze, list every remaining non-silhouette
+  3D detail `<= 2 cm` proud or recessed and ask the user which to flatten. When a part becomes a decal: delete the bolt decals
   that sat on it, move any label it carried down onto the new surface at the same 1.5 mm height, beside the
   new decal or with the decal cut round it, never stacked on it (`references/decals.md`), place the
   decal on the surface found by a ray cast, and check a 3x3 grid of points on it (each

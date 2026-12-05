@@ -42,6 +42,10 @@ the face), and close the end with the tip at the centre-line point. A stem that 
 seams (a diagonal into a T) stops each side on whichever near edge it reaches last and puts its tip where the
 centre lines cross. A square end, even one cut flush along the cross seam, still reads as pasted on.
 
+Body border seams should never terminate in mid-air on an open face [owner]: keep an equal margin from every edge
+around a panel, wrap across corners onto adjacent rear/side faces where needed, and terminate every seam into a
+3D joint, collar, chamfer edge, or cross seam.
+
 The exception is a very shallow meeting (about 20 degrees) far from the origin [SOFT, rendered, not seen in game]:
 the tip becomes a sliver several centimetres long, and the vertex rounding breaks its thin rows into shards. There,
 run the stem on in rows about 25 mm long and end it flush along the cross seam's near edge; pull back any corner that

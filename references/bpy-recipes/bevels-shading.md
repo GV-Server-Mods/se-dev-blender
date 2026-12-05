@@ -11,6 +11,14 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   36 degrees) cylinder sharp, so barrels and piston rods render faceted [owner]. On round parts, smooth edges
   under 40 degrees, then add a Weighted Normal modifier (`FACE_AREA`, weight 50, `keep_sharp`) and apply it so
   flat caps stay flat while sides and rim bevels read round.
+- **Silent bevel collapse from `use_clamp_overlap`** [HARD, run on Blender 5.3; owner saw razor-sharp housing edges]:
+  Blender's `Bevel` modifier enables `use_clamp_overlap = True` by default, clamping the bevel across the *whole*
+  object to whatever its tightest edge allows. A single `10 mm` shallow pocket, thin louver slat, acute corner fan,
+  or non-manifold T-junction on the same mesh silently crushed a `6-8 mm` housing bevel down to `0.0-0.4 mm` with no
+  error. Fix non-manifold edges first (`sum(1 for e in bm.edges if not e.is_manifold) == 0`), then use per-edge
+  weights (`limit_method = 'WEIGHT'`, edge float layer `'bevel_weight_edge'`) so major outer corners get full housing
+  chamfers (`8-16 mm`) while small recesses stay unweighted or lightly weighted. At stage 5, check evaluated shortest
+  and 10th-percentile edge lengths on every bevelled mesh against the modifier's requested `width` to catch clamping.
 - **Flat faces next to smoothed bevels** [HARD, owner saw a fake angled shade on a flat slab face in game]: a
   2-segment bevel on a 90-degree edge makes 30-degree steps, so smooth-by-angle 30 smooths them, and the big
   face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the
