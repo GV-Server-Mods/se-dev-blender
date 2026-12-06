@@ -1,28 +1,29 @@
 ---
-name: se-dev-seut
+name: se-dev-blender
 description: >-
-  Model, set up, check or export Space Engineers 1 blocks (armor or functional), subparts and props in Blender
-  with the SEUT addon (Space Engineers Utilities): scene and collection setup, grid size and bounding box, UVs
-  on vanilla materials and decal atlases, collision (HKT), LODs and build stages, mountpoints, mirroring,
-  subparts and dummies, turret and weapon models (ConveyorSorter, WeaponCore, ToolCore), interaction
-  highlights, emissive and paintable materials, icons, MWM export and SEUT errors (E0xx / W0xx). Also for
-  driving a live Blender 4.x or 5.x through a Blender MCP (Blender Lab's or a community one:
-  execute_blender_code, look, get_scene_info): hard-surface modeling with bmesh and modifiers, matching
-  reference images, visual checks. Use it even when the user only says "make a block", "armor piece", "turret
-  model", "SE model", "model this from the picture", "export to MWM" or "why does SEUT say E032", and not SEUT
-  by name.
+  Model, detail, check, and export Space Engineers 1 blocks (armor or functional), subparts, and props in
+  Blender 4.x or 5.x: driving a live Blender through a Blender MCP (execute_blender_code, look,
+  get_scene_info), hard-surface modeling with bmesh and modifiers, matching reference images and blueprints,
+  measured blockouts, Keen block style, UVs on vanilla materials and decal atlases, emissive and paintable
+  materials, collision (HKT), LODs and build stages, mountpoints, mirroring, subparts and dummies, turret and
+  weapon models (ConveyorSorter, WeaponCore, ToolCore), interaction highlights, icons, and exporting to MWM
+  with the third-party SEUT addon (including SEUT E0xx / W0xx errors). Use it whenever the user mentions
+  making a block, armor piece, turret model, SE model, modeling from a picture, Blender MCP, icons, or
+  exporting to MWM.
 license: MIT
-compatibility: Python 3.8 or later; Blender 4.x or 5.x with the SEUT addon; a Blender MCP for live work.
+compatibility: Python 3.8 or later; Blender 4.x or 5.x (with the third-party SEUT addon for export); a Blender MCP for live work.
 ---
 
-# SEUT block modeling (Space Engineers 1, Blender 4.x and 5.x)
+# Space Engineers block modeling in Blender (4.x and 5.x)
 
-SEUT turns a Blender scene into an `.mwm` model plus an SBC block definition. The game ignores Blender's look:
-shape, UVs, material *name*, collision, bounding box and empties ship. Model for those.
+Independent, unofficial skill; not affiliated with or endorsed by SEUT or its author.
+
+Space Engineers ignores Blender's look: shape, UVs, material *name*, collision, bounding box, and empties
+ship in the exported `.mwm` and SBC block definition. Model for those.
 
 **Files.** `<skill>` means this skill's folder, the one holding this SKILL.md (often `~/.agents/skills/`,
 `~/.claude/skills/` or `~/.cline/skills/`, or `.agents/skills/`, `.claude/skills/`, `.clinerules/skills/` in the
-project, plus `se-dev-seut`; if unsure, search for `se-dev-seut/scripts/how.py`). Read only what the task needs:
+project, plus `se-dev-blender`; if unsure, search for `se-dev-blender/scripts/how.py`). Read only what the task needs:
 `python <skill>/scripts/how.py <heading words>` prints the sections whose headings have all the words
 (`--list --file <name>` shows one file's headings). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
 the skill was built with saw in game or asked for (`references/sources.md`).

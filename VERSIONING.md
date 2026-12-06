@@ -1,4 +1,4 @@
-# Versioning & Release Policy for se-dev-seut
+# Versioning & Release Policy for se-dev-blender
 
 This project follows **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`).
 

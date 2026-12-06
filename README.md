@@ -1,17 +1,20 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png"><img src=".github/assets/banner-light.png" width="100%" alt="se-dev-seut: Model Space Engineers blocks in Blender with SEUT."></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png"><img src=".github/assets/banner-light.png" width="100%" alt="se-dev-blender: Model Space Engineers blocks in Blender."></picture></p>
 
-# se-dev-seut: Space Engineers block modeling skill (Blender + SEUT)
+# se-dev-blender: Space Engineers block modeling skill (Blender 4.x / 5.x)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Space Engineers](https://img.shields.io/badge/Space%20Engineers-v1-blue.svg)](https://www.spaceengineersgame.com/)
 
-An agent skill that helps AI coding assistants model Space Engineers (version 1) blocks in Blender with the
-[Space Engineers Utilities (SEUT)](https://github.com/enenra/space-engineers-utilities) add-on, including
-driving a live Blender 4.x or 5.x through a Blender MCP.
+An agent skill that helps AI coding assistants model, detail, check, and export Space Engineers (version 1)
+blocks, subparts, and props in Blender 4.x or 5.x — covering hard-surface modeling, driving a live Blender
+through a Blender MCP, matching reference images, measured blockouts, Keen's block style, vanilla materials
+and decals, icons, and `.mwm` export workflows using the third-party
+[Space Engineers Utilities (SEUT)](https://github.com/enenra/space-engineers-utilities) add-on.
 
-It is not affiliated with Keen Software House or the SEUT authors. Facts come from SEUT's source, the
-decompiled game code and its content files, the Space Engineers wiki, the ModSDK content, and checks run in Blender 4.5.10 with SEUT 1.2.1 and in Blender 5.3
-with SEUT 1.2.2-alpha.3. Every claim in the references is tagged:
+Independent, unofficial skill; not affiliated with or endorsed by Keen Software House, SEUT, or SEUT's author.
+Facts come from the decompiled game code and its content files, the Space Engineers wiki, the ModSDK content,
+the SEUT add-on's source, and checks run in Blender 4.5.10 with SEUT 1.2.1 and in Blender 5.3 with SEUT
+1.2.2-alpha.3. Every claim in the references is tagged:
 
 - **[HARD]** read in SEUT source, game code, docs or game files, or run, measured or seen and recorded.
 - **[SOFT]** inferred, or seen once without a check: verify before relying on it.
@@ -24,20 +27,21 @@ crates, a WeaponCore gatling turret with subparts and kitbashed flare launchers.
 
 ## What it covers
 
-- SEUT scene, collection, grid, bounding box, mountpoint and mirroring setup, scripted through `bpy`.
-- Collision rules, LOD and build-stage layout, subparts and dummies, turret and weapon models for
-  ConveyorSorter blocks (WeaponCore, ToolCore).
-- Reusing the 165 vanilla SEUT materials instead of baking textures, with a catalog of which materials are
-  paintable, decal-style, or emissive and how emissive states drive glow.
-- Interaction highlights (terminal, inventory, conveyor port) tied to real model parts.
-- The SEUT error and warning catalog with a pre-export checklist.
-- Working in a live Blender: look-and-fix loop, hard-surface building order, matching reference images.
-- Designing and detailing a block from a design doc, measured blockouts from straight-on views, and decals snapped
-  to the game's vertex grid so they layer cleanly far from the block centre.
+- Working in a live Blender through a Blender MCP: look-and-fix loop, hard-surface building order with `bmesh`
+  and modifiers, matching reference images, and visual checks.
+- Designing and detailing a block from a design doc, measured blockouts from straight-on views, and decals
+  snapped to the game's vertex grid so they layer cleanly far from the block centre.
 - Keen's block style measured on 60 vanilla models (edges, layers, standard parts, panel lines, bolts, signs,
   materials), so a new block looks like it belongs beside vanilla, and a headless checker that measures a model's
   visible surface against the vanilla ranges. A picture guide with labelled examples is at
   [Keen Block Style](https://claude.ai/artifact/Q3bq4kdc1ut2SMKCLEjHpt).
+- Reusing the 165 vanilla materials instead of baking textures, with a catalog of which materials are
+  paintable, decal-style, or emissive and how emissive states drive glow.
+- Collision rules, LOD and build-stage layout, subparts and dummies, turret and weapon models for
+  ConveyorSorter blocks (WeaponCore, ToolCore), and interaction highlights (terminal, inventory, conveyor port)
+  tied to real model parts.
+- Exporting to `.mwm` with the third-party SEUT add-on: scene, collection, grid, bounding box, mountpoint, and
+  mirroring setup scripted through `bpy`, plus the SEUT error and warning catalog with a pre-export checklist.
 
 ## Files
 
@@ -66,11 +70,11 @@ the release checklist.
 
 ## Installation
 
-Clone the repository into a folder named `se-dev-seut` (the name must match the skill's `name`; Cline skips a
+Clone the repository into a folder named `se-dev-blender` (the name must match the skill's `name`; Cline skips a
 skill whose folder name differs) inside a folder your agent scans for skills:
 
 ```bash
-git clone https://github.com/GV-Server-Mods/se-dev-seut.git ~/.agents/skills/se-dev-seut
+git clone https://github.com/GV-Server-Mods/se-dev-blender.git ~/.agents/skills/se-dev-blender
 ```
 
 `~/.agents/skills` is the shared location: every agent in the table below reads it except Claude Code and the
@@ -92,13 +96,13 @@ Antigravity IDE. Where each agent looks:
 To use one copy in several agents, link the other folder to it instead of cloning twice:
 
 ```bash
-ln -s ~/.agents/skills/se-dev-seut ~/.claude/skills/se-dev-seut
+ln -s ~/.agents/skills/se-dev-blender ~/.claude/skills/se-dev-blender
 ```
 
 On Windows a junction needs no admin rights or Developer Mode:
 
 ```powershell
-cmd /c mklink /J "%USERPROFILE%\.claude\skills\se-dev-seut" "%USERPROFILE%\.agents\skills\se-dev-seut"
+cmd /c mklink /J "%USERPROFILE%\.claude\skills\se-dev-blender" "%USERPROFILE%\.agents\skills\se-dev-blender"
 ```
 
 Folders and limits were read

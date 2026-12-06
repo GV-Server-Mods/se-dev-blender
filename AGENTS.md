@@ -1,6 +1,6 @@
-# se-dev-seut
+# se-dev-blender
 
-The se-dev-seut agent skill: modeling Space Engineers blocks in Blender with SEUT.
+The se-dev-blender agent skill: modeling Space Engineers blocks in Blender.
 
 ## Agent skills
 
@@ -13,4 +13,4 @@ Baseline, loaded first for any task here:
 
 Triggers, loaded only when your task hits them:
 - When you read or edit the Python tools (`scripts/`, `tests/`), load `python-guidelines`.
-- When you try guidance in a live Blender (Blender MCP) or touch model files, load `se-dev-seut`.
+- When you try guidance in a live Blender (Blender MCP) or touch model files, load `se-dev-blender`.
