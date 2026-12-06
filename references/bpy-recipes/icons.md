@@ -23,9 +23,8 @@ It rebuilds SEUT's rig and compositor from the scene's saved render settings, re
 .blend. By default it renders in **full colour** (muting SEUT's blue-filter nodes even when the `.blend` still has
 SEUT's default `renderColorOverlay = False`). Pass `--blue` for SEUT's legacy blue-grey overlay, or `--scene-style`
 to follow the `.blend` scene's saved `renderColorOverlay` setting instead. `<out.png>` is resolved with
-`os.path.abspath`, so relative output paths write relative to the current working directory. If the user asks for a
-specific style (legacy blue-grey, Keen-matched calibration under "Full colour that matches Keen's icons", custom
-paint, or custom framing), follow that preference. `--subparts` instances every subpart empty to its subpart
+`os.path.abspath`, so relative output paths write relative to the current working directory. An unknown `--` option
+stops the script, so a typo such as `--blu` cannot quietly give the wrong style. `--subparts` instances every subpart empty to its subpart
 scene's Main for this render, so a turret shows whole (what step 4 of "SEUT's icon renderer" does by hand, without
 touching the file). `--fit` ignores the saved zoom and empty location: it centres the model and sets the lens so its
 longest side fills FILL of the frame (default 0.9), measured from 128 px test renders, and prints the fill and
@@ -62,11 +61,12 @@ render) and writes `<SubtypeId>.dds`, converted by SEUT's own texture converter 
    `renderEmptyLocation`, `renderEmptyRotation` to frame the shot (they move the `Icon Render` empty and camera), and
    full colour unless the user prefers the legacy blue style: SEUT defaults `renderColorOverlay` to `False` (blue
    overlay on; UI checkbox inverted via `invert_checkbox=True` in `seut_pt_toolbar.py` [HARD, read in SEUT 1.2.1
-   source]), so set `renderColorOverlay = True` for full colour. Note: `renderColorOverlay`'s update callback reads
-   `scene.node_tree.nodes['RGB']`, so assigning `scene.seut.renderColorOverlay = True` from script before
-   `renderToggle = 'on'` (or at all on Blender 5.x, where `scene.node_tree` is gone) raises `AttributeError`/`KeyError`;
-   write `scene.seut['renderColorOverlay'] = 1` instead when setting it in a build script [HARD, read in SEUT 1.2.1
-   `seut_scene.py`, tested on Blender 5.2.1].
+   source]), so set `renderColorOverlay = True` for full colour. From script, write
+   `scene.seut['renderColorOverlay'] = 1` instead: the property's update callback mutes the blue-filter nodes by
+   name in the compositor `renderToggle = 'on'` builds, so assigning it before then raises an error. SEUT 1.2.1 reads
+   `scene.node_tree.nodes['RGB']`, which also fails at any time on Blender 5.x, where `scene.node_tree` is gone;
+   SEUT 1.2.2 reads `scene.compositing_node_group.nodes['Color']` [HARD, read in SEUT 1.2.1 and 1.2.2
+   `seut_scene.py`; the workaround tested on Blender 5.2.1 with SEUT 1.2.1].
 3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
    activates every other scene's render setup (the video author calls that an unfortunate side effect; it
    does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
@@ -110,8 +110,7 @@ Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of 
 `scripts/icon_render_bg.py` renders full colour by default (`--blue` for the legacy blue-grey style, `--scene-style`
 to read the `.blend`'s saved setting); when using SEUT's own `icon_render_preview`, set `renderColorOverlay = True`
 (or `scene.seut['renderColorOverlay'] = 1` from script before `renderToggle = 'on'`). SEUT's default (`False`) gives
-the legacy blue filter matching older icons. If the user specifies another preferred style (legacy blue-grey,
-Keen-calibrated full colour below, custom paint/camera angle, or Icon Studio), follow that preference. 195 definitions
+the legacy blue filter matching older icons. 195 definitions
 changed their `<Icon>`, mostly to give small-grid blocks icons of their own (`SmallBattery.dds`, `beacon_small.dds`,
 `container_small.dds`), so render a small-grid variant its own icon too.
 

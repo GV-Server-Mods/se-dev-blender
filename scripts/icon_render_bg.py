@@ -49,6 +49,9 @@ BLUE = "--blue" in argv
 SCENE_STYLE = "--scene-style" in argv
 B5 = bpy.app.version >= (5, 0, 0)
 
+bad = [a for a in argv if a.startswith("--") and a not in ("--fit", "--subparts", "--blue", "--scene-style")]
+if bad:
+    sys.exit("Unknown option %s (known: --fit, --subparts, --blue, --scene-style)" % ", ".join(bad))
 if BLUE and SCENE_STYLE:
     sys.exit("Pass either --blue or --scene-style, not both")
 if FIT is not None and not 0 < FIT <= 1:
