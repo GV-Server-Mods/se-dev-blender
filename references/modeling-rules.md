@@ -19,7 +19,12 @@
   mounting face by recessing the field a few millimetres inside a rim and putting decals and pockets inside
   the recess [SOFT, applied on the gatling turret base].
 - Armor-style blocks sit flush with the cell faces so neighbours join without gaps. Functional blocks
-  usually keep a small inset on faces that do not need to touch [SOFT, vanilla convention].
+  usually keep a small inset on faces that do not need to touch [SOFT, vanilla convention]. Where a hull or
+  side pod should reach the cell walls while still carrying 1.5 mm decals and interaction detectors inside the
+  bounding box, target `half_cell - 0.004 m` (e.g. `1.246 m` on large grid). Anchor the weapon bore / centerline
+  and every dependent box, seam, bolt, and terminal height parametrically to `h_bore` (`1.250 m` = exact `Z = 0`
+  cell center on a 1-cell-tall large block) from Stage 1 so centering or widening never chases hardcoded heights
+  across builder scripts [SOFT].
 - Set the grid scale to match the block, since it also scales SBC values [HARD].
 
 - A main scene's -Y side is the block's front in game (the model's forward, -Z) [HARD: SEUT's export axes and a
@@ -81,6 +86,9 @@
 
 How to make a block read like Space Engineers (silhouette first, breaking up flat faces, tones, shaped
 mechanical parts, openings, equipment, bolts, wear, seams, decals and labels) is in `design-detailing.md`.
+Match secondary accessory complexity (sensors, masts, brackets) to the reference silhouette and the rest of the
+block: avoid both toy-like thin needles/fins and over-greebled micro-turrets with camera lenses when simple
+chamfered or cylindrical armored pods fit the design [SOFT, owner].
 
 ## Collision
 

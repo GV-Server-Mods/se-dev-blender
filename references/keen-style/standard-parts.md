@@ -32,6 +32,11 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
 | Use about two per block, on one to three sides (usually two) | 2 (1-4); on half the blocks one also sits on the top or bottom | 2 | 4 (2-6), on 4-6 sides, top and bottom included |
 | Use CockpitScreen_01-04 faces in a PaintedMetal_Darker or VeryDark bezel, sized to the block | survival kit 670 x 417, flat (the unit sits 78 mm back in a recess); medical room 400 x 213, tilted 10 degrees; turret control a 979 x 604 main and a 222 x 345 side screen, both tilted 18 degrees, plus two 174 x 290 on 45-degree chamfers; 1-4 per block | the same size (the small survival kit keeps 670 x 417) | no built-in screens |
 
+- **Flush debossed `Terminal` screen alternative** [HARD, inspected on `terminal_panel_cm.TIF`; owner]: when a
+  clean flush keypad is preferred over the bulky 3D vanilla keypad frame, carve a simple ~18 mm 45°-beveled
+  deboss into the hull plate and seat a single portrait `Terminal` screen quad (~146 × 250 mm, left-half UV crop
+  `u 0.015–0.530, v 0.052–0.990`) inside it (`references/bpy-recipes/decals.md`, "Flush vanilla `Terminal` keypad
+  screen").
 - **A large port on a small block** keeps the 1.36 m frame (1.34 m on the small survival kit), the shutter and the
   large bars, but can be much shallower (small cargo container below). The classic small medium cargo container
   (S_CargoContainerMedium) mixes 2 large and 2 small ports.

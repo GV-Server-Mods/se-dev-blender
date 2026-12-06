@@ -55,6 +55,21 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   straddles the wrap. Map only faces whose normal is within 60 degrees of radial; leave pocket walls on box
   UVs. A pole vertex gets each triangle's average angle, which leaves a tiny pinch at the very top. Check by
   listing edges between faces under 15 degrees apart whose two UVs differ; only the back seam should remain.
+- **Custom lengthwise UVs on lofted barrels/blades & planar sloped tips** [HARD, seen on notched barrel tips]:
+  a custom UV helper that maps `(co.y, r)` along a Y-axis barrel collapses any perpendicular end cap (`Y = const`)
+  into a zero-width 1D UV line, causing vertical dark streaks on flat step/muzzle faces. Always branch
+  `is_cap = abs(f.normal.y) > 0.72` and project caps in the local `(tang, radial)` plane. On stepped or notched
+  sloped tips, keep cross-section widths constant across the sloped nose so every side and slope quad stays
+  mathematically planar (simultaneous width taper + radial drop twists side quads into visible diagonal
+  triangulation creases), split multi-point flat step caps into quads, and set `WeightedNormal.weight = 100`
+  so flat beveled noses shade dead-flat.
+- **Axis-aligned circular cutouts into curved cylinders** [SOFT, verified on a 1.25 m cylindrical drum]: to bore
+  a clean circular recess facing straight along `±Y` or `±X` into a curved cylinder without boolean artifacts or
+  cylindrical shading pinches, split a rectangular wall patch around the opening so its outer perimeter has `N`
+  verts (e.g. 28), project a **uniform equal-angle** circle (`ang0 + 2*pi*k/N` — never rectangle-corner angles,
+  which leave flat chords at 45°) onto the exact cylinder equation `y = ym - sqrt(R² - x²)`, bridge the outer
+  quad collar in the hull material, and extrude the circle straight inward to a flat back plate in the darker
+  interior material with a light bevel weight (`~3.5 mm`) on the mouth and back rims only.
 - **Triangle budget** [HARD, measured on a large turret]: the first full detail pass reached about 74,000
   triangles, almost all from over-segmented round parts. Segment counts that still read smooth at play distance:
   48 around a 2 m radome (14 rows in its cap), 64 for 2.7 m turned rings, 40 for 0.5-1 m rings and drums, 28-32

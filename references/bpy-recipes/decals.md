@@ -16,9 +16,7 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   A flat hex decal alone reads as a pale sticker on dark metal (the sheet's colour is light grey, and the darker
   `Decals_Atlas_A_02` sheet used by `PanelingDarker` has the same light bolt row) [owner]. What worked: bolts of
   5 cm and up sit on a low 3D hex boss (about 16 mm; 10 mm read too thin [owner]; `Metal_Dull` so the boss
-  matches the decal's bare-metal head [owner: dark painted bosses did not match]) with the hex decal on top at about 90% of the boss top's width. The hex in the decal has its corners
-  on the decal's up axis, while a 6-segment cone has its first corner on local +X, so turn one of them 30 degrees
-  about the normal [HARD, the owner saw every head 30 degrees off]. Smaller bolts get head 3 (u
+  matches the decal's bare-metal head [owner: dark painted bosses did not match]) with the hex decal on top at about 90% of the boss top's width. `Decals #4` is a **flat-top** hex in pixel space (corners at 0/60/120/180/240/300 degrees, points on ±U and flats on ±V), while Blender 5.x `bmesh.ops.create_cone(segments=6)` places its corners at 30/90/150/210/270/330 degrees (+30° from +X) [HARD, verified against `Decals_Atlas_A_01_cm.TIF` and Blender 5.3; owner saw every head 30 degrees off]. Map a 6-vertex hex decal at angles `k * 60° + 30° + rot_deg` directly to the 6 exact UV corners `[(u1, vm), (um+0.5*du, v1), (um-0.5*du, v1), (u0, vm), (um-0.5*du, v0), (um+0.5*du, v0)]` for 0.0° corner-to-corner alignment with zero square-corner clipping. Smaller bolts get head 3 (u
   0.0635-0.0928, v 0.9697-0.999, a dome inside a recessed ring in the normal map) about 1.5 times their size
   underneath as a counterbore (cut it round the head where you can: the height between them orders nothing in
   game, see "Decal offset"). Fit each ring to its face: ray-cast 16 rim points down with a
@@ -114,3 +112,17 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   Check text direction in a render AND numerically when laying any sign or stencil: verify
   `(u_dir.cross(v_dir)).dot(normal_out) > 0` (right-handed UV tangent frame facing outward); a negative dot means
   the text reads mirrored backwards from outside and needs `u_dir` negated (or `u = u0 + u1 - u`).
+- **Circular decals on circular faces (`Atlas3` `#2`, `#4`, `#10`, etc.)** [SOFT, verified on breech caps, chin
+  sockets and capacitor drums]: a square quad on a circular face of radius `R` hits the bevel edge at
+  `diameter = R * sqrt(2)` (~70%) before transparent corners hang into empty air and trigger overhang design
+  faults. Build a 24- to 32-segment circular triangle fan instead, mapping ring point `a = 2*pi*k/N` directly to
+  `(um + du * cos(a), vm + dv * sin(a))` inside the region's square UV box (add `rot_deg` to the world basis
+  vectors if the piece needs rotation). That cleanly fills 94–96% of a circular face with zero overhang and no
+  faceted rim clipping (16 segments still showed visible chords on a 0.66 m cap; 24–32 read round).
+- **Flush vanilla `Terminal` keypad screen in a simple beveled deboss** [HARD, inspected on `terminal_panel_cm.TIF`
+  and vanilla `Pl_Keypad`]: `terminal_panel_cm.TIF` puts the front blue keypad screen only in the **left half**
+  of the sheet (`u = 0.015..0.530, v = 0.052..0.990`, portrait ~146 × 250 mm; the right half is side bevels and
+  `v < 0.04` bleeds blue across the bottom edge). When a clean flush keypad is wanted instead of a bulky
+  kitbashed 3D keypad frame, carve a simple ~18 mm deep 45°-beveled deboss directly into the armor quad, place
+  the `Terminal` quad 1.5 mm off the recessed back wall (`_section_1` + `detector_terminal_1`), and verify
+  `u_dir.cross(v_dir).dot(normal_out) > 0` so digits `1 2 3` read left-to-right from outside.
