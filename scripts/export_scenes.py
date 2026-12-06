@@ -37,7 +37,9 @@ import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
 
 SEC_SUFFIX_RE = re.compile(r"_section(_?\d+)?\.\d+$")
+DUMMY_SUFFIX_RE = re.compile(r"^muzzle_[A-Za-z0-9_]+\.\d+$")
 MWM_SEC_BAD_RE = re.compile(rb"[A-Za-z0-9_]+_section(?:_?[0-9]+)?\.[0-9]+")
+MWM_MUZ_BAD_RE = re.compile(rb"muzzle_[A-Za-z0-9_]+\.[0-9]+")
 
 for _m in [m for k, m in sys.modules.items() if k.endswith("seut_errors")]:
     _m.show_popup_report = lambda context, title, text: print("SEUT_POPUP", title, text)
@@ -139,17 +141,70 @@ def export_lods_base_names(sc, win, area, region):
             shutil.rmtree(tmp_mod, ignore_errors=True)
 
 
+def export_bs_base_dummies(sc, win, area, region):
+    """Re-export any BS collection containing suffixed `muzzle_*.001` empties with exact base dummy names."""
+    bss = [
+        c for c in sc.collection.children_recursive
+        if hasattr(c, "seut") and c.seut.scene is sc and c.seut.col_type == "bs"
+        and any(o.type == "EMPTY" and DUMMY_SUFFIX_RE.search(o.name) for o in c.objects)
+    ]
+    if not bss:
+        return
+    dst_dir = bpy.path.abspath(sc.seut.export_exportPath)
+    subtype = sc.seut.subtypeId
+    for bs_col in sorted(bss, key=lambda c: int(c.seut.type_index)):
+        bs_idx = int(bs_col.seut.type_index)
+        tmp_mod = tempfile.mkdtemp(prefix=f"seut_bs{bs_idx}_")
+        tmp_models = os.path.join(tmp_mod, "Models", subtype)
+        os.makedirs(tmp_models, exist_ok=True)
+        old_mod = sc.seut.mod_path
+        old_exp = sc.seut.export_exportPath
+        old_sbc = sc.seut.export_sbc_type
+        renames = []
+        try:
+            for o in [o for o in bs_col.objects if o.type == "EMPTY" and DUMMY_SUFFIX_RE.search(o.name)]:
+                base = re.sub(r"\.\d+$", "", o.name)
+                clash = bpy.data.objects.get(base)
+                if clash and clash != o:
+                    renames.append((clash, clash.name))
+                    clash.name = base + "__tmp"
+                renames.append((o, o.name))
+                o.name = base
+            sc.seut.mod_path = tmp_mod
+            sc.seut.export_exportPath = tmp_models
+            export(sc, "none", win, area, region)
+            src_mwm = os.path.join(tmp_models, f"{subtype}_BS{bs_idx}.mwm")
+            dst_mwm = os.path.join(dst_dir, f"{subtype}_BS{bs_idx}.mwm")
+            if os.path.isfile(src_mwm):
+                shutil.copy2(src_mwm, dst_mwm)
+                print(f"BS BASE DUMMIES: {os.path.basename(dst_mwm)} ({os.path.getsize(dst_mwm):,} B)")
+        finally:
+            for obj, old in reversed(renames):
+                obj.name = old
+            sc.seut.mod_path = old_mod
+            sc.seut.export_exportPath = old_exp
+            sc.seut.export_sbc_type = old_sbc
+            shutil.rmtree(tmp_mod, ignore_errors=True)
+
+
 def verify_exported_mwms(scenes, folders):
-    """Check for stray `.001` section names in exported MWMs and print dummy readback for each exported scene."""
+    """Check for stray `.001` section/muzzle names in exported MWMs and print dummy readback for each exported scene."""
     bad_secs = {}
+    bad_muzs = {}
     for d in folders:
         for f in sorted(glob.glob(os.path.join(d, "*.mwm"))):
-            hits = sorted(set(m.decode("ascii", "replace") for m in MWM_SEC_BAD_RE.findall(open(f, "rb").read())))
+            raw = open(f, "rb").read()
+            hits = sorted(set(m.decode("ascii", "replace") for m in MWM_SEC_BAD_RE.findall(raw)))
             if hits:
                 bad_secs[os.path.basename(f)] = hits
+            mhits = sorted(set(m.decode("ascii", "replace") for m in MWM_MUZ_BAD_RE.findall(raw)))
+            if mhits:
+                bad_muzs[os.path.basename(f)] = mhits
     if bad_secs:
         raise RuntimeError("EXPORTED MWM HAS SUFFIXED SECTION NAMES: %s" % bad_secs)
-    print("SECTION NAMES: OK (0 suffixed _section names in exported MWMs)")
+    if bad_muzs:
+        raise RuntimeError("EXPORTED MWM HAS SUFFIXED MUZZLE NAMES: %s" % bad_muzs)
+    print("SECTION & MUZZLE NAMES: OK (0 suffixed _section or muzzle_ names in exported MWMs)")
     for sc in scenes:
         mwm = os.path.join(bpy.path.abspath(sc.seut.export_exportPath), sc.seut.subtypeId + ".mwm")
         if os.path.isfile(mwm):
@@ -191,6 +246,7 @@ if __name__ == "__main__":
     for sc in todo:
         export(sc, sbc, win, area, region)
         export_lods_base_names(sc, win, area, region)
+        export_bs_base_dummies(sc, win, area, region)
     print("KEPT (only MwmBuilder's 16-byte block changed)", keep_unchanged(before))
     for d in folders:
         mwm_vs_blend.compare(d, scenes=[sc for sc in todo if bpy.path.abspath(sc.seut.export_exportPath) == d])
