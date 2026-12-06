@@ -9,7 +9,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Job | Tool |
 |---|---|
 | See a model after each change: any angle, close-up, grazing view, wireframe | The MCP's own `look`, otherwise `scripts/views.py`, live (sees unsaved edits) or background (the saved file). Not Blender Lab's screenshot or render tools |
-| Render a block icon | SE Icon Studio first; when it fails, `scripts/icon_render_bg.py`, background (`--subparts`, `--fit`); not SEUT's `icon_render_preview`, which opens a window per render |
+| Render a block icon | SE Icon Studio first; when it fails, `scripts/icon_render_bg.py`, background (full colour by default; `--subparts`, `--fit`, `--blue`, `--scene-style`); not SEUT's `icon_render_preview`, which opens a window per render |
 | Export: build the export mesh in memory, check it, export, fix LOD base section names, read back faces & dummies; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `shading_check.py`, `scene_checks.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`, `mwm_vs_blend.py`, `mwm_dummies.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
 | Check shading, custom normals, clamped bevels, decal UVs and coplanar z-fighting across Main and LODs | `scripts/shading_check.py`, background (`--strict`); also enforced by `export_scenes.py` and reported by `keen_check.py` |
 | Check collision, highlight detectors, hierarchy, ASCII names and LOD order | `scripts/scene_checks.py`, background (`--strict`); also enforced automatically by `export_scenes.py` |

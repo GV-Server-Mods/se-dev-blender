@@ -6,13 +6,19 @@ renderResolution), renders only the Main collection, and writes a PNG. Convert i
     texconv.exe <png> -ft DDS -f BC7_UNORM_SRGB -pmalpha -srgb -y -o <dir>
 The saved .blend is read, never written, so the options below change only this render.
 
-    blender.exe -b <file.blend> --python icon_render_bg.py -- <out.png> [resolution] [SubtypeId] [--subparts] [--fit [FILL]]
+    blender.exe -b <file.blend> --python icon_render_bg.py -- <out.png> [resolution] [SubtypeId] [--subparts] [--fit [FILL]] [--blue | --scene-style]
 
---subparts   instance every subpart empty to its subpart scene's Main collection, so a turret shows whole
-             (SEUT's own renderer shows the base only).
---fit FILL   ignore the saved zoom and empty location: centre the model and scale it so its longest side fills FILL
-             of the frame (above 0, at most 1; default 0.9, Keen's icons fill about 0.77), measured from small test
-             renders. The saved rotation still sets the angle.
+Renders in full colour by default (matching vanilla icons since Warfare III / 1.211 by muting SEUT's blue-filter
+nodes, even when the .blend keeps SEUT's default renderColorOverlay = False). Pass --blue or --scene-style to use
+another style.
+
+--subparts      instance every subpart empty to its subpart scene's Main collection, so a turret shows whole
+                (SEUT's own renderer shows the base only).
+--fit FILL      ignore the saved zoom and empty location: centre the model and scale it so its longest side fills FILL
+                of the frame (above 0, at most 1; default 0.9, Keen's icons fill about 0.77), measured from small test
+                renders. The saved rotation still sets the angle.
+--blue          apply SEUT's legacy blue-grey colour overlay (pre-Warfare III style).
+--scene-style   follow the .blend scene's saved renderColorOverlay setting instead of forcing full colour.
 
 Works on Blender 4.x (scene.node_tree compositor, as SEUT) and 5.x (compositing_node_group; the Composite and
 MixRGB nodes are gone; the engine is BLENDER_EEVEE again). The Render Layers node is pointed at the icon scene:
@@ -35,11 +41,16 @@ while i < len(argv):                       # positional args; flags and the --fi
     elif not a.startswith("--"):
         pos.append(a)
     i += 1
-OUT = pos[0]
+OUT = os.path.abspath(pos[0])
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 RES = int(pos[1]) if len(pos) > 1 else None
 SUB = pos[2] if len(pos) > 2 else None
+BLUE = "--blue" in argv
+SCENE_STYLE = "--scene-style" in argv
 B5 = bpy.app.version >= (5, 0, 0)
 
+if BLUE and SCENE_STYLE:
+    sys.exit("Pass either --blue or --scene-style, not both")
 if FIT is not None and not 0 < FIT <= 1:
     sys.exit("--fit FILL is a fraction of the frame, above 0 and at most 1 (got %g)" % FIT)
 
@@ -193,8 +204,9 @@ else:
     cc.midtones_gain, cc.shadows_gain = 2.0, 2.5
 rgb.outputs[0].default_value = (0.23074, 0.401978, 0.514918, 1)
 bc.inputs[1].default_value = bc.inputs[2].default_value = 0.35
+full_color = bool(s.renderColorOverlay) if SCENE_STYLE else not BLUE
 for n in (rgb, bw, comb):
-    n.mute = s.renderColorOverlay
+    n.mute = full_color
 
 r.resolution_x = r.resolution_y = RES or s.renderResolution
 r.use_compositing = True
@@ -203,4 +215,5 @@ bpy.ops.render.render(write_still=True, scene=sc.name)
 box = alpha_box(OUT, r.resolution_x) if FIT else None
 fill = "" if box is None else " fill %.2f, centre offset %+.3f %+.3f" % (
     max(box[1] - box[0], box[3] - box[2]), (box[0] + box[1]) / 2 - 0.5, (box[2] + box[3]) / 2 - 0.5)
-print("ICON", OUT, r.resolution_x, round(cam_data.lens, 1), d, tuple(s.renderEmptyRotation), s.renderColorOverlay, fill)
+print("ICON", OUT, r.resolution_x, round(cam_data.lens, 1), d, tuple(s.renderEmptyRotation),
+      "color" if full_color else "blue", fill)

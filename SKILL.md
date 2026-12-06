@@ -55,7 +55,8 @@ most bite while modelling). Read that file's full rules before the first export.
 5. **Collision** in `Collision - Main (...)`: at most 10 convex pieces inside the bounding box, rigid body Sphere,
    Capsule, Cylinder, Box or Convex Hull, cheapest first (`references/modeling-rules.md`).
 6. **LODs, build stages**, mountpoints, mirroring, interaction points (`references/pipeline.md`, stage 11); icons
-   in SE Icon Studio first, `scripts/icon_render_bg.py` when it fails (`references/bpy-recipes/icons.md`).
+   in full colour (or the user's preferred style): SE Icon Studio first, `scripts/icon_render_bg.py` when it fails
+   (`references/bpy-recipes/icons.md`).
 7. **Hard gate**: export, or offer to, only after `references/pipeline.md` stages 10 and 11 are done and logged
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
    z-fighting its scan would have caught]. Most failures: UVs, non-ASCII names, unapplied collision modifiers,
