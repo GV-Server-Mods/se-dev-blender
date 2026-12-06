@@ -1,14 +1,14 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png"><img src=".github/assets/banner-light.png" width="100%" alt="se-dev-blender: Model Space Engineers blocks in Blender."></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png"><img src=".github/assets/banner-light.png" width="100%" alt="se-dev-blender: Model and deploy blocks, props, icons, and characters for Space Engineers."></picture></p>
 
-# se-dev-blender: Space Engineers block modeling skill (Blender 4.x / 5.x)
+# se-dev-blender: Space Engineers modeling skill (Blender 4.x / 5.x)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Space Engineers](https://img.shields.io/badge/Space%20Engineers-v1-blue.svg)](https://www.spaceengineersgame.com/)
 
-An agent skill that helps AI coding assistants model, detail, check, and export Space Engineers (version 1)
-blocks, subparts, and props in Blender 4.x or 5.x — covering hard-surface modeling, driving a live Blender
-through a Blender MCP, matching reference images, measured blockouts, Keen's block style, vanilla materials
-and decals, icons, and `.mwm` export workflows using the third-party
+An agent skill that helps AI coding assistants model and deploy blocks, props, icons, and characters for Space
+Engineers (version 1) in Blender 4.x or 5.x — covering hard-surface modeling, driving a live Blender through a
+Blender MCP, matching reference images, measured blockouts, Keen's block style, vanilla materials and decals,
+icons, character and handheld animation outlines, and `.mwm` export workflows using the third-party
 [Space Engineers Utilities (SEUT)](https://github.com/enenra/space-engineers-utilities) add-on.
 
 Independent, unofficial skill; not affiliated with or endorsed by Keen Software House, SEUT, or SEUT's author.

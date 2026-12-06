@@ -1,15 +1,14 @@
 ---
 name: se-dev-blender
 description: >-
-  Model, detail, check, and export Space Engineers 1 blocks (armor or functional), subparts, and props in
-  Blender 4.x or 5.x: driving a live Blender through a Blender MCP (execute_blender_code, look,
-  get_scene_info), hard-surface modeling with bmesh and modifiers, matching reference images and blueprints,
-  measured blockouts, Keen block style, UVs on vanilla materials and decal atlases, emissive and paintable
-  materials, collision (HKT), LODs and build stages, mountpoints, mirroring, subparts and dummies, turret and
-  weapon models (ConveyorSorter, WeaponCore, ToolCore), interaction highlights, icons, and exporting to MWM
-  with the third-party SEUT addon (including SEUT E0xx / W0xx errors). Use it whenever the user mentions
-  making a block, armor piece, turret model, SE model, modeling from a picture, Blender MCP, icons, or
-  exporting to MWM.
+  Model and deploy blocks, props, icons, and characters for Space Engineers 1 in Blender 4.x or 5.x: driving a
+  live Blender through a Blender MCP (execute_blender_code, look, get_scene_info), hard-surface modeling with
+  bmesh and modifiers, matching reference images and blueprints, measured blockouts, Keen block style, UVs on
+  vanilla materials and decal atlases, emissive and paintable materials, collision (HKT), LODs and build stages,
+  mountpoints, mirroring, subparts and dummies, turret and weapon models (ConveyorSorter, WeaponCore, ToolCore),
+  interaction highlights, character/handheld animation outlines, icons, and exporting to MWM with the third-party
+  SEUT addon (including SEUT E0xx / W0xx errors). Use it whenever the user mentions making a block, armor piece,
+  turret model, character model, SE model, modeling from a picture, Blender MCP, icons, or exporting to MWM.
 license: MIT
 compatibility: Python 3.8 or later; Blender 4.x or 5.x (with the third-party SEUT addon for export); a Blender MCP for live work.
 ---

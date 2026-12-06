@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
   <title id="t">se-dev-blender</title>
-  <desc id="d">Agent skill. Model Space Engineers blocks, subparts and props in Blender.</desc>
+  <desc id="d">Agent skill. Model and deploy blocks, props, icons, and characters for Space Engineers.</desc>
   <defs>
     <linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d1117"/>
@@ -68,7 +68,7 @@
   <g font-family="'Segoe UI Variable Display','Segoe UI',Inter,'Helvetica Neue',Arial,sans-serif">
     <text x="80" y="330" font-size="16" font-weight="700" letter-spacing="3.2" fill="#3dd6b5">AGENT SKILL</text>
     <text x="74" y="404" font-size="76" font-weight="700" letter-spacing="-1.5" fill="#f0f6fc">se-dev-blender</text>
-    <text x="80" y="458" font-size="28" fill="#9da7b3">Model Space Engineers blocks,</text>
-    <text x="80" y="496" font-size="28" fill="#9da7b3">subparts and props in Blender.</text>
+    <text x="80" y="458" font-size="28" fill="#9da7b3">Model and deploy blocks, props,</text>
+    <text x="80" y="496" font-size="28" fill="#9da7b3">icons, and characters for Space Engineers.</text>
   </g>
 </svg>
