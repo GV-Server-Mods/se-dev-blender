@@ -5,27 +5,39 @@
 Run it in a fresh Blender for every export, never in bg_worker.py, and only once pipeline.md stages 10 and 11 are
 done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled. Steps:
 1. SEUT's error popup becomes a print (SEUT_POPUP lines): a popup crashes a background Blender (ui::popup_menu_end).
-2. export_prep.prepare(), then export_prep.check(): any finding stops it before anything is written.
+2. export_prep.prepare(), then export_prep.check(): shading, clamped bevels, decal UVs, coplanar z-fighting,
+   Main decal snap faults, collision, highlights, hierarchy/LOD/ASCII, triangles, degenerates, UVs. Any finding
+   stops it before anything is written.
 3. Each scene named, or every SEUT scene with a Main collection, subparts first: collision unhidden for the export
    ("Cannot edit hidden object"), export_deleteLooseFiles on, export_sbc_type from --sbc, else the scene's own.
+   Any LOD collection containing `_section*.001` highlight meshes is automatically re-exported into a scratch
+   folder with exact base `_section` names so LOD outlines stay intact in game.
 4. A file whose bytes changed only in one 16-byte block is put back as it was: MwmBuilder writes a new block into
    every file on every export [HARD, byte compare, 2026-12-02], so an unchanged LOD would otherwise show as changed.
-5. mwm_vs_blend.compare() on each export folder: no face missing.
+5. mwm_vs_blend.compare() on each export folder (no face missing), base-section `.001` check on every `.mwm`,
+   and mwm_dummies readback for every exported main `.mwm`.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
 import os
+import re
+import shutil
 import sys
+import tempfile
 
 import bpy
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-for _n in ("export_prep", "shading_check", "mwm_vs_blend", "mwm_mesh"):
+for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_mesh", "mwm_dummies"):
     sys.modules.pop(_n, None)
 import export_prep  # noqa: E402
+import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
+
+SEC_SUFFIX_RE = re.compile(r"_section(_?\d+)?\.\d+$")
+MWM_SEC_BAD_RE = re.compile(rb"[A-Za-z0-9_]+_section(?:_?[0-9]+)?\.[0-9]+")
 
 for _m in [m for k, m in sys.modules.items() if k.endswith("seut_errors")]:
     _m.show_popup_report = lambda context, title, text: print("SEUT_POPUP", title, text)
@@ -72,6 +84,78 @@ def export(sc, sbc, win, area, region):
             setattr(owner, attr, val)
 
 
+def export_lods_base_names(sc, win, area, region):
+    """Re-export any LOD containing `_section*.001` meshes into a scratch folder with exact base section names."""
+    lods = [
+        c for c in sc.collection.children_recursive
+        if hasattr(c, "seut") and c.seut.scene is sc and c.seut.col_type == "lod"
+        and any(o.type == "MESH" and SEC_SUFFIX_RE.search(o.name) for o in c.objects)
+    ]
+    if not lods:
+        return
+    dst_dir = bpy.path.abspath(sc.seut.export_exportPath)
+    subtype = sc.seut.subtypeId
+    for lod_col in sorted(lods, key=lambda c: int(c.seut.type_index)):
+        lod_idx = int(lod_col.seut.type_index)
+        tmp_mod = tempfile.mkdtemp(prefix=f"seut_lod{lod_idx}_")
+        tmp_models = os.path.join(tmp_mod, "Models", subtype)
+        os.makedirs(tmp_models, exist_ok=True)
+        old_mod = sc.seut.mod_path
+        old_exp = sc.seut.export_exportPath
+        old_sbc = sc.seut.export_sbc_type
+        renames = []
+        try:
+            for o in [o for o in lod_col.objects if o.type == "MESH" and SEC_SUFFIX_RE.search(o.name)]:
+                base = re.sub(r"\.\d+$", "", o.name)
+                clash = bpy.data.objects.get(base)
+                if clash and clash != o:
+                    renames.append((clash, clash.name, clash.data.name))
+                    clash.name = clash.data.name = base + "__tmp"
+                mclash = bpy.data.meshes.get(base)
+                if mclash and mclash != o.data:
+                    renames.append((None, mclash, mclash.name))
+                    mclash.name = base + "__tmpm"
+                renames.append((o, o.name, o.data.name))
+                o.name = base
+                o.data.name = base
+            sc.seut.mod_path = tmp_mod
+            sc.seut.export_exportPath = tmp_models
+            export(sc, "none", win, area, region)
+            src_mwm = os.path.join(tmp_models, f"{subtype}_LOD{lod_idx}.mwm")
+            dst_mwm = os.path.join(dst_dir, f"{subtype}_LOD{lod_idx}.mwm")
+            if os.path.isfile(src_mwm):
+                shutil.copy2(src_mwm, dst_mwm)
+                print(f"LOD BASE NAMES: {os.path.basename(dst_mwm)} ({os.path.getsize(dst_mwm):,} B)")
+        finally:
+            for obj, old, mname in reversed(renames):
+                if obj is None:
+                    old.name = mname
+                else:
+                    obj.name = old
+                    obj.data.name = mname
+            sc.seut.mod_path = old_mod
+            sc.seut.export_exportPath = old_exp
+            sc.seut.export_sbc_type = old_sbc
+            shutil.rmtree(tmp_mod, ignore_errors=True)
+
+
+def verify_exported_mwms(scenes, folders):
+    """Check for stray `.001` section names in exported MWMs and print dummy readback for each exported scene."""
+    bad_secs = {}
+    for d in folders:
+        for f in sorted(glob.glob(os.path.join(d, "*.mwm"))):
+            hits = sorted(set(m.decode("ascii", "replace") for m in MWM_SEC_BAD_RE.findall(open(f, "rb").read())))
+            if hits:
+                bad_secs[os.path.basename(f)] = hits
+    if bad_secs:
+        raise RuntimeError("EXPORTED MWM HAS SUFFIXED SECTION NAMES: %s" % bad_secs)
+    print("SECTION NAMES: OK (0 suffixed _section names in exported MWMs)")
+    for sc in scenes:
+        mwm = os.path.join(bpy.path.abspath(sc.seut.export_exportPath), sc.seut.subtypeId + ".mwm")
+        if os.path.isfile(mwm):
+            mwm_dummies.print_model(mwm)
+
+
 def keep_unchanged(before):
     kept = []
     for f, old in before.items():
@@ -106,6 +190,8 @@ if __name__ == "__main__":
     region = next(r for r in area.regions if r.type == "WINDOW")
     for sc in todo:
         export(sc, sbc, win, area, region)
+        export_lods_base_names(sc, win, area, region)
     print("KEPT (only MwmBuilder's 16-byte block changed)", keep_unchanged(before))
     for d in folders:
         mwm_vs_blend.compare(d, scenes=[sc for sc in todo if bpy.path.abspath(sc.seut.export_exportPath) == d])
+    verify_exported_mwms(todo, folders)

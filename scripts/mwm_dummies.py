@@ -104,6 +104,27 @@ def unit(vec):
     return tuple(v / length for v in vec)
 
 
+def print_model(path, blender_mode=None):
+    """Read and print one .mwm file's bounding box and dummies."""
+    version, box, dummies = read_model(path)
+    print("%s  (version %d, %d dummies)" % (path, version, len(dummies)))
+    if box:
+        size = [box[i + 3] - box[i] for i in range(3)]
+        print("  bounding box min %s max %s size %s" % (fmt(box[:3]), fmt(box[3:]), fmt(size)))
+    for name, m, data in dummies:
+        pos = m[12:15]
+        fwd = unit((-m[8], -m[9], -m[10]))
+        up = unit(m[4:7])
+        size = [math.sqrt(sum(v * v for v in m[r:r + 3])) for r in (0, 4, 8)]
+        extra = "  " + " ".join("%s=%s" % kv for kv in sorted(data.items())) if data else ""
+        print("  %s\n    pos %s  fwd %s  up %s  size %s%s" % (name, fmt(pos), fmt(fwd), fmt(up), fmt(size), extra))
+        if blender_mode:
+            conv = TO_BLENDER[blender_mode]
+            print("    blender %s: pos %s  fwd %s  up %s" % (
+                blender_mode, fmt(conv(*pos)), fmt(conv(*fwd)), fmt(conv(*up))))
+    print()
+
+
 def main():
     for s in (sys.stdout, sys.stderr):  # a Windows pipe is cp1252; reference text is not
         try:
@@ -115,23 +136,7 @@ def main():
     parser.add_argument("--blender", choices=sorted(TO_BLENDER))
     args = parser.parse_args()
     for path in args.models:
-        version, box, dummies = read_model(path)
-        print("%s  (version %d, %d dummies)" % (path, version, len(dummies)))
-        if box:
-            size = [box[i + 3] - box[i] for i in range(3)]
-            print("  bounding box min %s max %s size %s" % (fmt(box[:3]), fmt(box[3:]), fmt(size)))
-        for name, m, data in dummies:
-            pos = m[12:15]
-            fwd = unit((-m[8], -m[9], -m[10]))
-            up = unit(m[4:7])
-            size = [math.sqrt(sum(v * v for v in m[r:r + 3])) for r in (0, 4, 8)]
-            extra = "  " + " ".join("%s=%s" % kv for kv in sorted(data.items())) if data else ""
-            print("  %s\n    pos %s  fwd %s  up %s  size %s%s" % (name, fmt(pos), fmt(fwd), fmt(up), fmt(size), extra))
-            if args.blender:
-                conv = TO_BLENDER[args.blender]
-                print("    blender %s: pos %s  fwd %s  up %s" % (
-                    args.blender, fmt(conv(*pos)), fmt(conv(*fwd)), fmt(conv(*up))))
-        print()
+        print_model(path, args.blender)
 
 
 if __name__ == "__main__":

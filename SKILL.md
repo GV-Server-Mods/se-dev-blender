@@ -60,8 +60,9 @@ most bite while modelling). Read that file's full rules before the first export.
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
    z-fighting its scan would have caught]. Most failures: UVs, non-ASCII names, unapplied collision modifiers,
    geometry outside the bounding box.
-8. **Export** with `scripts/export_scenes.py` (it leaves LOD `.001` section names:
-   `references/bpy-recipes/export.md`), then give the user in-game test steps: only they can load it. Debug Draw
+8. **Export** with `scripts/export_scenes.py` (enforces shading, clamped bevels, decal UVs/snap, z-fighting,
+   collision, highlights, hierarchy/LODs, auto-fixes LOD base `_section` names, and prints `mwm_dummies.py`
+   readback), then give the user in-game test steps: only they can load it. Debug Draw
    "Reload models" covers mesh and texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or
    collision change, tell them to restart the game. More: `references/export-and-test.md`.
 

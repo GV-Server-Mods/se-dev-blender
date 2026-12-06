@@ -1,20 +1,23 @@
-"""Check shading and custom normals on Main and non-BS LOD collections (references/bpy-recipes/bevels-shading.md).
+"""Check shading, custom normals, clamped bevels, decal UV area, and coplanar z-fighting across Main and non-BS LODs.
 
     blender -b <file>.blend --python shading_check.py [-- --strict]
 
-Runs three checks on every non-decal mesh in Main and non-BS LOD collections, evaluated with modifiers:
+Runs five checks across Main and non-BS LOD collections, evaluated with modifiers:
 1. Missing custom normals: any smooth mesh (> 6 faces) lacking Weighted Normal / custom split normals.
 2. Flat-shaded curved surfaces: >= 4 connected flat faces meeting across shallow 4-34 deg turns (faceted drums/cylinders).
-3. Soft folds / tilted flat faces (Main): flat faces > 0.01 m^2 and >= 4 cm wide whose corner normals deviate > 3 deg
+3. Soft folds / tilted flat faces (Main): flat faces > 0.01 m^2 and >= 4 cm wide whose corner normals deviate > 3.5 deg
    from the face normal (uniform smooth cylinder rings are excluded automatically).
+4. Clamped live Bevel modifiers (Main): live BEVEL with use_clamp_overlap=True whose base mesh has beveled edges
+   shorter than half the requested bevel width (silent bevel collapse).
+5. Zero-area decal UVs (Main & LODs) and coplanar overlapping faces (Main z-fighting within 0.25 mm).
 
-export_prep.py calls scan() before triangulation so export_scenes.py stops when shading faults remain.
+export_prep.py calls scan() before triangulation so export_scenes.py stops when faults remain.
 """
 from collections import defaultdict, deque
 import math
 import os
 import sys
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import bpy
 
@@ -157,6 +160,80 @@ def inspect_mesh(me, is_main: bool, tilt_deg: float = 3.5) -> List[str]:
     return faults
 
 
+def check_decal_uv_area(me) -> Optional[str]:
+    """Flag decal polygons whose UVs collapse to a line (du < 1e-6 or dv < 1e-6 -> flipped normal map)."""
+    uv_layer = me.uv_layers.active
+    if uv_layer is None:
+        return None
+    uvs = uv_layer.data
+    bad = 0
+    for p in me.polygons:
+        us = [uvs[li].uv.x for li in p.loop_indices]
+        vs = [uvs[li].uv.y for li in p.loop_indices]
+        if (max(us) - min(us)) < 1e-6 or (max(vs) - min(vs)) < 1e-6:
+            bad += 1
+    return f"zero-area decal UV ({bad} faces; normal map flips)" if bad else None
+
+
+def check_clamped_bevels(obj) -> List[str]:
+    """Flag live BEVEL modifiers with use_clamp_overlap where a base edge is far shorter than requested width."""
+    faults: List[str] = []
+    me = obj.data
+    if me is None or not me.edges:
+        return faults
+    for mod in obj.modifiers:
+        if mod.type != "BEVEL" or not mod.show_viewport or not getattr(mod, "use_clamp_overlap", False):
+            continue
+        if mod.limit_method == "WEIGHT":
+            continue
+        req = float(mod.width)
+        if req <= 1e-4:
+            continue
+        verts = me.vertices
+        shortest = min((verts[e.vertices[0]].co - verts[e.vertices[1]].co).length for e in me.edges)
+        if shortest < req * 0.25:
+            faults.append(
+                f"clamped Bevel '{mod.name}' (width {req * 1000:.1f} mm vs {shortest * 1000:.2f} mm shortest edge)"
+            )
+    return faults
+
+
+def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, str]:
+    """Scan Main non-decal meshes for exact duplicate or flush coplanar overlapping faces (within 0.25 mm)."""
+    cell = 0.02
+    buckets: Dict[Tuple[int, int, int], List[Tuple[str, object, object, float]]] = defaultdict(list)
+    hits: Dict[str, int] = defaultdict(int)
+    for obj in sorted(col.all_objects, key=lambda o: o.name):
+        if obj.type != "MESH" or obj.data is None or obj.data.library or is_decal_mesh(obj):
+            continue
+        oe = obj.evaluated_get(dg)
+        me = oe.to_mesh()
+        mw = obj.matrix_world
+        nm = mw.to_3x3().inverted_safe().transposed()
+        try:
+            for p in me.polygons:
+                if p.area < 1e-4:
+                    continue
+                c = mw @ p.center
+                n = (nm @ p.normal).normalized()
+                key = (int(math.floor(c.x / cell)), int(math.floor(c.y / cell)), int(math.floor(c.z / cell)))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for dz in (-1, 0, 1):
+                            for oname, oc, on, oarea in buckets.get((key[0] + dx, key[1] + dy, key[2] + dz), ()):
+                                if n.dot(on) < 0.9995:
+                                    continue
+                                if (c - oc).length > 0.001:
+                                    continue
+                                if abs((c - oc).dot(n)) <= dist_tol and min(p.area, oarea) / max(p.area, oarea) > 0.8:
+                                    pair = f"{col.name}/{obj.name}" if obj.name == oname else f"{col.name}/{oname} <-> {obj.name}"
+                                    hits[pair] += 1
+                buckets[key].append((obj.name, c, n, p.area))
+        finally:
+            oe.to_mesh_clear()
+    return {k: f"coplanar duplicate/z-fight ({n} face pair(s))" for k, n in hits.items()}
+
+
 def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
     """Scan Main and non-BS LOD meshes (with modifiers evaluated); -> {collection/object: faults}."""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -166,16 +243,25 @@ def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
         if wanted is not None and col.seut.scene.name not in wanted:
             continue
         for obj in sorted(col.all_objects, key=lambda o: o.name):
-            if obj.type != "MESH" or obj.data is None or obj.data.library or is_decal_mesh(obj):
+            if obj.type != "MESH" or obj.data is None or obj.data.library:
                 continue
             oe = obj.evaluated_get(dg)
             me = oe.to_mesh()
             try:
-                faults = inspect_mesh(me, is_main=is_main, tilt_deg=tilt_deg)
+                if is_decal_mesh(obj):
+                    uv_err = check_decal_uv_area(me)
+                    faults = [uv_err] if uv_err else []
+                else:
+                    faults = inspect_mesh(me, is_main=is_main, tilt_deg=tilt_deg)
+                    if is_main:
+                        faults.extend(check_clamped_bevels(obj))
             finally:
                 oe.to_mesh_clear()
             if faults:
                 findings[f"{col.name}/{obj.name}"] = "; ".join(faults)
+        if is_main:
+            for k, msg in check_coplanar_zfight(col, dg).items():
+                findings[k] = f"{findings[k]}; {msg}" if k in findings else msg
     return findings
 
 

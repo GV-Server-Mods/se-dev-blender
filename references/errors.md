@@ -97,8 +97,10 @@ Calls fail with "Connection to Blender lost" / WinError 10054, or `get_addon_sta
      inventory) sits inside the block cell whose face carries the port, offset from that cell's centre toward the
      neighbour [HARD, game code] (`references/interaction-highlights.md`, "Conveyor connection points").
 5. Each exported collection has one unparented top-level object (E031); LOD indexes continuous (E006) and
-   distances increasing (E011). `scripts/shading_check.py` passes with zero faults across `Main` and non-BS `LOD*`
-   (enforced automatically by `scripts/export_scenes.py`).
+   distances increasing (E011). `scripts/shading_check.py` (shading, custom normals, clamped bevels, decal UV area,
+   coplanar z-fighting) and `scripts/scene_checks.py` (collision, highlights, hierarchy, ASCII, LODs) both pass
+   with zero faults — enforced automatically by `scripts/export_scenes.py`, which also fixes LOD base `_section`
+   names and prints `scripts/mwm_dummies.py` readback.
 6. Paths: Export Folder contains `Models\` (E014), Mod folder set and model path inside it (E045),
    MwmBuilder and Havok paths valid in Addon Preferences (E012, E013).
 7. Decal seams, on the whole model and not only the decals you laid: every T-join pointed, every corner mitred,

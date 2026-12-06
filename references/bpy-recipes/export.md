@@ -40,7 +40,8 @@ SEUT error popup crashes a background Blender (`ui::popup_menu_end`), so the too
 
 ### Base section names on the LODs [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]
 
-`scripts/export_scenes.py` does not do this. Object names are
+`scripts/export_scenes.py` runs this pass automatically for any LOD holding `_section*.001` meshes and verifies
+that zero `.001` suffixes remain in the exported `.mwm` files. For manual exports, object names are
 unique across the file, so a LOD's copy of `Tubes_section_01` is `Tubes_section_01.001`, and SEUT writes that
 into the LOD `.mwm`. Export once into a scratch mod folder per LOD, with that LOD's section objects (and their
 meshes) renamed to the base name and the Main or other-LOD objects holding the name moved aside, restore the
