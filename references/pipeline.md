@@ -61,7 +61,7 @@ needs only stages 1, 2 and 7 to 13.
     missing. Done when the user has loaded it in game
     and aimed at every interaction point up to the rim of its mesh: the outline shows, the terminal or inventory
     opens, and a conveyor placed against each port connects.
-13. **Icon**: SE Icon Studio first, then `scripts/icon_render_bg.py` in a background Blender when it fails or the block needs Blender (`references/bpy-recipes/icons.md`, "Icons").
+13. **Icon**: full colour (vanilla Warfare III style) unless the user prefers another style — SE Icon Studio first, then `scripts/icon_render_bg.py` in a background Blender when it fails or the block needs Blender (`references/bpy-recipes/icons.md`, "Icons").
 14. **Publish** to the Workshop (`setup.md`, "Publishing to the Workshop").
 
 ## Builders, editors and the freeze

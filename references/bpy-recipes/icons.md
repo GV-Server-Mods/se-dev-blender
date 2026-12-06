@@ -4,25 +4,34 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 
 ## Icons
 
-Try Keen's SE Icon Studio first ("Icon style and SE Icon Studio"); it is hit and miss [owner, 2026-12-05]. Render
-in Blender when it fails (a crash, a freeze, or a wrong icon) or when that section names Blender for the block
-(animated subparts beyond azimuth and elevation, `.mwm` files older than `01157001`). In Blender, render in a
-background Blender with `scripts/icon_render_bg.py` ("Icons without a window"): it leaves the user's Blender alone.
-SEUT's own `icon_render_preview` is the last fallback; it adds a window to the user's Blender with each render
-[owner: about ten piled up in one session]. Both Blender routes use SEUT's rig and compositor. A SEUT-rendered icon
-loads in game [owner, crate 2].
+Vanilla icons since Warfare III (1.211) are **full colour** with no blue filter ("Icon style and SE Icon Studio"),
+so render new icons in full colour by default unless the user specifies another preferred style (for example, legacy
+blue-grey with `--blue`, Keen-matched lighting below, or a custom paint/lighting look). Try Keen's SE Icon Studio
+first ("Icon style and SE Icon Studio"); it is hit and miss [owner, 2026-12-05]. Render in Blender when it fails
+(a crash, a freeze, or a wrong icon) or when that section names Blender for the block (animated subparts beyond
+azimuth and elevation, `.mwm` files older than `01157001`). In Blender, render in a background Blender with
+`scripts/icon_render_bg.py` ("Icons without a window"): it leaves the user's Blender alone. SEUT's own
+`icon_render_preview` is the last fallback; it adds a window to the user's Blender with each render [owner: about ten
+piled up in one session]. Both Blender routes use SEUT's rig and compositor. A SEUT-rendered icon loads in game
+[owner, crate 2].
 
 ### Icons without a window: scripts/icon_render_bg.py
 
 [HARD, tested] Render the saved .blend in a background Blender:
-`blender.exe -b <file.blend> --python <skill>/scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]]`.
-It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes
-the .blend. `--subparts` instances every subpart empty to its subpart scene's Main for this render, so a turret
-shows whole (what step 4 of "SEUT's icon renderer" does by hand, without touching the file). `--fit` ignores the
-saved zoom and empty location: it centres the model and sets the lens so its longest side fills FILL of the frame
-(default 0.9), measured from 128 px test renders, and prints the fill and centre offset of the result; the saved
-rotation still sets the angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a fixed gun and a turret with two nested
-subparts, blue filter and full colour; fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the
+`blender.exe -b <file.blend> --python <skill>/scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]] [--blue | --scene-style]`.
+It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes the
+.blend. By default it renders in **full colour** (muting SEUT's blue-filter nodes even when the `.blend` still has
+SEUT's default `renderColorOverlay = False`). Pass `--blue` for SEUT's legacy blue-grey overlay, or `--scene-style`
+to follow the `.blend` scene's saved `renderColorOverlay` setting instead. `<out.png>` is resolved with
+`os.path.abspath`, so relative output paths write relative to the current working directory. If the user asks for a
+specific style (legacy blue-grey, Keen-matched calibration under "Full colour that matches Keen's icons", custom
+paint, or custom framing), follow that preference. `--subparts` instances every subpart empty to its subpart
+scene's Main for this render, so a turret shows whole (what step 4 of "SEUT's icon renderer" does by hand, without
+touching the file). `--fit` ignores the saved zoom and empty location: it centres the model and sets the lens so its
+longest side fills FILL of the frame (default 0.9), measured from 128 px test renders, and prints the fill and
+centre offset of the result; the saved rotation still sets the angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a
+fixed gun, a cargo container, and a turret with two nested subparts; default full colour, `--blue`, and `--scene-style`;
+fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the
 compositor is a node group (`scene.compositing_node_group`; `scene.node_tree`, the Composite node and MixRGB are
 gone) and the engine is `BLENDER_EEVEE`; the script builds the same tree either way. Point the Render Layers node's
 `scene` at the icon scene: left alone it renders the file's active scene, which in a turret file was a subpart scene
@@ -49,9 +58,15 @@ render) and writes `<SubtypeId>.dds`, converted by SEUT's own texture converter 
 
 1. `scene.render.filepath = r"<mod>\Textures\GUI\Icons" + "\\"` (it must contain `Textures`; the folder is
    created if missing). The operator refuses to run while the path is still `/tmp\`.
-2. `scene.seut.render_output_type = 'dds'` (or `'png'`), `renderResolution = 128`, optionally
-   `renderColorOverlay`, `renderZoom`, `renderDistance`, `renderEmptyLocation`, `renderEmptyRotation` to
-   frame the shot (they move the `Icon Render` empty and camera).
+2. `scene.seut.render_output_type = 'dds'` (or `'png'`), `renderResolution = 128`, `renderZoom`, `renderDistance`,
+   `renderEmptyLocation`, `renderEmptyRotation` to frame the shot (they move the `Icon Render` empty and camera), and
+   full colour unless the user prefers the legacy blue style: SEUT defaults `renderColorOverlay` to `False` (blue
+   overlay on; UI checkbox inverted via `invert_checkbox=True` in `seut_pt_toolbar.py` [HARD, read in SEUT 1.2.1
+   source]), so set `renderColorOverlay = True` for full colour. Note: `renderColorOverlay`'s update callback reads
+   `scene.node_tree.nodes['RGB']`, so assigning `scene.seut.renderColorOverlay = True` from script before
+   `renderToggle = 'on'` (or at all on Blender 5.x, where `scene.node_tree` is gone) raises `AttributeError`/`KeyError`;
+   write `scene.seut['renderColorOverlay'] = 1` instead when setting it in a build script [HARD, read in SEUT 1.2.1
+   `seut_scene.py`, tested on Blender 5.2.1].
 3. `scene.seut.renderToggle = 'on'` with a 3D viewport context override (as for export). Turning it on also
    activates every other scene's render setup (the video author calls that an unfortunate side effect; it
    does no damage). `look` through the `ICON` camera to check the framing (`views.py`: `views=["camera"]`).
@@ -91,11 +106,14 @@ Run on scratch block `S4Test` [HARD, tested]. The Pillow route (render a PNG,
 ### Icon style and SE Icon Studio
 
 Icon style [HARD, game files]: Warfare III (1.211, 2026-11-16) rewrote 1,136 of the 1,279 files in
-`Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. So set
-`renderColorOverlay = True` for new blocks, which skips SEUT's blue conversion nodes; the blue filter, SEUT's
-default, now matches only the old icons. 195 definitions changed their `<Icon>`, mostly to give small-grid blocks
-icons of their own (`SmallBattery.dds`, `beacon_small.dds`, `container_small.dds`), so render a small-grid variant
-its own icon too.
+`Textures\GUI\Icons\Cubes`, all 128 x 128 BC7 sRGB with 8 mips, full colour with no blue filter. Accordingly,
+`scripts/icon_render_bg.py` renders full colour by default (`--blue` for the legacy blue-grey style, `--scene-style`
+to read the `.blend`'s saved setting); when using SEUT's own `icon_render_preview`, set `renderColorOverlay = True`
+(or `scene.seut['renderColorOverlay'] = 1` from script before `renderToggle = 'on'`). SEUT's default (`False`) gives
+the legacy blue filter matching older icons. If the user specifies another preferred style (legacy blue-grey,
+Keen-calibrated full colour below, custom paint/camera angle, or Icon Studio), follow that preference. 195 definitions
+changed their `<Icon>`, mostly to give small-grid blocks icons of their own (`SmallBattery.dds`, `beacon_small.dds`,
+`container_small.dds`), so render a small-grid variant its own icon too.
 
 **SE Icon Studio**, Keen's icon tool [HARD, read in its files; the owner's runs below]: new in the
 ModSDK on 2026-11-16 as `Tools\SEIconStudio\SEIconStudio.exe` (a Godot app with SE's shaders ported). Keen's
