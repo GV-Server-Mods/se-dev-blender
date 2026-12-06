@@ -25,27 +25,21 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   same Weighted Normal modifier (`FACE_AREA`, weight 100, `keep_sharp`) to every bevelled part, boxes
   included, then run the shading check below.
 - **Shading check** [HARD, run on every part of a large turret; the owner saw each fault below in solid view]:
-  for every mesh in the scene, evaluated with its modifiers, take each face over 0.01 m² that is at least 4 cm
-  wide (area over longest edge; narrower faces are bevel strips and modelled rounds, which turn on purpose) and
-  find the largest angle between its corner normals and its face normal. Flat faces should read under 1-2
-  degrees; round parts, and decals laid on them, show their facet step (5.6 degrees on 64 sides). Check every
-  moving group, the fixed base included.
+  run `blender -b <file>.blend --python <skill>/scripts/shading_check.py -- --strict` (also enforced automatically
+  by `scripts/export_prep.py` / `scripts/export_scenes.py` before export and reported by `scripts/keen_check.py`).
+  On `Main` and non-BS `LOD*` collections (evaluated with modifiers), it checks:
+  1. **Missing custom normals**: any smooth mesh (> 6 faces) lacking `WeightedNormal` / custom split normals.
+  2. **Flat-shaded curved surfaces**: `>= 4` connected flat faces meeting across shallow `4-34` degree turns (faceted
+     drums/cylinders on `Main` or hand-built far LODs).
+  3. **Flat-face tilt / soft folds (`Main`)**: flat faces over `0.01 m²` and at least `4 cm` wide (area over longest
+     edge; uniform smooth cylinder rings excluded) whose corner normals deviate over `3.5` degrees from the face normal.
 
-  ```python
-  dg = bpy.context.evaluated_depsgraph_get(); bad = []
-  for o in [o for o in bpy.context.scene.objects if o.type == 'MESH']:
-      oe = o.evaluated_get(dg); me = oe.to_mesh()
-      for p in [p for p in me.polygons if p.area > 0.01]:
-          v = [me.vertices[i].co for i in p.vertices]
-          if p.area / max((a - b).length for a, b in zip(v, v[1:] + v[:1])) > 0.04:
-              dev = max(math.degrees(me.corner_normals[i].vector.angle(p.normal, 0)) for i in p.loop_indices)
-              if dev > 2:
-                  bad.append((o.name, round(dev, 1), round(p.area, 3), tuple(p.center)))
-      oe.to_mesh_clear()
-  ```
+  **LOD shading**: apply `shade_smooth` + `set_sharp_from_angle` (`30` degrees on decimated `LOD1`/`LOD2`, `35` degrees
+  on 12-sided curved `LOD3`) + `WeightedNormal` (`FACE_AREA`, weight 100, `keep_sharp`) on every non-BS LOD shell
+  instead of `EdgeSplit` alone, so LODs keep smooth curves and weighted flat normals matching `Main`. Build stages
+  (`BS1..BS3`) stay flat-shaded `Construction`.
 
-  Count the hits per object: round parts and the decals on them return many at their facet step; any hit on a
-  flat part is a fault. To see what the user sees, render their exact view: read the 3D viewport's `region_3d` (`view_location`,
+  To see what the user sees, render their exact view: read the 3D viewport's `region_3d` (`view_location`,
   `view_rotation`, `view_distance`), put a camera at `view_location + view_rotation @ (0, 0, view_distance)`
   and render with Workbench using their `shading.light` and `studio_light`, with cavity and shadows off.
   Faults found and their fixes:

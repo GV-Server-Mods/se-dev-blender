@@ -22,7 +22,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-for _n in ("export_prep", "mwm_vs_blend", "mwm_mesh"):
+for _n in ("export_prep", "shading_check", "mwm_vs_blend", "mwm_mesh"):
     sys.modules.pop(_n, None)
 import export_prep  # noqa: E402
 import mwm_vs_blend  # noqa: E402

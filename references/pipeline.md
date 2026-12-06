@@ -25,9 +25,11 @@ needs only stages 1, 2 and 7 to 13.
    Bevels stay live modifiers until stage 10 applies them (rule 4 under "Builders, editors and the freeze").
    Each interaction point's mesh is built with the part that carries it, as its own object with its detector
    (`references/interaction-highlights/build-steps.md`, "Build steps", step 1).
-5. **Shading check.** Done when no flat face wider than about 4 cm shades more than 1-2 degrees off its own normal
-   (`references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is silently clamped by
-   `use_clamp_overlap`, and `scripts/keen_check.py` reports no unintended WARNs (`references/keen-style.md`, "Checking a model"). Some fixes add or move geometry, so this comes before decals.
+5. **Shading check.** Run `scripts/shading_check.py` (`--strict`). Done when it passes with zero faults across
+   `Main` (no flat-face tilt / soft fold > 3.5 degrees, no flat-shaded curved surfaces, every smooth mesh carrying
+   weighted/custom normals; `references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is
+   silently clamped by `use_clamp_overlap`, and `scripts/keen_check.py` reports no unintended WARNs
+   (`references/keen-style.md`, "Checking a model"). Some fixes add or move geometry, so this comes before decals.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find
    which heavy parts carry decals, count decal vertices within 6 mm of each part (`BVHTree.find_nearest`)
@@ -47,7 +49,9 @@ needs only stages 1, 2 and 7 to 13.
        duplicate faces by script and fix every other find by hand (`references/bpy-recipes/shaped-parts.md`, "Whole-model z-fight scan"
        and "Fixing a flush pair").
     2. Seam ends: every free decal seam end square, as Keen ends them (`references/atlas-regions/seams.md`, "Joins and ends").
-    3. LODs and build stages, rebuilt from Main.
+    3. LODs and build stages, rebuilt from Main. Give every non-BS LOD shell `shade_smooth` + `set_sharp_from_angle`
+       + `WeightedNormal` (`FACE_AREA`, weight 100, `keep_sharp`) — not `EdgeSplit` alone — and smooth curved bodies
+       on hand-built far LODs (`LOD3`). Verify with `scripts/shading_check.py` (enforced by `export_scenes.py`).
     The .blend keeps its faces as modelled: triangles, degenerate faces and the decal snap happen in memory at
     export (stage 12), so they can never be stale or make the file hard to edit.
 11. **Collision, mountpoints, mirroring, interaction points** (`modeling-rules.md`, `interaction-highlights.md`).

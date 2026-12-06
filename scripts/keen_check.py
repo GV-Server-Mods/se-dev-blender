@@ -1344,6 +1344,17 @@ def main():
     if '--survey-only' in argv:
         return
     report(S, argv)
+    if '--model' not in argv:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import shading_check  # noqa: E402
+        sh_faults = shading_check.scan(scenes=[S['name']])
+        if sh_faults:
+            print('\nSHADING WARN (%d mesh(es) — fix before freeze/export):' % len(sh_faults))
+            for k, msg in sorted(sh_faults.items()):
+                print('  WARN  %s: %s' % (k, msg))
+        else:
+            print('\nSHADING PASS (0 faults on Main & LODs)')
 
 
 if __name__ == '__main__':

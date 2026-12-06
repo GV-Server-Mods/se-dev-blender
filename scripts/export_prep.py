@@ -20,12 +20,14 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-for _n in ("triangulate", "drop_degenerate"):     # a worker may cache a stale copy or a project's own tool
+for _n in ("triangulate", "drop_degenerate", "shading_check"):     # a worker may cache a stale copy or a project's own tool
     sys.modules.pop(_n, None)
 import triangulate  # noqa: E402
 import drop_degenerate  # noqa: E402
+import shading_check  # noqa: E402
 
 _SNAP = {}
+_LAST_SHADING = None
 
 
 def _snap_ns():
@@ -37,8 +39,11 @@ def _snap_ns():
 
 
 def prepare(log=print):
-    """Triangles, then degenerate faces, then the decal snap, in memory. -> {step: summary}."""
+    """Shading scan (before triangulation writes custom normals), then triangles, degenerate faces, decal snap. -> {step: summary}."""
+    global _LAST_SHADING
     out = {}
+    _LAST_SHADING = shading_check.scan()
+    out["shading"] = "%d fault(s)" % len(_LAST_SHADING) if _LAST_SHADING else "0 faults"
     todo = [me for me in triangulate.exported_meshes() if any(p.loop_total > 3 for p in me.polygons)]
     n0 = n1 = 0
     for me in todo:
@@ -89,4 +94,7 @@ def check():
                 if uv is None or not any(d.uv.x or d.uv.y for d in uv.data):
                     bad_uv[o.name] = "no UVs" if uv is None else "all UVs at (0, 0)"
     found["UVs missing or all at (0, 0) (E032, E042, E044)"] = bad_uv
+    found["shading / normals (scripts/shading_check.py)"] = (
+        dict(_LAST_SHADING) if _LAST_SHADING is not None else shading_check.scan()
+    )
     return found
