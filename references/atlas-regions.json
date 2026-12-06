@@ -5922,9 +5922,9 @@
     "v1": 0.3955,
     "w_px": 895,
     "h_px": 106,
-    "piece": "chain strip: interlocking dog-bone links between two thin rails",
+    "piece": "zipper strip: interlocking clothes-zipper teeth between two thin rails (do not pitch as a mechanical chain/rail)",
     "inside": false,
-    "tags": "pattern strip machine trim fixed"
+    "tags": "pattern strip trim fixed"
    },
    {
     "id": 37,
