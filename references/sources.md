@@ -21,7 +21,9 @@ This file is split so each part stays small. Open the part that holds the sectio
   base section names on the LODs (2026-11-26), export from a background Blender and the render that saves nothing
   (2026-11-29), `scripts/views.py` (2026-11-30), Import Complete with plural `Constructions`, the
   `keen_vanilla_rules.py` re-survey and the boolean cutter-UV rerun (2026-12-01), the export and check scripts
-  (2026-12-02 and 03; `references/sources/wikis-materials-export.md`, "Export, import, SBC and LODs").
+  (2026-12-02 and 03; `references/sources/wikis-materials-export.md`, "Export, import, SBC and LODs"), and
+  `export_scenes.py` writing a build stage's `muzzle_a.001` dummy as `muzzle_a` (background export of a scratch
+  scene, 2026-12-06).
 - MCPs: a community `mcp-for-blender` (Blender 4.5 and 5.3) and Blender Lab's MCP 1.0.3 (Blender 5.3).
 - Game and ModSDK: the first surveys read the SDK files of 2026-10-18; the Warfare III notes and the rebuilt
   `keen-rules.json` read 1.211 (game and ModSDK of 2026-11-16).
