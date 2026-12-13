@@ -44,3 +44,8 @@ opaque decals overlap, the higher one does not win: draw order decides. Cut the 
 instead: a plate with a round hole round a ring, a ring with a hole round a centre button, all at the same height.
 (A ring 0.8 mm above a plate broke into wedges in game [owner]; the vertex rounding caused that, and it still
 did once the two lay side by side, until the decals were snapped.)
+
+**Keep a decal at its own proportions.** A decal cut or stretched past its original proportions often shows on the
+model, most on pieces with depth (recesses, raised plates). Change only its size. Cut or stretch one only for an edge
+case you choose, and say so before building [owner: artists should avoid it "except some specific edge cases
+decided by the artist"].
