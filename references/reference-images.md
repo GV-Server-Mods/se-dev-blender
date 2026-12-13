@@ -99,6 +99,41 @@ After each pass, view the model at the reference's angle (`look` with `mode=angl
 then form, then detail), and fix the largest error. Stop at the level of detail the asset needs; game
 blocks read at a distance, so silhouette and primary shapes matter more than micro detail.
 
+## 5. When the user marks up your renders [owner, one turret footplate]
+
+Read by eye, the user's hand markup gave three wrong rounds in a row ("you made literally everything worse").
+Measure it instead:
+
+- **Offer a view to draw on.** Once panel-line or decal layout takes a second round of words, render the part
+  straight on, orthographic, looking square at the surface in question (top for a floor or footplate, side for
+  a wall or flank, front for a face, the surface normal for a slope), at a stated scale (320 px per metre
+  worked), with a 1 m scale bar and a caption saying which way the view faces and which way is up. Worked
+  example: the footplate, where top-down was the square view; the round built from the markup on it matched
+  first time.
+- **Register the markup to your render.** It comes back cropped and at another scale. Search scale and offset
+  for the least mean grey difference against the render, with the stroke colours masked out (Pillow and numpy
+  are enough). Then mask each stroke colour, fit a line through each stroke's pixels (SVD), intersect the lines
+  for corners, and convert to metres. On a mirrored part the two sides check each other (about 1 cm here).
+- **Check with an overlay.** Lay the strokes, half clear, over the new render from the same camera (same view
+  direction, scale and framing) at the same registration and read it at 3-4x zoom. Where a stroke hides a line, the line is where the user drew it.
+- **"Not to scale" gives the idea, not the amount.** For a change of amount ("move these corners out a
+  little"), build two or three amounts in scratch files and show them on one labelled sheet beside the current
+  state, the literal reading as the middle option.
+- **A small closed shape is likely a decal.** A handle-sized trapezoid on a line, or a bracket open to an edge
+  with a pill inside, built as seam outlines for four rounds, was meant as one recess piece. Find candidates
+  (`python <skill>/scripts/find_decal.py trapezoid`, `recess`) and show a contact sheet before drawing such a
+  shape with lines (`references/decals.md`).
+- **Offer a numbered render early [owner].** Whenever a part, panel line or decal layout is under discussion,
+  offer a render with your own markup drawn in: a number and a short label on each part, panel line or decal
+  piece. The user sees what you are thinking and picks parts exactly by number ("move 7 and 9"), not by
+  describing them or by your part names ("make a fricken diagram"). Offer it before a misunderstanding, in the
+  same orthographic view as the render to draw on when possible, and keep each number on the same part in every
+  later round. No script draws numbers on a model render (`scripts/annotate_atlas.py` does atlas previews
+  only): project each part's centre to pixels and draw the text with Pillow `ImageDraw`.
+- **Show pictures where they stay.** Put each picture the user should see in the final answer as a markdown
+  image with its full path, and keep every shown file in place under its name: chats that fold tool steps
+  when a reply ends (Orca) hide pictures opened only with a file-read tool.
+
 ## When a generator is tempting
 
 An image-to-3D mesh is a shape reference to model over at most, never the final mesh. Why, and asking before
