@@ -24,6 +24,22 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the
   same Weighted Normal modifier (`FACE_AREA`, weight 100, `keep_sharp`) to every bevelled part, boxes
   included, then run the shading check below.
+- **Sharp marks, Booleans and Smooth by Angle** [HARD, run on Blender 5.3; one turret's footplate failed
+  `shading_check.py` and keen_check's "Edges under 35 degrees (shaded smooth)" row (70% against Keen's 93%) until
+  fixed]:
+  - A Bevel modifier copies a bevelled edge's sharp mark onto the two edges where the bevel meets the faces beside
+    it. Marking folds with `set_sharp_from_angle(30)` and then bevelling them leaves both sides of every chamfer and
+    round hard, though they turn only 15-30 degrees. Before the Bevel, mark sharp only the folds it leaves alone
+    (steeper than the smoothing angle, shallower than its `angle_limit`).
+  - An EXACT Boolean keeps each cutter face's shading. bmesh faces are flat by default (`smooth=False`), so a
+    scripted cutter's faces come out flat with every edge hard, whatever runs after, and `shading_check.py` reports
+    them as flat-shaded curved surfaces (98 faces on that footplate). Set `f.smooth = True` on every cutter face.
+  - Then add Smooth by Angle after the Bevel and every Boolean, ahead of Weighted Normal:
+    `bpy.ops.object.shade_auto_smooth(use_auto_smooth=True, angle=math.radians(35))`. The operator pins it last
+    (`use_pin_to_last = True`), behind Weighted Normal, which throws the weighted normals away (4 faces 4.2 degrees
+    off), and a pinned modifier ignores a move: set `use_pin_to_last = False`, then
+    `bpy.ops.object.modifier_move_to_index`. It keeps the sharp marks made before it. On that turret: 90% of edges
+    under 35 degrees smooth, both checks passing, the render unchanged (0.14% of pixels).
 - **Shading check** [HARD, run on every part of a large turret; the owner saw each fault below in solid view]:
   run `blender -b <file>.blend --python <skill>/scripts/shading_check.py -- --strict` (also enforced automatically
   by `scripts/export_prep.py` / `scripts/export_scenes.py` before export and reported by `scripts/keen_check.py`).
