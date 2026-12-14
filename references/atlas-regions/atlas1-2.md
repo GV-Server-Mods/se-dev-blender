@@ -103,7 +103,7 @@ moved pixels.
 | 63 | 0.0059 | 0.1138 | 0.3052 | 0.2036 | 613x184 | SEEDS label with apple icon | sign strip flat cargo |
 | 64 | 0.8101 | 0.1211 | 1 | 0.1528 | 389x65 | word SPORES, black on a white plate | sign strip flat cargo |
 | 65 | 0 | 0.0552 | 0.25 | 0.105 | 512x102 | orange diagonal stripes with see-through gaps | marking strip flat hull trim seethrough |
-| 66 | 0 | 0 | 0.25 | 0.0498 | 512x102 | yellow and black hazard stripes | marking strip flat hull trim tileable |
+| 66 | 0 | 0 | 0.25 | 0.0498 | 512x102 | yellow and black hazard stripes: five pairs at 45 degrees, one per 102 px (the piece's height) | marking strip flat hull trim tileable |
 | 67 | 0.25 | 0 | 0.5 | 0.0498 | 512x102 | white diagonal stripes with see-through gaps | marking strip flat hull trim tileable seethrough |
 | 68 | 0.5 | 0 | 0.75 | 0.0498 | 512x102 | red and white diagonal stripes | marking strip flat hull trim tileable |
 | 69 | 0.75 | 0 | 1 | 0.0498 | 512x102 | black diagonal stripes with see-through gaps | marking strip flat hull trim tileable seethrough |

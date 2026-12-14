@@ -1030,7 +1030,7 @@
     "v1": 0.0498,
     "w_px": 512,
     "h_px": 102,
-    "piece": "yellow and black hazard stripes",
+    "piece": "yellow and black hazard stripes: five pairs at 45 degrees, one per 102 px (the piece's height)",
     "inside": false,
     "tags": "marking strip flat hull trim tileable"
    },

@@ -95,7 +95,9 @@ towards the rear for seams running across the block, `v1` towards +X for seams r
 side (inside or outside) all the way round a closed outline. Apply it when building each strip (reverse the polyline
 when its first segment's `v1` side breaks the rule), then check it: from each seam face's positions and UVs, solve
 the world direction V increases in and count the faces that break the rule. Piece 58 is one-sided by design; measure
-54 the same way before using it.
+54 the same way before using it. Atlas4 piece 3 needs no rule: its groove is symmetric [HARD, read from
+`Atlas4_Colorable_ng.TIF`: across its 35 rows the green channel falls from 80 to 1 over the first 17 and from 251 to
+175 over the last 17, mirror images within 4 of 255], so a strip reads the same laid either way.
 
 ### Seams over edges and bevels
 
