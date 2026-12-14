@@ -65,7 +65,7 @@ blender -b <copy.blend> --python <skill>/scripts/keen_check.py -- --era newer --
   Material roles rows count every face, as that table (`references/keen-style/materials.md`) does.
 - **PASS** is inside the middle 80% of vanilla models of the same era and grid; **WARN** is outside it on the side
   that matters (too few bevelled edges, not too many); **INFO** is reported only. A WARN asks whether the difference
-  is meant; it is not an error.
+  is meant, and the user answers it (`references/pipeline.md`, stage 5); it is not an error.
 - **The craft-rule rows** (decal gap, decals inside their face, the game's vertex packing) use the skill's limits,
   not Keen's ("Which rules win"). The report ends with the rows it cannot measure; check those by eye.
 - **Without Blender**: `--out` saves `<name>.survey.json`, and `python keen_check.py --compare <name>.survey.json

@@ -28,8 +28,14 @@ needs only stages 1, 2 and 7 to 13.
 5. **Shading check.** Run `scripts/shading_check.py` (`--strict`). Done when it passes with zero faults across
    `Main` (no flat-face tilt / soft fold > 3.5 degrees, no flat-shaded curved surfaces, every smooth mesh carrying
    weighted/custom normals; `references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is
-   silently clamped by `use_clamp_overlap`, and `scripts/keen_check.py` reports no unintended WARNs
+   silently clamped by `use_clamp_overlap`, and `scripts/keen_check.py` reports no WARN the user has not accepted
    (`references/keen-style.md`, "Checking a model"). Some fixes add or move geometry, so this comes before decals.
+   **The user decides what a failed check may keep [owner].** Fix each fault and WARN, or list it for the user with
+   what the fix changes in the look (a before and after of that part), and ask. Another model with the same fault
+   (the part's source file, an older or unfinished block, a kitbashed vanilla part) is a fact for that question,
+   never a reason to keep the fault: the user called that "a dumbass excuse ... how about you ask me?" and "don't
+   assume anything on another block overrides the skill, ask me". Before calling a finding intended, read what the
+   check measures in its script, so the reason you give is the check's own.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find
    which heavy parts carry decals, count decal vertices within 6 mm of each part (`BVHTree.find_nearest`)
