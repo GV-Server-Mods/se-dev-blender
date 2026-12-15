@@ -20,7 +20,8 @@ fix, before the first export. Tags as in SKILL.md.
   one zero normal darkens a whole material (`scripts/export_scenes.py` does both).
 - **Exact booleans** weld the whole object they cut: rebuild a cut vanilla mesh from its pre-cut checkpoint.
 - **LOD section names** export with Blender's `.001` suffix: rename them for each LOD export.
-- **Subparts**: vanilla-type turret and door subpart content turns 180 degrees about Z; linking a subpart scene
+- **Subparts**: vanilla-type turret and door subpart content turns 180 degrees about Z, and so does a vanilla-type
+  turret's azimuth empty in the main scene, or the placement ghost faces backward; linking a subpart scene
   from script can crash Blender (save first).
 - **Muzzles** fire along the dummy's local +Y in vanilla and WeaponCore; imports can turn them. Compare with
   vanilla after export.
@@ -98,7 +99,9 @@ fix, before the first export. Tags as in SKILL.md.
   `references/bpy-recipes/subparts.md` ("Subparts, dummies, mirroring and mountpoints from script").
 - **Vanilla-type turret and door subparts face backward in game unless their scene content is turned 180
   degrees about Z** [HARD, SEUT export axes and game code that drops the subpart empty's rotation]. Turning the
-  empty does not help. `references/modeling-rules.md` ("Which way a subpart faces").
+  empty does not help the placed block. The placement ghost keeps it, though: turn a vanilla-type turret's
+  azimuth empty in the main scene 180 degrees about Z too, or the ghost faces backward.
+  `references/modeling-rules.md` ("Which way a subpart faces").
 - **Check every muzzle dummy against the system that fires the weapon** [HARD]: find out whether the block is a
   vanilla weapon or a WeaponCore one and point its `muzzle_*` empties for that system. Vanilla (`MyGunBase`, from
   `muzzleWorldMatrix.Forward`) and WeaponCore (`Dummies.cs`, `dummyMatrix.Forward`) both fire along the dummy's

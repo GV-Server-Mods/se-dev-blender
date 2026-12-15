@@ -52,7 +52,8 @@ Done on a large gatling turret built in one scene with a `part` tag on every obj
 1. Create one `subpart` scene per moving part (`recreate_collections` each), then move each object into its
    scene's Main and set `matrix_world = R @ Translation(-pivot) @ old_matrix_world`, with `R` = 180 degrees about
    Z. The pivot goes to the scene origin, and the turn is the one in `modeling-rules.md`, "Which way a subpart
-   faces": the muzzle points +Y and every subpart empty and dummy keeps an identity rotation. For a WeaponCore
+   faces": the muzzle points +Y and every empty inside a subpart scene and every dummy keeps an identity rotation.
+   The azimuth empty in the main scene turns 180 degrees about Z, or the placement ghost faces backward. For a WeaponCore
    sorter turret, have the user check the facing in game before detailing further.
 2. Child empties sit at `R @ (child pivot - parent pivot)`. Muzzle and camera dummies get identity rotation,
    so their +Y lies along the barrels.

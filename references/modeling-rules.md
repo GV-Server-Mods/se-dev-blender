@@ -165,15 +165,22 @@ chamfered or cylindrical armored pods fit the design [SOFT, owner].
   a main scene points backward, while one in a subpart scene exports unrotated (`scripts/mwm_dummies.py` prints
   both). The block's code decides whether that half turn reaches the game:
   - Vanilla turret types rebuild the azimuth and elevation subparts from pure yaw and pitch, keeping only the
-    empty's position (`MyLargeTurretBase.RotateModels`), and doors rebuild theirs from the block origin
-    (`MyDoor`, `MyAdvancedDoor`). The empty's rotation is dropped, so turn the content of each such subpart scene
-    180 degrees about Z (front, muzzle or barrels toward +Y) and leave every empty unrotated, as that shipped
-    turret does (it faces correctly in game). SEUT's subpart preview and icon instances then show those parts facing backward in the main
-    scene; that is expected.
+    empty's position (`MyLargeTurretBase.RotateModels`; a WeaponCore-driven vanilla turret type goes through the
+    same code), and doors rebuild theirs from the block origin (`MyDoor`, `MyAdvancedDoor`). The placed block
+    drops the empty's rotation, so turn the content of each such subpart scene 180 degrees about Z (front, muzzle
+    or barrels toward +Y) and leave the empties inside subpart scenes unrotated, as that shipped turret does (it
+    faces correctly in game).
+  - **The placement ghost keeps the rotation** (the build preview while a block is in hand) [HARD:
+    `MyBlockBuilderBase.AddFastBuildModelWithSubparts`, `MyEntitySubpart.GetSubpartFromDummy`; the user saw a
+    backward ghost in game]. It draws the main model plus only its first-level subparts, each at its dummy's full
+    matrix, and never a nested subpart: a turret's ghost is the base and the azimuth part, without the gun, vanilla
+    turrets included. So on a vanilla turret type, turn the azimuth empty in the main scene 180 degrees about Z:
+    its dummy's forward becomes the block's forward (`scripts/mwm_dummies.py` prints fwd (0, 0, -1)), the ghost
+    faces forward, and the placed turret is unchanged. Left unrotated, the ghost shows the azimuth part backward.
   - A subpart linked from a subpart scene (a barrel, a recoil part) keeps its empty's matrix, so with unrotated
     empties its frame matches its parent's.
   - **Assembling the block yourself** (whole-block renders, LOD or build-stage proxies in block space): turn only the
-    first link, `T(azimuth empty) @ Rz(180)`, and place each nested subpart with its empty's translation alone, no
+    first link, `T(azimuth empty) @ Rz(180)` (the turned azimuth empty's own matrix), and place each nested subpart with its empty's translation alone, no
     second turn [HARD: a turn at every link pointed a turret's guns back over its bustle in every render and
     proxy until checked against the pre-split model]. Before trusting an assembly, compare one muzzle or camera
     dummy with the same point in a pre-split checkpoint.
