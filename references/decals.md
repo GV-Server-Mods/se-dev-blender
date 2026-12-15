@@ -42,6 +42,8 @@ Decal quads sit just off the surface (not coplanar) to avoid z-fighting: about 1
 and the depth pass skips them [HARD, `MyGBufferRenderPass.InitPartForDecal`, `MyDepthRenderPass`]. So where two
 opaque decals overlap, the higher one does not win: draw order decides. Cut the lower piece round the upper one
 instead: a plate with a round hole round a ring, a ring with a hole round a centre button, all at the same height.
+`scripts/decal_overlaps.py` lists every decal face lying over another; a line's end tip over the line it ends on is
+the commonest (`references/atlas-regions/seams.md`, "Overlap order").
 (A ring 0.8 mm above a plate broke into wedges in game [owner]; the vertex rounding caused that, and it still
 did once the two lay side by side, until the decals were snapped.)
 

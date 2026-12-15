@@ -65,7 +65,7 @@ Full size 2048 x 2048 px, 61 pieces. Rows 59-61 are combined strips (a riveted b
 | 55 | 0 | 0.1392 | 1 | 0.1753 | 2048x74 | weld bead, full width (capped ends: repeat texels 62 to 1931, `references/atlas-regions/seams.md`, "Weld lines") | seam strip raised hull machine trim fixed |
 | 56 | 0.0268 | 0.0664 | 1 | 0.1221 | 1993x114 | grime speck row: a band of light specks and fine scratches | grime strip flat hull trim paint |
 | 57 | 0 | 0.0449 | 1 | 0.0552 | 2048x21 | thin bevel strip: one slope across its width, no groove, full width | seam strip hull trim paint tileable |
-| 58 | 0 | 0.0073 | 1 | 0.0239 | 2048x34 | panel seam with one-sided bevel (Keen's classic panel line) | seam strip recessed hull trim paint tileable |
+| 58 | 0 | 0.0073 | 1 | 0.0239 | 2048x34 | panel seam with one-sided bevel (Keen's classic panel line; reads as a bead roll on light paint; scratch marks across it, keep U in 0.15-0.74) | seam strip recessed hull trim paint tileable |
 | 59 | 0 | 0.2554 | 1 | 0.3086 | 2048x109 | riveted band, raised rivets: groove + rivet row + groove as one decal (49+50+51) | fastener seam strip raised hull machine trim paint tileable |
 | 60 | 0 | 0.1929 | 1 | 0.2461 | 2048x109 | dimpled band, recessed dimples: groove + dimple row + groove as one decal (52+53+54) | seam pattern strip recessed hull machine trim paint tileable |
 | 61 | 0 | 0.0073 | 1 | 0.0552 | 2048x98 | double strip: bevel strip + bevelled seam as one decal (57+58) | seam strip recessed hull trim paint tileable |

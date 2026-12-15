@@ -20,6 +20,8 @@ ready-made tools; each script's docstring gives its exact call.
 | Run many checks on one .blend without a Blender start each time (about 45 s) | `scripts/bg_worker.py` once in the background, then `scripts/bw.py` per job |
 | Measure blockout passes against straight-on reference views | `scripts/ortho_measure.py`, live or background |
 | Check a model against Keen's measured style | `scripts/keen_check.py`, background, on a copy |
+| Find decal faces lying over other decal faces (a line's tip over its cross seam, crossing lines, a decal over a seam) | `scripts/decal_overlaps.py`, background |
+| Check or lay a one-sided seam strip's groove direction and keep strip 58's U off its scratches | `scripts/seam_grooves.py`, background (`-- --fix --save` on a copy) or live |
 | Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy |
 | Rebuild a vanilla mesh an Exact boolean welded; compare its normals with vanilla | `scripts/restore_cut_normals.py`, live; `scripts/mwm_normals_vs_vanilla.py`, plain Python |
 | Snap decals to the game's vertex grid | `export_scenes.py` does it at every export; run `scripts/decal_snap.py` live only to look |

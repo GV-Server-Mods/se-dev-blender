@@ -25,6 +25,17 @@ it like every decal (`references/decals.md`). On a curved surface a flat quad's 
 its corners, so keep the quads short enough that this sag stays well under the offset, and check with a ray cast
 (`references/bpy-recipes/decals.md`, "Decal offset").
 
+How they read differs, so offer the user both kinds where a line parts two panels: strip 58 at Keen's classic 37 mm
+on light paint reads as a bead roll pressed into one sheet, not as a gap between two panels [owner: "they look more
+like bead rolls to me"]; for a gap, compare a piece with a dark centre line such as Atlas4 piece 3 on a contact sheet.
+
+Strip 58 is not even along U [HARD, read from the `_cm` and `_add` alpha of `Decals_Atlas_A_01`, and rendered]: light
+scratch marks cross it at u 0.132-0.133, 0.142-0.143 and 0.962-0.963, fainter over about 0.75-0.86 and under 0.14, and a
+line whose U runs over one shows a light band across the groove that reads as a break or a broken mitre. Keep every
+face's U inside the clean run, about 0.15 to 0.74: shift it by whole repeats where it fits, else start it at 0.15
+(squeezed if longer); the groove is even along U there, so faces with different U offsets still read as one line.
+`scripts/seam_grooves.py` does it.
+
 ### Joins and ends
 
 A stem that stops square at a cross seam looks pasted on [HARD, rendered; owner asked]. Stop the stem's band half a
@@ -53,11 +64,14 @@ already lies past that edge.
 
 ### Overlap order
 
-Inside one decal mesh, where a stem's tip overlaps its cross seam, the face drawn later shows [SOFT: GPUs draw a
-mesh's triangles in index order; seen in a render, not yet in game]. Sort the faces so the cross seams and outlines
-come first (`bm.faces.sort(key=...)`, then `bm.faces.index_update()`). Face order, not height, decides what shows:
-keep stem and cross seam at the one decal offset (`references/decals.md`). A stem lifted about 1 mm
-more only changes what the Blender viewport shows.
+A stem's tip lies over its cross seam's near half, and decals draw in draw order, not by height
+(`references/decals.md`, "Lay layered decals side by side, not stacked"). Cut the cross seam away under every tip, so
+nothing overlaps: bisect its faces along the tip's sides (planes through each side, square to the face), then delete
+the pieces whose middle lies inside the tip. Face order decides only inside one mesh [SOFT: GPUs draw a mesh's
+triangles in index order]: a stem built in another object than its cross seam showed its tip on one facet of a cone
+and lost it under the cross seam on the next, which read as a broken mitre [owner, rendered]. Keep stem and cross
+seam at the one decal offset; lifting the stem only changes what the Blender viewport shows.
+`scripts/decal_overlaps.py` lists every decal face lying over another.
 
 ### Lines on a material border
 
@@ -95,7 +109,8 @@ towards the rear for seams running across the block, `v1` towards +X for seams r
 side (inside or outside) all the way round a closed outline. Apply it when building each strip (reverse the polyline
 when its first segment's `v1` side breaks the rule), then check it: from each seam face's positions and UVs, solve
 the world direction V increases in and count the faces that break the rule. Piece 58 is one-sided by design; measure
-54 the same way before using it. Atlas4 piece 3 needs no rule: its groove is symmetric [HARD, read from
+54 the same way before using it; `scripts/seam_grooves.py` checks strip 58 (or any strip, `--box`) and with `--fix`
+lays every face right-handed and turns each run of touching faces to run one way. Atlas4 piece 3 needs no rule: its groove is symmetric [HARD, read from
 `Atlas4_Colorable_ng.TIF`: across its 35 rows the green channel falls from 80 to 1 over the first 17 and from 251 to
 175 over the last 17, mirror images within 4 of 255], so a strip reads the same laid either way.
 
@@ -109,6 +124,27 @@ nearest point of the bevelled mesh (`BVHTree.FromObject(obj, depsgraph).find_nea
 modifier, in object space) and lift it 1.5 mm along that point's normal. The sharp corner lands on the middle of the
 bevel, so the strips from the two faces meet there. Treat a vertex more than 3 cm from the surface as an error and
 report it. A seam end that sits on a face edge needs no cap.
+
+### Lines on a faceted round surface
+
+On a faceted cone or cylinder a line is laid as one run per facet, and where runs meet [rendered; owner saw each as a
+broken line or mitre]:
+
+- **Cut each run's ends along the fold** (the edge both facets share), not square across the line. The line turns
+  slightly at each fold, so square ends leave a hairline wedge that shows light across the groove at every fold.
+- **Don't split a line at a fold within about a line width of a path corner** (4 cm for a 37 mm line). The short piece
+  between fold and corner is shorter than the corner's mitre reaches, its corners cross and it turns over (a dark
+  folded triangle; `keen_check.py` reports decals behind their surface). Let the run carry on over the fold and drape
+  that face onto both facets (`references/hard-surface.md`, "Common failures").
+- **Don't split a line where it crosses a fold at under 45 degrees** either: cut along the fold, its end corners land
+  far apart along the fold and the faces skew, so the groove runs along the line. Drape it over the fold too.
+- **A line that turns off another and back** (a step round a part standing on a belt line) takes the other line over
+  from a fold at least 3 cm past the turn, and the other line is taken away to that fold, so the turn is chamfered
+  like any corner. Where it ends on a line it takes over, run it on a few centimetres past its last chamfer and end
+  both lines on one cut.
+- **Make level cuts at the decals' height.** Decals stand 1.5 mm off the face, so on a sloping face a line's edge at
+  height z on the face is 1.5 mm times the face normal's z higher on the decal (0.6 mm on a face sloping 66 degrees).
+  A cutting plane at the face's height left the two lines meeting there overlapping or parted by that much [measured].
 
 ### Mirrored faces
 

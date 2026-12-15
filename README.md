@@ -131,6 +131,8 @@ Run these before a commit:
 python tools/check_skill.py          # size budgets, frontmatter, every path and quoted section reference
 python -m unittest discover tests    # the plain-Python tools
 blender -b --factory-startup --python tests/blender_scene_depsgraph.py   # after a change to a bpy check
+blender -b --factory-startup --python tests/blender_seam_grooves.py      # after a change to seam_grooves.py
+blender -b --factory-startup --python tests/blender_decal_overlaps.py    # after a change to decal_overlaps.py
 ```
 
 ## Credits
