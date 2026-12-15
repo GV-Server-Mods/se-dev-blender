@@ -39,6 +39,8 @@ def _seut_scenes(names: Optional[List[str]] = None):
             for c in sc.collection.children_recursive
         )
         if has_main:
+            # A scene that is not active keeps stale world matrices until its view layer updates.
+            sc.view_layers[0].update()
             yield sc
 
 

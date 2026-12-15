@@ -12,6 +12,7 @@ Runs five checks across Main and non-BS LOD collections, evaluated with modifier
 5. Zero-area decal UVs (Main & LODs) and coplanar overlapping faces (Main z-fighting within 0.25 mm).
 
 export_prep.py calls scan() before triangulation so export_scenes.py stops when faults remain.
+Each scene is evaluated with its own depsgraph: the active scene's one leaves other scenes' modifiers unapplied.
 """
 from collections import defaultdict, deque
 import math
@@ -208,7 +209,7 @@ def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, str]:
             continue
         oe = obj.evaluated_get(dg)
         me = oe.to_mesh()
-        mw = obj.matrix_world
+        mw = oe.matrix_world
         nm = mw.to_3x3().inverted_safe().transposed()
         try:
             for p in me.polygons:
@@ -234,14 +235,26 @@ def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, str]:
     return {k: f"coplanar duplicate/z-fight ({n} face pair(s))" for k, n in hits.items()}
 
 
+def scene_depsgraph(sc):
+    """Evaluated depsgraph of scene sc; the context's one covers only the active scene."""
+    if sc == bpy.context.scene:
+        return bpy.context.evaluated_depsgraph_get()
+    with bpy.context.temp_override(scene=sc, view_layer=sc.view_layers[0]):
+        return bpy.context.evaluated_depsgraph_get()
+
+
 def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
     """Scan Main and non-BS LOD meshes (with modifiers evaluated); -> {collection/object: faults}."""
-    dg = bpy.context.evaluated_depsgraph_get()
     wanted = set(scenes) if scenes else None
+    depsgraphs: Dict[str, object] = {}
     findings: Dict[str, str] = {}
     for col, is_main in shading_collections():
-        if wanted is not None and col.seut.scene.name not in wanted:
+        sc = col.seut.scene
+        if wanted is not None and sc.name not in wanted:
             continue
+        if sc.name not in depsgraphs:
+            depsgraphs[sc.name] = scene_depsgraph(sc)
+        dg = depsgraphs[sc.name]
         for obj in sorted(col.all_objects, key=lambda o: o.name):
             if obj.type != "MESH" or obj.data is None or obj.data.library:
                 continue

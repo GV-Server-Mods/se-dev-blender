@@ -50,6 +50,12 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   3. **Flat-face tilt / soft folds (`Main`)**: flat faces over `0.01 m²` and at least `4 cm` wide (area over longest
      edge; uniform smooth cylinder rings excluded) whose corner normals deviate over `3.5` degrees from the face normal.
 
+  Each scene is read with its own depsgraph, so parts in subpart scenes are checked with their modifiers. A check
+  of your own does the same (`shading_check.scene_depsgraph(scene)`): the active scene's depsgraph returns other
+  scenes' meshes without modifiers and their objects at stale world matrices [HARD, run in Blender 5.3]. After
+  applying the check's Weighted Normal fix, run it again: on a dome of quad rings with a few big flat panels,
+  weight 100 tilted 10 faces up to 8 degrees and weight 50 passed [SOFT, one model].
+
   **LOD shading**: apply `shade_smooth` + `set_sharp_from_angle` (`30` degrees on decimated `LOD1`/`LOD2`, `35` degrees
   on 12-sided curved `LOD3`) + `WeightedNormal` (`FACE_AREA`, weight 100, `keep_sharp`) on every non-BS LOD shell
   instead of `EdgeSplit` alone, so LODs keep smooth curves and weighted flat normals matching `Main`. Build stages

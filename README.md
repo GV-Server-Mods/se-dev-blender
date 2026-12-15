@@ -60,7 +60,7 @@ name (`references/bpy-recipes.md` and `references/bpy-recipes/`), so links to th
 | `scripts/how.py` | Prints the sections of the skill whose headings have the given words (`python <skill>/scripts/how.py decal offset`), for agents that read files whole |
 | `scripts/` | The modelling tools: export with readback, views, icons, decal snapping and search, `.mwm` readers, LOD scoring, Keen style check, measured blockouts, drift check. `references/tools.md` says which to use for what; each docstring gives its call |
 | `tools/check_skill.py` | Maintainer check: size budgets, frontmatter limits, every path and every quoted section reference |
-| `tests/` | Unit tests for the plain-Python tools: `python -m unittest discover tests` |
+| `tests/` | Unit tests for the plain-Python tools: `python -m unittest discover tests`; `blender_*.py` run in Blender (`blender -b --factory-startup --python tests/<file>`) |
 | `evals/` | Test prompts with graders for whole builds |
 
 ## Versioning
@@ -125,11 +125,12 @@ SEUT's default asset folder, read from the add-on preferences.
 
 ## Maintaining
 
-Run both before a commit:
+Run these before a commit:
 
 ```bash
 python tools/check_skill.py          # size budgets, frontmatter, every path and quoted section reference
 python -m unittest discover tests    # the plain-Python tools
+blender -b --factory-startup --python tests/blender_scene_depsgraph.py   # after a change to a bpy check
 ```
 
 ## Credits
