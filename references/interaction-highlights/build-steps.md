@@ -55,7 +55,8 @@ bpy.ops.object.add_highlight_empty(detector_type="detector_terminal_", index=1)
 - Result: object renamed `<name>_section_1`, empty `detector_terminal_1` in `Main`, same parent as the object,
   at the object's location, `empty_display_type` CUBE, display size 0.5. Its `highlight` property is already
   set to the object name, and `empty.seut.highlight_objects[0].obj` is the mesh. The info line is `I011`.
-- Size the aim area with the empty's `scale` (half-extent = `empty_display_size * scale`); `dimensions` reads 0
+- Size the aim area with the empty's `scale`: the game's half-extent is `scale / 2`, whatever the display size, so
+  keep that at 0.5, where Blender draws the same box; `dimensions` reads 0
   for empties. The new empty is only a starting size, so resize it to the mesh (`references/interaction-highlights.md`, "Detector size").
 - A duplicate `index` is not rejected: Blender appends `.001` to the name. Keep indices unique per type yourself.
   Object names are global to the .blend, not per scene: `detector_terminal_1` in another scene of the same file

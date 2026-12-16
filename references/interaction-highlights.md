@@ -94,6 +94,12 @@ of the panel did nothing, and players would expect the whole mesh to react.
 
 - A CUBE empty spans `empty_display_size * scale` from its centre on each axis (half-extent). With the SEUT
   default display size 0.5 and scale 1, the empty is 1 m across.
+- **The game reads only the scale** [HARD, `MyUseObjectsComponent` builds a ±0.5 box under the dummy's matrix;
+  `MyOrientedBoundingBoxD(MatrixD)` takes half the axis lengths]: the detector's full extent on each axis is its
+  scale, and the display size never ships. Keep the display size at 0.5, where Blender draws that same box. At
+  Blender's own default of 1.0 the empty looks twice its game size, and SEUT's export sets it back to 0.5 (scaling
+  an empty that carries a highlight by 1.5 as it does) [HARD, `export/seut_export_utils.py`, SEUT 1.2.2]. A
+  detector sized by eye at 1.0 came out 55 mm short of its panel.
 - Size it from the mesh, not by eye: cover the mesh's full bounding box in the empty's own axes, plus a margin of
   about 1 cm on the face directions, and make it a little deeper than the mesh (a few cm each side) so the aim
   ray reliably enters it. Centre it on the mesh.
@@ -102,8 +108,7 @@ of the panel did nothing, and players would expect the whole mesh to react.
 - Keep the empty inside the block bounding box where the mesh allows it.
 - **Copying a vanilla detector into Blender** [HARD, round trip checked on SEUT 1.2.2, 2026-11-26]: `scripts/mwm_dummies.py`
   prints `pos` and `size` in the model's axes. An unrotated SEUT empty at Blender location (x, y, z) lands at
-  model (x, z, -y), and `size` is the empty's full extent (`empty_display_size * scale * 2`, so with the default
-  display size 0.5 the scale itself). The order of `size` follows the dummy's own rotation: Keen's dummies read
+  model (x, z, -y), and `size` is the empty's full extent: its scale. The order of `size` follows the dummy's own rotation: Keen's dummies read
   `fwd (0, 1, 0)  up (0, 0, 1)`, and their `size` is in Blender's X, Y, Z order, so copy it straight into
   `scale`; SEUT's export of an unrotated empty reads `fwd (0, 0, -1)  up (0, 1, 0)`, with `size` in X, Z, Y
   order. Example: Keen's small Inset Flare Launcher `detector_inventory`, `pos (0, 0, -0.218)`, `size (0.277,
@@ -118,7 +123,8 @@ def size_detector_to_mesh(empty, mesh, pad=0.01, depth_half=0.04, depth_axis=1):
     half = [d / 2 + pad for d in mesh.dimensions]
     half[depth_axis] = max(half[depth_axis], depth_half)
     empty.location = mesh.location
-    empty.scale = [h / empty.empty_display_size for h in half]
+    empty.empty_display_size = 0.5             # the game ignores it; 0.5 draws the box the game uses
+    empty.scale = [2 * h for h in half]
 ```
 
 Check it numerically before export: each of the mesh's dimensions must be at most twice the empty's
