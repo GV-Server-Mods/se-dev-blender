@@ -4,6 +4,13 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 
 ## Decals from script
 
+- **Which way a new face faces** [HARD, hit in a test run and on a turret]: `bm.faces.new` winds a face in the order
+  its corners are given, and its `face.normal` isn't worked out until `bm.normal_update()`; a builder that read the
+  normal straight after `faces.new` laid four line tips facing into the surface, and the shading and groove checks
+  passed them. Wind a face added beside another from that face's own loop, so the shared edge runs the other way:
+  for the edge from `loop.vert` to `loop.link_loop_next.vert`, add `[loop.link_loop_next.vert, loop.vert, apex]`.
+  Else call `bm.normal_update()` before reading a normal. `recalc_face_normals` guesses on isolated quads; flip
+  with `bmesh.ops.reverse_faces`. `scripts/seam_joints.py` lists decal faces facing into their surface.
 - **Odd-shaped decals:** to take one piece out of a sheet where its bounding box overlaps a neighbour (the solid
   chevron of the Atlas2 double arrow), make the decal face the piece's outline (six corners for a chevron) with
   UVs on the same outline in pixel space, then triangulate. The transparent gap around the piece keeps the

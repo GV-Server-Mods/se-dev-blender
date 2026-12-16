@@ -1,4 +1,5 @@
-"""seam_grooves.lay() finds and fixes a mirrored face, a reversed run and a face on the strip's scratches.
+"""seam_grooves.lay() finds and fixes a mirrored face, a reversed run and a face on the strip's scratches, moves the
+pieces of a face cut at a slant as one, and finds a cut whose pieces already carry different U.
 
     blender -b --factory-startup --python tests/blender_seam_grooves.py
 
@@ -44,19 +45,65 @@ def build_line() -> bpy.types.Object:
     return ob
 
 
-def main() -> int:
+def build_cut_face(name: str, shift_b: float) -> bpy.types.Object:
+    """One 20 cm face, U 0.60 to 0.80 along +X, cut at a slant into two pieces that share the cut's corners (as a
+    cut under another line's tip leaves it); shift_b moves the second piece's U, as a per-piece shift did."""
+    def u(x: float) -> float:
+        return 0.60 + x
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    lo, hi = -0.0185, 0.0185
+    p = {key: bm.verts.new(co) for key, co in {
+        "a": (0.0, lo, 0), "b": (0.08, lo, 0), "c": (0.12, hi, 0), "d": (0.0, hi, 0),
+        "e": (0.2, lo, 0), "f": (0.2, hi, 0)}.items()}
+    for keys, shift in (("abcd", 0.0), ("befc", shift_b)):
+        face = bm.faces.new([p[k] for k in keys])
+        for loop in face.loops:
+            co = loop.vert.co
+            loop[uv].uv = (u(co.x) + shift, V0 if co.y < 0 else V1)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(bpy.data.materials.get("PanelingColorable") or bpy.data.materials.new("PanelingColorable"))
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def check_line(failures: list[str]) -> None:
     ob = build_line()
     found = seam_grooves.lay([ob])
     laid = seam_grooves.lay([ob], fix=True)
     after = seam_grooves.lay([ob])
     print(found.line(), laid.line(), after.line(), sep="\n")
-    failures = []
-    if (found.faces, found.mirrored, len(found.reversed_at), found.scratched) != (4, 1, 2, 1):
+    if (found.faces, found.mirrored, len(found.reversed_at), found.scratched, len(found.split_at)) != (4, 1, 2, 1, 0):
         failures.append("report before: %s" % found)
     if found != laid:
         failures.append("fix=True must report what it found: %s" % laid)
     if (after.mirrored, len(after.reversed_at), after.scratched) != (0, 0, 0):
         failures.append("report after: %s" % after)
+
+
+def check_cut_face(failures: list[str]) -> None:
+    whole = build_cut_face("CutWhole", 0.0)
+    found = seam_grooves.lay([whole], fix=True)
+    after = seam_grooves.lay([whole])
+    print(found.line(), after.line(), sep="\n")
+    if (found.faces, found.scratched, len(found.split_at)) != (1, 1, 0):
+        failures.append("cut face before: %s" % found)
+    if (after.scratched, len(after.split_at)) != (0, 0):
+        failures.append("cut face must move off the scratches as one: %s" % after)
+    split = build_cut_face("CutSplit", 0.3)
+    found = seam_grooves.lay([split])
+    print(found.line())
+    if (found.faces, len(found.split_at)) != (2, 1):
+        failures.append("split face: %s" % found)
+
+
+def main() -> int:
+    failures: list[str] = []
+    check_line(failures)
+    check_cut_face(failures)
     for f in failures:
         print("FAIL", f)
     return 1 if failures else 0

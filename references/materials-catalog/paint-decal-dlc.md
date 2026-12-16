@@ -85,9 +85,8 @@ knob, pipe), and put the decal only on a flat quad over a flat face. A decal qua
 inside the face it is on: an LED decal that overhangs the edge of its panel hangs in the air (seen in
 game), and a decal bigger than the open area of a framed face looks oversized.
 
-Decal quad pitfalls [HARD, hit in a test run]: a new bmesh face has no normal until `bm.normal_update()`, and
-`recalc_face_normals` flips an isolated quad arbitrarily, so check `face.normal` against the direction you
-want and flip explicitly (`bmesh.ops.reverse_faces`); a quad facing into the block is invisible. A decal on
+Decal quad pitfalls: a quad facing into the block is invisible; wind new faces as in
+`references/bpy-recipes/decals.md`, "Which way a new face faces". A decal on
 curved geometry (a dome) misrenders, see above. Model decals are depth-tested without writing depth [HARD,
 `MyGBufferRenderPass.InitPartForDecal`], yet a test crate's top vent decal 0.025 m below its surface still
 showed in game (not explained). So a wrong offset can go unnoticed: measure every gap with a ray cast.

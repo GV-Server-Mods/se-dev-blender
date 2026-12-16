@@ -33,8 +33,9 @@ Strip 58 is not even along U [HARD, read from the `_cm` and `_add` alpha of `Dec
 scratch marks cross it at u 0.132-0.133, 0.142-0.143 and 0.962-0.963, fainter over about 0.75-0.86 and under 0.14, and a
 line whose U runs over one shows a light band across the groove that reads as a break or a broken mitre. Keep every
 face's U inside the clean run, about 0.15 to 0.74: shift it by whole repeats where it fits, else start it at 0.15
-(squeezed if longer); the groove is even along U there, so faces with different U offsets still read as one line.
-`scripts/seam_grooves.py` does it.
+(squeezed if longer); the groove is even along U there, so faces meeting square across the line still read as one
+line with different U offsets. Pieces of one face cut at a slant (under a tip) move as one, or the cut shows as a
+joint at its slant [rendered; owner saw a wrong mitre]. `scripts/seam_grooves.py` does both.
 
 ### Joins and ends
 
@@ -43,8 +44,7 @@ cross-width short, then close it with two triangles meeting at a tip on the cros
 middle of the strip (`v = (v0 + v1) / 2`), side corners at `v0` and `v1`. Give the tip its own U as well (offset by
 its distance along the seam times the U scale): with one U for all three corners the triangle has no tangent
 direction and the groove renders flipped (seen in a render). That compresses each half of the groove into a
-45-degree mitre against the cross groove. Where the tip overlaps the cross seam, face order decides which one shows
-("Overlap order"). Free ends get the same pointed cap, extended half a width past the end. Polyline corners mitre by
+45-degree mitre against the cross groove. Cut the cross seam away under the tip ("Overlap order"). Free ends get the same pointed cap, extended half a width past the end. Polyline corners mitre by
 themselves when each row's side vector comes from the averaged tangent.
 
 The same cap works at any angle [HARD, rendered; owner: square T-ends were wrong]: end the stem's centre line on
@@ -145,6 +145,12 @@ broken line or mitre]:
 - **Make level cuts at the decals' height.** Decals stand 1.5 mm off the face, so on a sloping face a line's edge at
   height z on the face is 1.5 mm times the face normal's z higher on the decal (0.6 mm on a face sloping 66 degrees).
   A cutting plane at the face's height left the two lines meeting there overlapping or parted by that much [measured].
+
+### Check the finished lines
+
+Run `scripts/seam_joints.py` after each round of line work [owner saw each one the other checks
+passed]: broken mitres, joints turning over 45 degrees, faces facing into their surface, mixed corner styles (keep
+one per model, from `references/keen-style/panel-lines-bolts.md`).
 
 ### Mirrored faces
 
