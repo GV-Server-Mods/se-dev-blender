@@ -7,7 +7,8 @@ done and logged (no script can see that). It never saves the .blend, which keeps
 1. SEUT's error popup becomes a print (SEUT_POPUP lines): a popup crashes a background Blender (ui::popup_menu_end).
 2. export_prep.prepare(), then export_prep.check(): shading, clamped bevels, decal UVs, coplanar z-fighting,
    Main decal snap faults, collision, highlights, hierarchy/LOD/ASCII, triangles, degenerates, UVs. Any finding
-   stops it before anything is written.
+   stops it before anything is written. Never filter findings by name to get past it: a finding the model had
+   before your task is a fault like a new one (references/pipeline.md, stage 5).
 3. Each scene named, or every SEUT scene with a Main collection, subparts first: collision unhidden for the export
    ("Cannot edit hidden object"), export_deleteLooseFiles on, export_sbc_type from --sbc, else the scene's own.
    Any LOD collection containing `_section*.001` highlight meshes is automatically re-exported into a scratch

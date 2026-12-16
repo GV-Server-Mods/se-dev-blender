@@ -34,7 +34,10 @@ needs only stages 1, 2 and 7 to 13.
    what the fix changes in the look (a before and after of that part), and ask. Another model with the same fault
    (the part's source file, an older or unfinished block, a kitbashed vanilla part) is a fact for that question,
    never a reason to keep the fault: the user called that "a dumbass excuse ... how about you ask me?" and "don't
-   assume anything on another block overrides the skill, ask me". Before calling a finding intended, read what the
+   assume anything on another block overrides the skill, ask me". Faults the model had before your task count the
+   same: never keep a list of known findings to skip, in your own script or a wrapper round the export (eight
+   shading faults rode through several exports of one turret that way; the user: "stop using was already there on
+   an old model, that doesn't mean it was made right"). Before calling a finding intended, read what the
    check measures in its script, so the reason you give is the check's own.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find

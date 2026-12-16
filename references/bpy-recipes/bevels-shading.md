@@ -74,6 +74,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   - **Wide faces beside thin strips** on a part with no modifiers: 1.8 cm lip strips folding 24 degrees off
     8 cm wide arms pulled the arms 19 degrees off. The Weighted Normal modifier above fixes it; the strips then
     carry the turn as a bevel would.
+  - **A narrow groove between wide flat panels** [SOFT, one model]: Weighted Normal (face area, weight 100) pulled
+    the groove's edge faces about 12.6 degrees (a flat-face tilt). Mark only the groove-to-panel edges sharp;
+    marking every edge sharp turns the groove into facets.
   - **A lofted part whose base follows the shapes under it** (a ridge lofted over a drum, the gap behind a cone
     and the cone): with a fixed top width its sides twist between sections, and a base that narrows toward the
     nose twists them more; smooth shading turns each twist into streaks. Make each side one flat plane running
