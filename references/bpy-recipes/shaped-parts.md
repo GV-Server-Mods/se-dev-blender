@@ -97,7 +97,11 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   Split every mesh into connected islands in world space and keep only closed ones (every edge has two faces);
   build a `BVHTree.FromBMesh` per island and test points by ray parity in two directions (an odd hit count
   both times means inside). Compare only against solids of the same moving part, so no rotation can reveal a
-  deleted face, and skip decals, glass, screens and vanilla parts. Do a dry run listing counts per object, then
+  deleted face, and skip decals, glass, screens and vanilla parts. Always skip the interaction highlight meshes,
+  even when you do cull vanilla parts: every mesh an empty's `seut.highlight_objects` or `highlight` property
+  names (split on `;`) and every `*_section_*` mesh. The game outlines whatever faces such a mesh has left
+  [HARD, measured: a cull cut 694 of a sunk vanilla conveyor port's 750 faces; SOFT: the cut outline itself,
+  not seen in game]. Keep them as solids that hide other faces. Do a dry run listing counts per object, then
   delete the faces plus loose edges and verts, and render the busiest areas to check for holes. The biggest
   wins are ends of rods and tubes inside housings, bands and straps sunk into the part they wrap, and shell
   rims inside the plate they sit on. Two follow-ups [HARD, run]: a cross-part version (a face goes only if it
