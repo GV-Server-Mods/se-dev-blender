@@ -123,7 +123,10 @@ They stay worth it only under four rules:
      rank[f])` (the sort key must return a number).
 
    Build geometry lists for bmesh operators with `list(dict.fromkeys(...))`, not through a set: a set of mesh
-   elements is ordered by memory address [SOFT: not shown to change the output on that turret].
+   elements is ordered by memory address [SOFT: seen on a second turret, where three builds of unchanged code gave
+   4,692, 4,688 and 4,690 triangles on one part until sets passed to `dissolve_limit`, `remove_doubles`,
+   `bisect_plane` and `split_edges` became ordered lists]. Triangle counts that drift between runs of the same
+   code are the sign, and checks diffed between two builds then show changes no edit made.
 4. **Freeze at stage 8 at the latest**: save a checkpoint (commit the .blend) and write in the build log that the
    builders are retired. From then on, editors only. A new part made later by code is built once into the
    .blend; the old builders are never rerun over it. Bevels and other modifiers stay live until stage 10, which
