@@ -89,7 +89,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   - **Blender-only lift** [HARD, run]: two opaque decals at one stored height draw in mesh order in game but
     z-fight in Blender. Moving the upper one's corners less than half a grid step up (0.4 mm against 2.9 mm) fixes
     Blender while the game rounds them back to the snapped grid points. Check it with `pack()` before and after,
-    and run it after the snap each build, since the snap moves them back.
+    and run it after the snap each build, since the snap moves them back. It changes only Blender's preview: to
+    put one decal over another in game, cut the lower one (`references/decals.md`, "Lay layered decals side by
+    side, not stacked").
 - **Stripe bands round a cylinder** [HARD, run]: put one decal column on each of the part's own facet angles
   (read them from its outer vertices) at radius + 1.5 mm, so the decal chords stay parallel to the facets. Pick
   a tile count that divides the column count, then set the band height to tile length / the region's aspect

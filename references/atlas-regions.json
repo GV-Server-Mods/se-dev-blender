@@ -6078,7 +6078,7 @@
     "v1": 0.3086,
     "w_px": 2048,
     "h_px": 27,
-    "piece": "groove strip with near-symmetric walls, full width (the top strip of band 59; reads as a seam)",
+    "piece": "groove strip with near-symmetric walls, full width (the top strip of band 59; reads as a seam). At 29 mm on paintable white the game draws a wide doubled line, dark rims round a light middle, not the thin gap Blender shows [owner]. Cause [HARD, texels]: its normal map holds two opposite-slope lobes (51 and 73 degrees, 10 rows apart) round a flat centre row, and the game uses its AO (`_add` red, 0.42 at the middle) as ambient only, where Blender's material multiplies it into the base colour",
     "inside": false,
     "tags": "seam strip recessed hull trim paint tileable"
    },

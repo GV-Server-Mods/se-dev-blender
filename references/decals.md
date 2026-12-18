@@ -13,6 +13,9 @@ modelled recesses); how far to take that is the user's call, so ask.
 1. **Propose before you model.** When a surface needs detail, crop the candidate atlas regions into a
    labelled contact sheet (normal-map relief preview, `references/atlas-regions.md` for the boxes), show it,
    and let the user pick with a multiple-choice prompt. Offer several options per surface, not one.
+   Blender's preview can misread a line piece: strip 49 looked like a thin gap in renders and a doubled line in
+   game, while Atlas4 piece 3 read as a clean panel split in both [owner]. Before a line piece no one has seen in
+   game goes on a whole model, put the candidates side by side on a look-test block for the user to judge in game.
 2. **Paint-colour panels first on painted surfaces.** `Atlas3_Colorable` (access panels, hinge panels, window
    plates, slatted vents, grilles, dimple plates), `Atlas4_Colorable` (thin panel lines and trim bands),
    `Atlas1Colorable` (plates, circuit schematic pieces) and `PanelingColorable` (panel seams) take the block's paint and get their relief from the normal map, so they read
@@ -39,9 +42,19 @@ Decal quads sit just off the surface (not coplanar) to avoid z-fighting: about 1
 (`references/bpy-recipes/decals.md`, "Decal offset"); past 2 m from the origin the game's vertex rounding sets the real gap
 (`references/silent-failures.md`, "The game rounds vertex positions"). See `references/materials-catalog/paint-decal-dlc.md` ("Decal families" and "DLC materials (W012)") for normals and DLC pitfalls.
 **Lay layered decals side by side, not stacked.** Model decals are drawn with a depth test but no depth write,
-and the depth pass skips them [HARD, `MyGBufferRenderPass.InitPartForDecal`, `MyDepthRenderPass`]. So where two
-opaque decals overlap, the higher one does not win: draw order decides. Cut the lower piece round the upper one
-instead: a plate with a round hole round a ring, a ring with a hole round a centre button, all at the same height.
+and the depth pass skips them [HARD, `VRage.Render11` `MyGBufferRenderPass.InitPartForDecal` line 139,
+`DepthTestReadOnly` (`MyDepthStencilStateManager`: depth on, `DepthWriteMask.Zero`); `MyDepthRenderPass.GetDepthPartType`
+line 106-109, `NOT_DRAWN`]. So where two opaque decals overlap, the higher one does not win: draw order decides. Cut the
+lower piece round the upper one instead: a plate with a round hole round a ring, a ring with a hole round a centre button,
+all at the same height.
+A lift layers nothing in game [HARD]: both decals test only against the hull (neither writes depth), a `DECAL_CUTOUT`
+part has no blend state (`InitPartForDecal` line 140) so its texels overwrite what is under them, and parts draw sorted by
+technique, then in part order, triangles in index order (`MyMwmData` line 230, `MyGBufferRenderPass.DrawInstanceLodGroup`).
+Hinges and recesses set 0.5 mm above the seams they sat on showed on top in Blender, and in game the seams drew over them
+[owner, Apollo h85]. Cut along what the game draws of the upper decal, its
+texels with alpha 0.5 or more (`DECAL_CUTOUT` clips below that [HARD, `Shaders/Geometry/Materials/Standard/Pixel.hlsl`,
+`clip(alphamask - 0.5)`]): the hull of those texels through the face's UVs, clipped to the line faces it meets. A
+cut along the quad leaves a gap in the line at the quad's clear corners [SOFT, measured on one turret].
 `scripts/decal_overlaps.py` lists every decal face lying over another; a line's end tip over the line it ends on is
 the commonest (`references/atlas-regions/seams.md`, "Overlap order").
 (A ring 0.8 mm above a plate broke into wedges in game [owner]; the vertex rounding caused that, and it still
