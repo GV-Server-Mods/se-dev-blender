@@ -25,7 +25,7 @@ This file is split so each part stays small. Open the part that holds the sectio
 | Part | Sections |
 |---|---|
 | `references/atlas-regions.md` (this index) | Which materials use which atlas; Tags; Mapping a piece onto a quad; Regenerating |
-| `references/atlas-regions/seams.md` | Laying seams, joins and welds (Panel lines, Joins and ends, Overlap order, Lines on a material border, Inherited seams, Pointing a vanilla half strip, Groove direction, Seams over edges and bevels, Mirrored faces, Riveted bands, Weld lines) |
+| `references/atlas-regions/seams.md` | Laying seams, joins and welds (Panel lines, Joins and ends, Overlap order, Lines on a material border, Inherited seams, Pointing a vanilla half strip, Groove direction, Seams over edges and bevels, Riveted bands, Weld lines) |
 | `references/atlas-regions/atlas1-2.md` | Atlas1; Atlas2 |
 | `references/atlas-regions/atlas3-4.md` | Atlas3; Atlas4 |
 | `references/atlas-regions/buttons.md` | ButtonsAtlas |

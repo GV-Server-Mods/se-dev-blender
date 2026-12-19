@@ -116,6 +116,14 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   two corners, add h. Put a vertex wherever the band crosses a facet edge (`s = k * chord`), so every quad lies
   on one facet, and lift those fold points by the formula above. Mitre the corners from averaged side normals.
   Every vertex measured 1.50-1.54 mm off the surface.
+- **Mirrored faces** [HARD, rendered 2026-11-29]: to copy a face's decals onto its mirror (the bottom deck of a
+  two-sided plate, the far side of a symmetric block), negate the mirrored axis, reverse each face's vertex order,
+  keep the UVs, and negate the same axis in each corner's custom normal. Negating alone leaves the face pointing
+  inward. With the winding reversed it points out, but the copy is still a mirror image: (U, V, normal) turns
+  left-handed, and a TextAtlas "R" copied this way read backwards from outside. Seams, outlines, bolts and other symmetric pieces come out right, and each
+  groove shades as the mirror of its original, so the two sides match. Text, signs, arrows and other one-handed art
+  read backwards: lay those again on the new face, or reverse U inside the piece's own region (`u = u0 + u1 - u`,
+  which also fixes a sign laid mirrored by mistake).
 - **Decals on curved surfaces:** split the quad into columns that follow the radius (8 columns for a 0.4 m
   sign on a 1.05 m cylinder) instead of one flat quad, which would float or sink by about 2 cm at the edges.
   Check text direction in a render AND numerically when laying any sign or stencil: verify

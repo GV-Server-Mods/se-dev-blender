@@ -29,6 +29,12 @@ How they read differs, so offer the user both kinds where a line parts two panel
 on light paint reads as a bead roll pressed into one sheet, not as a gap between two panels [owner: "they look more
 like bead rolls to me"]; for a gap, compare a piece with a dark centre line such as Atlas4 piece 3 on a contact sheet.
 
+Width sets how far a line holds [SOFT, in-game test 2026-12-18]: strip 58 stays visible to about 1 m per 1 mm of width
+(8 mm ~7 m, 16 mm ~15 m, 29 mm ~27 m, 37 mm ~36 m). A thin classic line is right for close-up detail; pick the width for
+the viewing distance. A thin line that must read from far off (a major panel break on a large block or turret) takes
+Atlas4 piece 3 in the matching variant (50-85 m across 8-37 mm) or a wider strip 58 (`references/decals.md`, "Thin pieces
+fade with distance").
+
 Strip 58 is not even along U [HARD, read from the `_cm` and `_add` alpha of `Decals_Atlas_A_01`, and rendered]: light
 scratch marks cross it at u 0.132-0.133, 0.142-0.143 and 0.962-0.963, fainter over about 0.75-0.86 and under 0.14, and a
 line whose U runs over one shows a light band across the groove that reads as a break or a broken mitre. Keep every
@@ -151,17 +157,6 @@ broken line or mitre]:
 Run `scripts/seam_joints.py` after each round of line work [owner saw each one the other checks
 passed]: broken mitres, joints turning over 45 degrees, faces facing into their surface, mixed corner styles (keep
 one per model, from `references/keen-style/panel-lines-bolts.md`).
-
-### Mirrored faces
-
-To copy a face's decals onto its mirror (the bottom deck of a two-sided plate, the far side of a symmetric block),
-negate the mirrored axis, reverse each face's vertex order, keep the UVs, and negate the same axis in each corner's
-custom normal [HARD, rendered 2026-11-29]. Negating alone leaves the face pointing inward. With the winding reversed
-it points out, but the copy is still a mirror image: (U, V, normal) turns left-handed, and a TextAtlas "R" copied
-this way read backwards from outside. Seams, outlines, bolts and other symmetric pieces come out right, and each
-groove shades as the mirror of its original, so the two sides match. Text, signs, arrows and other one-handed art
-read backwards: lay those again on the new face, or reverse U inside the piece's own region (`u = u0 + u1 - u`,
-which also fixes a sign laid mirrored by mistake).
 
 ### Riveted bands
 

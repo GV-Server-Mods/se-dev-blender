@@ -64,3 +64,26 @@ did once the two lay side by side, until the decals were snapped.)
 model, most on pieces with depth (recesses, raised plates). Change only its size. Cut or stretch one only for an edge
 case you choose, and say so before building [owner: artists should avoid it "except some specific edge cases
 decided by the artist"].
+
+**Thin pieces fade with distance.** The game drops every decal pixel whose alpha mask reads under one half [HARD,
+`Shaders/Geometry/Materials/Standard/Pixel.hlsl`, `clip(alphamask - 0.5)`], and the mask blurs as the game samples
+smaller mips farther off. The masks of `Decals_Atlas_A_01` and `_02`, `Atlas1`, `Atlas2`, `TextAtlas`, `ButtonsAtlas`
+and `Prototech_Atlas` run down to 1 px (11 or 12 mips); `Atlas3` and `Atlas4` stop at 5 [HARD, the DDS headers in
+`Content/Textures/Models/Cubes`]. On a full-mip sheet a narrower piece packs more texels per millimetre, so it blurs
+under the clip closer to the camera. Strip 58's 34 px band reads 0.47 from mip 5 on.
+
+Measured rule [SOFT, owner's in-game test with `GVK_SeamWidthTest`, 2026-12-18, flat faces]: strip 58 holds for about
+1 m of viewing distance per 1 mm of width.
+
+| Width | 8 mm | 12 mm | 16 mm | 22 mm | 29 mm | 37 mm |
+|---|---|---|---|---|---|---|
+| Strip 58 vanishes at | 7 m | 11.5 m | 15 m | 21 m | 27 m | 36 m |
+| Atlas4 piece 3 vanishes at | 50 m | 60 m | 65 m | 68 m | 75 m | 85 m |
+
+On a curved bump, 1 mm and 4 mm offsets at 16 mm and 29 mm followed the same trend, so the loss is distance fade and
+not the line sinking into the surface. Atlas4 piece 3 is harder to pinpoint straight on and clearer at an angle.
+[owner, earlier: "the seam lines on the radome disappear when i pull back only a few meters"]
+
+Choose the width for the distance. A thin strip 58 line is right for close-up detail; do not widen it for show. For a
+thin line that stays visible from far off (a major panel break on a large block or turret), widen strip 58 to match the
+distance (29-37 mm for 27-36 m) or use Atlas4 piece 3 in the variant that matches the surface.

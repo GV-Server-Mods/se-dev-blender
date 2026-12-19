@@ -19,5 +19,5 @@ This file is split so each part stays small. Open the part that holds the sectio
 | `references/bpy-recipes/moving-parts.md` | Moving parts between .blend files, LODs from script (`import_complete` and `export_all_scenes`) |
 | `references/bpy-recipes/shaped-parts.md` | Shaped parts and booleans (Booleans, Moving vertices of a textured part, Triangle budget, Buried faces) |
 | `references/bpy-recipes/bevels-shading.md` | Bevels and shading (Flat faces next to smoothed bevels, Shading check, Matching vanilla shading, Edge-only wear) |
-| `references/bpy-recipes/decals.md` | Decals from script (Bolt decals, Decal offset, Stripe bands round a cylinder, Rivets, blocks and holes round a faceted part, Decals on curved surfaces) |
+| `references/bpy-recipes/decals.md` | Decals from script (Bolt decals, Decal offset, Stripe bands round a cylinder, Rivets, blocks and holes round a faceted part, Mirrored faces, Decals on curved surfaces) |
 | `references/bpy-recipes/subparts.md` | Subparts, dummies, mirroring and mountpoints from script (Quick tools) |
