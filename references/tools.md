@@ -10,12 +10,13 @@ ready-made tools; each script's docstring gives its exact call.
 |---|---|
 | See a model after each change: any angle, close-up, grazing view, wireframe | The MCP's own `look`, otherwise `scripts/views.py`, live (sees unsaved edits) or background (the saved file). Not Blender Lab's screenshot or render tools |
 | Render a block icon | SE Icon Studio first; when it fails, `scripts/icon_render_bg.py`, background (full colour by default; `--subparts`, `--fit`, `--blue`, `--scene-style`); not SEUT's `icon_render_preview`, which opens a window per render |
-| Export: build the export mesh in memory, check it, export, fix LOD base section names and BS `muzzle_*.001` dummy names, read back faces & dummies; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `shading_check.py`, `scene_checks.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`, `mwm_vs_blend.py`, `mwm_dummies.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
+| Export: build the export mesh in memory, check it, export, fix LOD base section names and BS `muzzle_*.001` dummy names, read back faces & dummies; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `shading_check.py`, `scene_checks.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`, `mwm_vs_blend.py`, `mwm_dummies.py`, `sbc_emissive.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
 | Check shading, custom normals, clamped bevels, decal UVs and coplanar z-fighting across Main and LODs | `scripts/shading_check.py`, background (`--strict`); also enforced by `export_scenes.py` and reported by `keen_check.py` |
 | Check collision, highlight detectors, hierarchy, ASCII names and LOD order | `scripts/scene_checks.py`, background (`--strict`); also enforced automatically by `export_scenes.py` |
 | Find faces an export lost, every scene and LOD; first step when something looks wrong in game | `scripts/mwm_vs_blend.py`, background |
 | Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python |
 | Read an exported `.mwm`'s dummies (muzzles, detectors, subpart empties) | `scripts/mwm_dummies.py`, plain Python |
+| Check that every block showing a model with status lamps (`Emissive` or `Display` parts, subparts included) names an `<EmissiveColorPreset>` in the mod's SBC | `scripts/sbc_emissive.py <main.mwm> <subpart.mwm>...`, plain Python; also run by `export_scenes.py` |
 | Score each LOD switch at the size the game draws it | `scripts/lod_switch.py`, background |
 | Run many checks on one .blend without a Blender start each time (about 45 s) | `scripts/bg_worker.py` once in the background, then `scripts/bw.py` per job |
 | Measure blockout passes against straight-on reference views | `scripts/ortho_measure.py`, live or background |

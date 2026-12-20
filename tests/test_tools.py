@@ -6,7 +6,7 @@ import contextlib, io, json, os, re, subprocess, sys, tempfile, textwrap, unitte
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tools')]
-import check_skill, find_decal, how  # noqa: E402
+import check_skill, find_decal, how, sbc_emissive  # noqa: E402
 
 
 def write(root, rel, text):
@@ -199,6 +199,51 @@ class FindDecal(unittest.TestCase):
             self.assertEqual(p['tags'], r['tags'].split() if isinstance(r['tags'], str) else r['tags'], key)
             # the tables add " (outline below)" where an outline is listed; the text is otherwise the same
             self.assertEqual(re.sub(r' \(outline below\)$', '', p['desc']), r['piece'].strip(), key)
+
+
+BLOCKS_SBC = """\
+<?xml version="1.0"?>
+<Definitions>
+  <CubeBlocks>
+    <Definition xsi:type="MyObjectBuilder_ConveyorSorterDefinition">
+      <Id><TypeId>ConveyorSorter</TypeId><SubtypeId>NoPreset</SubtypeId></Id>
+      <Model>Models\\Turret\\Turret.mwm</Model>
+      <BuildProgressModels><Model BuildPercentUpperBound="0.5" File="Models\\Turret\\Turret_BS1.mwm"/></BuildProgressModels>
+    </Definition>
+    <Definition>
+      <Id><TypeId>ConveyorSorter</TypeId><SubtypeId>WithPreset</SubtypeId></Id>
+      <Model>Models\\Turret\\Turret.mwm</Model>
+      <EmissiveColorPreset>Default</EmissiveColorPreset>
+    </Definition>
+    <Definition>
+      <Id><TypeId>ConveyorSorter</TypeId><SubtypeId>EmptyPreset</SubtypeId></Id>
+      <Model>Models\\Turret\\Turret.mwm</Model>
+      <EmissiveColorPreset></EmissiveColorPreset>
+    </Definition>
+    <Definition>
+      <Id><TypeId>CubeBlock</TypeId><SubtypeId>OtherModel</SubtypeId></Id>
+      <Model>Models\\Other.mwm</Model>
+    </Definition>
+  </CubeBlocks>
+</Definitions>
+"""
+
+
+class SbcEmissive(unittest.TestCase):
+    def test_mod_root_is_above_last_models_folder(self):
+        root = sbc_emissive.mod_root(os.path.join('C:' + os.sep, 'Mods', 'MyMod', 'Models', 'Turret', 'T.mwm'))
+        self.assertEqual(os.path.basename(root), 'MyMod')
+        self.assertIsNone(sbc_emissive.mod_root(os.path.join('C:' + os.sep, 'Mods', 'T.mwm')))
+
+    def test_lists_blocks_of_the_model_without_a_preset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write(tmp, 'Data/CubeBlocks/Turret.sbc', BLOCKS_SBC)
+            found = sbc_emissive.missing_presets(tmp, ['turret.mwm'])
+        self.assertEqual(sorted(m.subtype_id for m in found), ['EmptyPreset', 'NoPreset'])
+
+    def test_report_without_lamps_needs_no_sbc(self):
+        self.assertEqual(sbc_emissive.report(['missing.mwm'], ['missing.mwm']),
+                         ['EMISSIVE PRESET: OK (no part on Emissive or Display)'])
 
 
 if __name__ == '__main__':

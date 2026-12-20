@@ -16,7 +16,8 @@ done and logged (no script can see that). It never saves the .blend, which keeps
 4. A file whose bytes changed only in one 16-byte block is put back as it was: MwmBuilder writes a new block into
    every file on every export [HARD, byte compare, 2026-12-02], so an unchanged LOD would otherwise show as changed.
 5. mwm_vs_blend.compare() on each export folder (no face missing), base-section `.001` check on every `.mwm`,
-   and mwm_dummies readback for every exported main `.mwm`.
+   mwm_dummies readback for every exported main `.mwm`, and sbc_emissive: a block whose model has `Emissive` or
+   `Display` parts and whose SBC names no EmissiveColorPreset prints an EMISSIVE PRESET: FAULT line.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
@@ -36,6 +37,7 @@ for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_
 import export_prep  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
+import sbc_emissive  # noqa: E402
 
 SEC_SUFFIX_RE = re.compile(r"_section(_?\d+)?\.\d+$")
 DUMMY_SUFFIX_RE = re.compile(r"^muzzle_[A-Za-z0-9_]+\.\d+$")
@@ -210,6 +212,11 @@ def verify_exported_mwms(scenes, folders):
         mwm = os.path.join(bpy.path.abspath(sc.seut.export_exportPath), sc.seut.subtypeId + ".mwm")
         if os.path.isfile(mwm):
             mwm_dummies.print_model(mwm)
+    exported = [(sc.seut.sceneType, os.path.join(bpy.path.abspath(sc.seut.export_exportPath), sc.seut.subtypeId + ".mwm"))
+                for sc in scenes]
+    mains = [m for kind, m in exported if kind == "mainScene" and os.path.isfile(m)]
+    for line in sbc_emissive.report(mains, [m for _, m in exported]):
+        print(line)
 
 
 def keep_unchanged(before):

@@ -120,6 +120,11 @@ After the export, before loading the game:
    `grep -aoE '[A-Za-z0-9_]+_section(_?[0-9]+)?(\.[0-9]+)?' <file>.mwm` (`references/bpy-recipes/export.md`, "Base
    section names on the LODs").
 11. Compare each muzzle with the vanilla `.mwm`, or with the direction you meant, using `scripts/mwm_dummies.py`.
+12. No `EMISSIVE PRESET: FAULT` line in the export output, and after any later SBC edit `scripts/sbc_emissive.py` passes:
+   a block whose model or subparts have `Emissive` or `Display` parts names an `<EmissiveColorPreset>` (usually
+   `Default`), a test block's SBC you write by hand included. Without one its status lamps stay white in game
+   [HARD, `MyCubeBlock.cs:810`; owner, Apollo test block, 2026-12-19: "the status light on the sensor on top, its always
+   white"] (`references/materials-catalog/emissive.md`, "Emissive presets and colors").
 
 ## Errors with a fix
 

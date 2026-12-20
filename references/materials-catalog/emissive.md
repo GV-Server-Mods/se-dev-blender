@@ -61,7 +61,7 @@ Block SBC field: `<EmissiveColorPreset>Name</EmissiveColorPreset>`. Set it whene
 faces [HARD, `MyCubeBlock`, `MyEmissiveColorPresets.LoadPresetState`]: without it the generic block code never
 refreshes the lamps on working, functional or model changes (that runs only when `UsesEmissivePreset`, which
 needs a preset), and a block class that sets states itself falls back to the `Default` colours (the timer
-block uses `Timer`). States the game uses: Working, Disabled, Damaged, Warning, Alternative, Locked, Autolock,
+block uses `Timer`). `scripts/sbc_emissive.py` (run by `export_scenes.py`) finds blocks that need it and lack it. States the game uses: Working, Disabled, Damaged, Warning, Alternative, Locked, Autolock,
 Constraint (event controller adds State0, State1).
 
 | Preset | States (colour, emissivity) | Vanilla blocks using it |
