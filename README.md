@@ -134,6 +134,7 @@ blender -b --factory-startup --python tests/blender_scene_depsgraph.py   # after
 blender -b --factory-startup --python tests/blender_seam_grooves.py      # after a change to seam_grooves.py
 blender -b --factory-startup --python tests/blender_decal_overlaps.py    # after a change to decal_overlaps.py
 blender -b --factory-startup --python tests/blender_seam_joints.py       # after a change to seam_joints.py
+blender -b --factory-startup --python tests/blender_build_stages.py     # after a change to scene_checks.py
 ```
 
 ## Credits

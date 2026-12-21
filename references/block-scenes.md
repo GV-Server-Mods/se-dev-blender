@@ -63,48 +63,61 @@ door can give its subparts their own stages (`doors-subparts.md`). Turret subpar
 - Every vanilla armor block has stages (above). Modded wall-style armor shapes are often stage-less; decide per
   block with the user [SOFT].
 
-### Designing the stages [owner brief; HARD, built this way on a turret and working in game]
+### Designing the stages [owner brief]
 
-- **Every stage shows the whole outline** [owner]. A stage that starts small and grows collides with the player
-  or a neighbouring grid when it grows. Since every stage uses Main's collision anyway, make every stage fill
-  the same outline, and let detail grow, not size.
-- **Grow detail, and show internals with basic shapes** [owner]: not just more and more frame. What worked on a
-  large turret:
-  - BS1: a strip frame over every major part (base slab, turntable, supports, plate, shell, barrel), plus a few
-    solid core pieces (central column or mast, pivot shaft).
-  - BS2: the lowest parts turn solid; mechanisms appear as plain solids (drum, drive and electrical boxes,
-    feed parts, individual barrels, equipment inside the shell).
-  - BS3: most of the outline is solid; leave a few panels and the top as open frame so the internals still
-    show, and add the big recognisable parts (mantlet, muzzle, gearboxes).
-- **Vanilla look** (the SDK's `GatlingTurretConstruction_1..3`: 2,040 / 2,952 / 3,643 faces, one `Construction`
-  material, flat strips that trace the silhouette). Build a low-poly proxy per part from the finished model
-  (octagon or 12-16-sided prisms from the part's bounds, a 2D convex hull of a support's side profile
-  extruded through its thickness, a cylinder plus hemisphere for a dome), then per face `inset_individual`
-  (about 7 cm on a large block), delete the original faces and `solidify` (about 2 cm). Solid pieces are the
-  same proxies without the cut.
-- One mesh per stage, `Construction` material only, flat shading, box UVs offset from the origin (a vertex on
-  the axis at UV (0,0) repeated across a pole made SEUT warn about UVs at (0,0) on the smallest stage).
-- **Nothing may float** [owner: a turntable frame and a shell-mounting plate looked like they hung in mid air
-  in BS1]. Every stage needs the load path, even as frames: whatever carries a part in the finished model
-  (bearing ring under a turntable, webs or brackets from a plate down to its pivot, hubs and bearings at the
-  pivot) goes into BS1 as a frame or simple solid. Gaps that are fine in the finished model (a 1.5 cm
-  clearance under a turntable) read as floating when the parts are bare frames, so fill them in the stages.
-  A strip frame only has material at its outline: supports that meet the middle of a framed plate touch nothing
-  and still look like they float [owner]. Add solid beams under a framed plate (along the supports, plus cross
-  beams reaching the frame's edge strips and any central post) until every support visibly meets metal.
-- **Merge outline points closer than the strip width** before insetting: a support's hull with 2 cm corner
-  edges and a 7 cm inset exploded to 270 km. For a convex hull of a detailed part, merge hull corners within about
-  10 cm to their centroid, hull again (twice), then `dissolve_limit` (1 degree) to join coplanar triangles.
-- **Split big faces into panels before framing** [seen in renders of a 5x5x3 turret]: strips round an 8 m face
-  read as a flimsy rim beside a vanilla stage's dense frame. `bisect_plane` the faces to frame at about 1.5 m
-  (x, y) and 1.2 m (z), then inset each panel. A panel with a corner under about 35 degrees spikes when inset and
-  reads as a stray solid shard when kept as a plate: delete it, and its neighbours' strips frame the opening.
-- **A hull only suits a part that is convex**: the hull of a hose loop filled the loop into a solid half-moon plate.
-  Leave such parts out of the stages, or build them from tubes.
+- **Build from the ground up** [owner]: BS1 the base and the frames of what stands on it, BS2 more braces and
+  more finished panels, BS3 the last parts a builder fits (a radome, sensor pods, trim); BS3 need not look
+  complete. Every stage keeps the whole outline by default, since all stages use Main's collision and a stage
+  that grows would push into the player or a neighbouring grid. Leaving a whole part out of an early stage (a
+  turret's elevation part in BS1) is the user's call: ask.
+- **Each stage adds braces and finished panels** [owner]: more internal braces each stage, with fully built
+  panels "here and there", as Keen does. Show internals while the block is open: a conveyor path from the port
+  up to the gun, an ammo container, batteries or circuit boxes; a part fitted in a later stage (a capacitor)
+  shows as its empty can until then.
+- **Frame with square or flat bars, straight between joints** [owner: strip frames round hull proxies were
+  "lazy and braindead awful"; round pipe cages "look very organic and ugly"]. What the user accepted on a
+  large turret: cut each real shell into cells with a few planes (meridians and rings on round shells, stations
+  on boxes), keep some cells per stage as the real panels, and frame the open cells with square bars on the cut
+  lines and the part's own straight edges. Size bars by rank (outline 6.4 cm, ribs 5.6 cm, braces 4.8 cm on a
+  large block) so joints never z-fight; add diagonal or X braces to more open cells each stage [SOFT].
+  - Bars follow straight runs: split an outline at sharp corners beside short segments, drop runs with many
+    kinks (a five-bend bracket), skip closed or curling runs under 0.5 m across; braces are two-point bars.
+  - Class cells by position as well as normal: a recess lip, a slot's ceiling or a vent groove faces the same
+    way as a deck but is not one (classed by normal, a lip got a floating bar and every vent groove a bar).
+  - Put cut planes between features, never through a pocket or clamp (it came out half plated, half framed).
+- **Close what a stage opens** [SOFT, ray scans on one turret]: a stage shows views the finished model hides.
+  Give cut panels a back face 1.5 cm behind and rims on open edges, add the parts that close a shell's
+  openings (slot liners, inserts, pockets) with their shell, and cap an open end a neighbour hides with one
+  face. Judge stages in EEVEE with backface culling on: Workbench shows back faces, so an underside reads as a
+  floor in every opening.
+- **Nothing may float, nothing crosses a wall** [owner: a turntable frame and a shell-mounting plate hung in mid
+  air in BS1; a feed duct "breaks right through the walls"]. Every stage needs the load path: whatever carries
+  a part in the finished model (a bearing ring, webs or brackets down to a pivot, hubs at the pivot) goes into
+  BS1 as a frame or simple solid, and a gap fine in the finished model (1.5 cm under a turntable) is filled.
+  Supports that meet the middle of a framed plate touch nothing: add solid beams under it until every support
+  meets metal. Route internals along real paths (a duct climbs the turning axis, with a flange through a
+  floor), and drop the faces of a part that only a later part holds or hides until that stage.
+- **Every stage has fewer triangles than the finished model** [owner: "two build stages are more faces than the
+  finished block? no that is not ok"; HARD, every vanilla turret]. Keen's stages, BS1 / BS2 / BS3 against the
+  finished turret with its subparts: `HeavyCalibreTurretConstruction` 11,295 / 14,845 / 22,805 of 36,357,
+  `RailGunConstruction` 14,738 / 22,930 / 64,841 of 91,947 (`<name>_LOD0.mwm`). Panels with back faces double
+  their shells: halve every part of 1,000 triangles or more (Decimate COLLAPSE) before a stage takes it, and
+  keep small parts whole.
+- **Decals go on the last stage, if any** [HARD, 3,069 vanilla stage models read with `mwm_mesh.read`]: 309 of 707
+  third stages carry `DECAL_CUTOUT` parts (`RailGunConstruction_3`: 3,811 of 64,841 triangles), against 89 of
+  1,326 first stages. A late stage's decals are vanilla practice; a bare BS1 is the norm.
+- **Stay inside the block**: a bar half proud of a boundary face reached 3 cm into the next cell [HARD, measured].
+  `scene_checks.py` (run by `export_scenes.py`) flags a stage with more triangles than the finished model or a
+  vertex past both the block box and the finished model.
+- One mesh per stage, `Construction` material for the frames, box UVs offset from the origin (a vertex on the
+  axis at UV (0,0) repeated across a pole made SEUT warn about UVs at (0,0) on the smallest stage). Frames stay
+  flat-shaded; panels and parts taken from the finished model keep its shading: its sharp marks (on a panel's
+  back copy too), smooth under the angle limit, and the LODs' Weighted Normal [SOFT, `shading_check.py` on one
+  turret's stages] (`bpy-recipes/bevels-shading.md`, "LOD shading").
 - **A base kitbashed from a vanilla block can take that block's own construction stages**, which can be heavy:
   `kitbash.md`, "LODs and build stages from vanilla's own files".
 - A stage mesh sits in its `BS<n>` collection; SEUT exports `<SubtypeId>_BS<n>.mwm` beside the main model.
-  The finished turret came to 3,400 / 3,100 / 2,000 triangles per stage. Subparts are not shown while the block
+  Subparts are not shown while the block
   is under construction (the stage model has no subpart empties) [SOFT], so a turret's stages must include the
   moving parts in their rest pose.
 

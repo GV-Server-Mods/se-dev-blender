@@ -10,16 +10,19 @@ Covers the deterministic rules in references/errors.md and references/silent-fai
 - Hierarchy, naming and LODs (E006, E011, E031, E033, W013): ASCII-only SubtypeId/object/mesh/material names,
   one unparented top-level object per exported collection, no empty meshes, continuous LOD indexes with
   strictly increasing distances.
+- Build stages: no BS collection has more triangles than the finished model (Main plus its linked subpart scenes)
+  or a vertex outside both the block box and the finished model.
 
 export_prep.check() calls check_all() so export_scenes.py stops before writing when any check fails.
 """
 from collections import defaultdict
+from dataclasses import dataclass
 import os
 import sys
 from typing import Dict, List, Optional, Set, Tuple
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -187,12 +190,105 @@ def check_hierarchy_and_lods(scenes: Optional[List[str]] = None) -> Dict[str, st
     return issues
 
 
+@dataclass
+class StageLimits:
+    """What no build stage may exceed: the finished model's triangles and the box holding the block and the model."""
+    triangles: int
+    low: Vector
+    high: Vector
+
+
+@dataclass
+class MeshStats:
+    triangles: int = 0
+    low: Optional[Vector] = None
+    high: Optional[Vector] = None
+
+    def add(self, other: "MeshStats") -> None:
+        self.triangles += other.triangles
+        if other.low is None:
+            return
+        self.low = other.low.copy() if self.low is None else Vector(map(min, self.low, other.low))
+        self.high = other.high.copy() if self.high is None else Vector(map(max, self.high, other.high))
+
+
+def _mesh_stats(objs, depsgraph, outer: Matrix) -> MeshStats:
+    """Triangles and world bounds of the evaluated meshes (modifiers applied), placed under `outer`."""
+    stats = MeshStats()
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        ev = o.evaluated_get(depsgraph)
+        me = ev.to_mesh()
+        if me.vertices:
+            mw = outer @ o.matrix_world
+            stats.add(MeshStats(sum(len(p.vertices) - 2 for p in me.polygons), *_world_aabb([mw @ v.co for v in me.vertices])))
+        ev.to_mesh_clear()
+    return stats
+
+
+def _main_collection(sc):
+    return next(
+        (c for c in sc.collection.children_recursive
+         if hasattr(c, "seut") and c.seut.scene is sc and c.seut.col_type == "main"),
+        None,
+    )
+
+
+def _finished_stats(sc, outer: Matrix, seen: frozenset) -> MeshStats:
+    """Main plus every subpart scene its empties link, placed where the empties put them."""
+    col = _main_collection(sc)
+    if col is None or sc.name in seen:
+        return MeshStats()
+    sc.view_layers[0].update()
+    stats = _mesh_stats(col.all_objects, sc.view_layers[0].depsgraph, outer)
+    for o in col.all_objects:
+        linked = getattr(o.seut, "linkedScene", None) if o.type == "EMPTY" else None
+        if linked is not None:
+            stats.add(_finished_stats(linked, outer @ o.matrix_world, seen | {sc.name}))
+    return stats
+
+
+def stage_faults(stages, limits: StageLimits, depsgraph, tol: float = 0.005) -> Dict[str, str]:
+    """Flag each stage collection with more triangles than the finished model or a vertex outside the limits' box."""
+    issues: Dict[str, str] = {}
+    for col in stages:
+        stats = _mesh_stats(col.all_objects, depsgraph, Matrix.Identity(4))
+        errs: List[str] = []
+        if stats.triangles > limits.triangles:
+            errs.append(f"{stats.triangles} triangles, more triangles than the finished model's {limits.triangles}")
+        if stats.low is not None:
+            out = max(max(0.0, limits.low[i] - stats.low[i], stats.high[i] - limits.high[i]) for i in range(3))
+            if out > tol:
+                errs.append(f"reaches {out * 1000:.0f} mm past the block box and the finished model")
+        if errs:
+            issues[col.name] = "; ".join(errs)
+    return issues
+
+
+def check_build_stages(scenes: Optional[List[str]] = None) -> Dict[str, str]:
+    """Hold every BS collection under the finished model's triangle count and inside the block (block-scenes.md)."""
+    issues: Dict[str, str] = {}
+    for sc in _seut_scenes(scenes):
+        stages = [c for c in sc.collection.children_recursive
+                  if hasattr(c, "seut") and c.seut.scene is sc and c.seut.col_type == "bs"]
+        finished = _finished_stats(sc, Matrix.Identity(4), frozenset())
+        if not stages or finished.low is None:
+            continue
+        cell = 2.5 if sc.seut.gridScale == "large" else 0.5
+        half = Vector((sc.seut.bBox_X, sc.seut.bBox_Y, sc.seut.bBox_Z)) * (0.5 * cell)
+        limits = StageLimits(finished.triangles, Vector(map(min, -half, finished.low)), Vector(map(max, half, finished.high)))
+        issues.update(stage_faults(stages, limits, sc.view_layers[0].depsgraph))
+    return issues
+
+
 def check_all(scenes: Optional[List[str]] = None) -> Dict[str, Dict[str, str]]:
     """Run all scene integrity checks; -> {category: {item: message}}."""
     return {
         "collision (E022, E034, E054, bbox)": check_collision(scenes),
         "highlights (detector_* targets & bounds)": check_highlights(scenes),
         "hierarchy / LODs / ASCII (E006, E011, E031, E033, W013)": check_hierarchy_and_lods(scenes),
+        "build stages (triangles, bounds)": check_build_stages(scenes),
     }
 
 

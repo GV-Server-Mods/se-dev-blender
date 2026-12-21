@@ -59,7 +59,8 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   **LOD shading**: apply `shade_smooth` + `set_sharp_from_angle` (`30` degrees on decimated `LOD1`/`LOD2`, `35` degrees
   on 12-sided curved `LOD3`) + `WeightedNormal` (`FACE_AREA`, weight 100, `keep_sharp`) on every non-BS LOD shell
   instead of `EdgeSplit` alone, so LODs keep smooth curves and weighted flat normals matching `Main`. Build stages
-  (`BS1..BS3`) stay flat-shaded `Construction`.
+  (`BS1..BS3`): frames stay flat-shaded `Construction`; panels and parts taken from `Main` keep its sharp marks
+  and get the same `WeightedNormal` (`block-scenes.md`, "Designing the stages").
 
   To see what the user sees, render their exact view: read the 3D viewport's `region_3d` (`view_location`,
   `view_rotation`, `view_distance`), put a camera at `view_location + view_rotation @ (0, 0, view_distance)`
