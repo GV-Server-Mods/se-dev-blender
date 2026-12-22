@@ -3,10 +3,11 @@
     blender -b <file>.blend --python lod_switch.py -- [scene ...] [--tile 256]
 
 For each SEUT scene with a Main collection (or the scenes named) and each filled LODn collection, it renders LOD(n-1)
-and LODn from 8 azimuths x 2 elevations (12 and 40 degrees) at LODn's switch distance (the collection's LOD distance)
-and prints one SWITCH line: mean and worst share of changed pixels, and the model's pixels per view. Scale: 1080p and
-the game's 70-degree vertical field of view, 771 / d px per metre (block-scenes.md, LODs). Pixels count as changed
-past 0.12 in any channel, model pixels past 0.02 from the background. It never saves the .blend.
+and LODn (Main for LOD1), and the same along each build stage's chain (BSk, then BSk_LOD1..3), from 8 azimuths x
+2 elevations (12 and 40 degrees) at LODn's switch distance (the collection's LOD distance) and prints one SWITCH line:
+mean and worst share of changed pixels, and the model's pixels per view. Scale: 1080p and the game's 70-degree
+vertical field of view, 771 / d px per metre (block-scenes.md, LODs). Pixels count as changed past 0.12 in any
+channel, model pixels past 0.02 from the background. It never saves the .blend.
 
 Workbench's object outline and cavity are off while it renders [HARD, 2026-12-02]: both follow object boundaries, so
 a Main of many objects against a LOD of one mesh scored a turret base's switch at 9.6% with no visible change (0.0%
@@ -70,24 +71,27 @@ def run(scenes=None, tile=256, log=print):
         sh = sc.display.shading
         keep = (sh.show_object_outline, sh.show_cavity)
         sh.show_object_outline = sh.show_cavity = False
+        chains = [("Main", "LOD")] + [("BS%d" % k, "BS%d_LOD" % k) for k in (1, 2, 3) if col(sc, "BS%d" % k)]
         try:
-            prev = "Main"
-            for n in (1, 2, 3):
-                c = col(sc, "LOD%d" % n)
-                if c is None or not any(o.type == "MESH" for o in c.all_objects):
-                    break
-                d = c.seut.lod_distance
-                imgs = []
-                for key in (prev, "LOD%d" % n):
-                    p = os.path.join(tmp, "%s.png" % key)
-                    VIEWS["shoot"](p, scene=sc.name, collection=key, views=DIRS, shading="material", size=tile * 4,
-                                   distance=tile * d / 555.0, center=mid)
-                    imgs.append(load(p))
-                mean, worst, px = score(imgs[0], imgs[1], tile)
-                log("SWITCH %-32s %s->LOD%d at %4d m: mean %4.1f%% worst %4.1f%% (%d model px per view)" % (
-                    sc.name, prev, n, d, 100 * mean, 100 * worst, px))
-                out.append((sc.name, n, d, mean, worst, px))
-                prev = "LOD%d" % n
+            for base, lod in chains:
+                prev = base
+                for n in (1, 2, 3):
+                    key = "%s%d" % (lod, n)
+                    c = col(sc, key)
+                    if c is None or not any(o.type == "MESH" for o in c.all_objects):
+                        break
+                    d = c.seut.lod_distance
+                    imgs = []
+                    for k in (prev, key):
+                        p = os.path.join(tmp, "%s.png" % k)
+                        VIEWS["shoot"](p, scene=sc.name, collection=k, views=DIRS, shading="material", size=tile * 4,
+                                       distance=tile * d / 555.0, center=mid)
+                        imgs.append(load(p))
+                    mean, worst, px = score(imgs[0], imgs[1], tile)
+                    log("SWITCH %-32s %s->%s at %4d m: mean %4.1f%% worst %4.1f%% (%d model px per view)" % (
+                        sc.name, prev, key, d, 100 * mean, 100 * worst, px))
+                    out.append((sc.name, key, d, mean, worst, px))
+                    prev = key
         finally:
             sh.show_object_outline, sh.show_cavity = keep
     return out

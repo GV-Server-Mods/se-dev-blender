@@ -60,6 +60,10 @@ door can give its subparts their own stages (`doors-subparts.md`). Turret subpar
   have one stage at 1.00 [HARD, `CubeBlocks_Armor*.sbc`,
   `CubeBlocks_ArmorPanels.sbc`].
 - Each stage's collision follows Main's; do not give BS its own collision model [HARD, wiki] ("Collision" below).
+- **The game shows a stage only while the block is welded up or ground down**, never because it is damaged [HARD,
+  decompiled `MySlimBlock.CalculateCurrentModel` reads the build ratio; `MyComponentStack.ApplyDamage` works the
+  ratio out after the damage, so it never falls]. A damaged block keeps its finished model, so stages and their LODs
+  are seen at a weld site or a projector print, not in a fight.
 - Every vanilla armor block has stages (above). Modded wall-style armor shapes are often stage-less; decide per
   block with the user [SOFT].
 
@@ -164,6 +168,14 @@ Warfare III and the blocks Keen re-exported with it (1.211) follow a common vani
 - SEUT's default set has one build-stage LOD (`BS1_LOD1`). A SEUT LOD collection points at the Main or BS collection
   it belongs to, and `import_complete` builds such LODs for every stage of a Keen model [HARD, SEUT source
   `seut_ot_import_complete.py`], so a new block can carry LODs on each stage the same way (Create Collection).
+- **A stage LOD by script** [HARD, exported]: a new collection linked under `SEUT (<id>)` with `seut.scene`,
+  `seut.col_type = 'lod'`, `seut.type_index = n`, `seut.ref_col` = the stage's `BS<k>` collection and
+  `seut.lod_distance`. The export finds it by `ref_col` (SEUT 5.3 `export/seut_ot_export.py` 349-360) and writes
+  `<id>_BS<k>_LOD<n>.mwm`, which the stage's `.mwm` lists. `lod_switch.py` scores the stage chains with Main's.
+- **Stage LOD recipe** [SOFT, two turrets; worst switch 4.4%, in-game look not yet seen]: split the stage mesh into
+  pieces by shared vertex positions; drop small pieces and collapse detailed ones; from LOD2 collapse pieces over 150
+  triangles; at LOD3 collapse pieces over 24 triangles and drop pieces under 8 cm across (frame bars); box-map the
+  UVs again. Stage LOD3 lands near the finished model's LOD3 count.
 
 SEUT's own defaults (25 / 50 / 100 m) are a starting point; set distances to the block's size and weight.
 Vanilla stage models carry their own `.hkt` files, almost all copies of Main's ("Collision" above).

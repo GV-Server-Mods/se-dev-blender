@@ -139,7 +139,8 @@ def inspect_mesh(me, is_main: bool, tilt_deg: float = 3.5) -> List[str]:
     if not is_main:
         return faults
 
-    smooth_curves = _curved_components(me, adj, want_smooth=True, min_deg=2.0, max_deg=34.0, min_faces=3)
+    # min_deg 0: a triangulated quad's two halves meet at 0 degrees; 2.0 cut curves into pairs and flagged every face.
+    smooth_curves = _curved_components(me, adj, want_smooth=True, min_deg=0.0, max_deg=34.0, min_faces=3)
     cn = me.corner_normals
     tilted: List[float] = []
     for p in me.polygons:

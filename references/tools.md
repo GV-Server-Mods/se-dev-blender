@@ -17,7 +17,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python |
 | Read an exported `.mwm`'s dummies (muzzles, detectors, subpart empties) | `scripts/mwm_dummies.py`, plain Python |
 | Check that every block showing a model with status lamps (`Emissive` or `Display` parts, subparts included) names an `<EmissiveColorPreset>` in the mod's SBC | `scripts/sbc_emissive.py <main.mwm> <subpart.mwm>...`, plain Python; also run by `export_scenes.py` |
-| Score each LOD switch at the size the game draws it | `scripts/lod_switch.py`, background |
+| Score each LOD switch at the size the game draws it, build stage LODs included | `scripts/lod_switch.py`, background |
 | Run many checks on one .blend without a Blender start each time (about 45 s) | `scripts/bg_worker.py` once in the background, then `scripts/bw.py` per job |
 | Measure blockout passes against straight-on reference views | `scripts/ortho_measure.py`, live or background |
 | Check a model against Keen's measured style | `scripts/keen_check.py`, background, on a copy |
