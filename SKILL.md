@@ -86,7 +86,7 @@ user's view with backface culling on (`references/export-and-test.md`). Decals t
 | `tools`, `silent-failures` | the scripts to use; rules that fail silently |
 | `setup`, `live-blender`, `pipeline` | installing, first model; working through an MCP; stage order and gates |
 | `bpy-recipes`, `hard-surface` | scripting scenes, materials, export, icons, bevels, decals; bmesh building |
-| `modeling-rules`, `block-scenes` | geometry, collision shapes, LODs, empties, subpart facing; scene layout, vanilla LOD distances |
+| `modeling-rules`, `block-scenes` | geometry, collision shapes, LODs, empties, subpart facing; scene layout, vanilla LOD distances; item models (ammo, components, hand tools) |
 | `export-and-test`, `errors` | exporting and testing in game; SEUT errors and the pre-export checklist |
 | `reference-images`, `measured-modelling` | a picture, blueprint or photo; blockouts from straight-on views |
 | `design-detailing`, `keen-style`, `decals` | designing a block; Keen's sizes for ports, vents, signs; decal-first detailing |
