@@ -60,6 +60,9 @@ the face), and close the end with the tip at the centre-line point. A stem that 
 seams (a diagonal into a T) stops each side on whichever near edge it reaches last and puts its tip where the
 centre lines cross. A square end, even one cut flush along the cross seam, still reads as pasted on.
 
+A panel line on fixed white (`PlasticWhite`) has no light fixed Atlas4 variant to match: offer `Atlas4_Colorable` (takes the
+player's paint, holds at distance) beside strip 58 on `Decals` (fixed grey, fades close in) [owner chose paint].
+
 Body border seams should never terminate in mid-air on an open face [owner]: keep an equal margin from every edge
 around a panel, wrap across corners onto adjacent rear/side faces where needed, and terminate every seam into a
 3D joint, collar, chamfer edge, or cross seam.
@@ -91,6 +94,18 @@ a lip) lay only the half strip on the open side: centre line on the foot, V from
 edge; the other half would lie under the part. Keen's centred door does the same (`references/keen-style/panel-lines-bolts.md`, "Panel lines",
 Examples).
 
+To end a second material under a line, split the faces along its centre line and give every face that touches a split
+point that vertex: a point left on a neighbour's edge cost the edges there their bevel. An angle-limited Bevel skips the
+flat split itself. Which material a chamfer between the two takes can't be set by slot order, so look at the evaluated
+mesh [HARD, run on Blender 5.3].
+
+Two looks to offer beside the centred line [SOFT, owner chose each on one turret]:
+- **A dark panel in paint**: the dark variant (Atlas4 piece 3 on `Atlas4_Darker`, 16 mm) wholly on the dark metal, with the
+  material border moved out to the line's outer edge, chamfers included, so no sliver shows. A paintable line centred
+  there puts a light strip on the dark metal.
+- **A panel sunk into a real recess**: the recess's wall on the line's centre and the overhanging half cut off. Lay the
+  lines before the recess is cut: a nearest-surface lookup along the finished rim returns the wall as often as the top.
+
 ### Inherited seams
 
 These rules cover every seam on the model, not only the ones you lay [owner: had to ask for every junction to be
@@ -121,37 +136,10 @@ lays every face right-handed and turns each run of touching faces to run one way
 `Atlas4_Colorable_ng.TIF`: across its 35 rows the green channel falls from 80 to 1 over the first 17 and from 251 to
 175 over the last 17, mirror images within 4 of 255], so a strip reads the same laid either way.
 
-### Seams over edges and bevels
+### Lines over bends
 
-A seam that stops short of an edge leaves a gap at each bevel, and it shows from most angles [HARD, rendered; owner
-saw a gap at every edge]. Run every seam that crosses a plate edge right up to the edge, and carry it on across the
-next face at the same place along the edge (over a chamfer face too) so the plates read as one cut. To follow the
-bevel, draw the strip flat up to the sharp edge, cut its last 4 cm into 1 cm steps, then move each vertex to the
-nearest point of the bevelled mesh (`BVHTree.FromObject(obj, depsgraph).find_nearest` on the object with its Bevel
-modifier, in object space) and lift it 1.5 mm along that point's normal. The sharp corner lands on the middle of the
-bevel, so the strips from the two faces meet there. Treat a vertex more than 3 cm from the surface as an error and
-report it. A seam end that sits on a face edge needs no cap.
-
-### Lines on a faceted round surface
-
-On a faceted cone or cylinder a line is laid as one run per facet, and where runs meet [rendered; owner saw each as a
-broken line or mitre]:
-
-- **Cut each run's ends along the fold** (the edge both facets share), not square across the line. The line turns
-  slightly at each fold, so square ends leave a hairline wedge that shows light across the groove at every fold.
-- **Don't split a line at a fold within about a line width of a path corner** (4 cm for a 37 mm line). The short piece
-  between fold and corner is shorter than the corner's mitre reaches, its corners cross and it turns over (a dark
-  folded triangle; `keen_check.py` reports decals behind their surface). Let the run carry on over the fold and drape
-  that face onto both facets (`references/hard-surface.md`, "Common failures").
-- **Don't split a line where it crosses a fold at under 45 degrees** either: cut along the fold, its end corners land
-  far apart along the fold and the faces skew, so the groove runs along the line. Drape it over the fold too.
-- **A line that turns off another and back** (a step round a part standing on a belt line) takes the other line over
-  from a fold at least 3 cm past the turn, and the other line is taken away to that fold, so the turn is chamfered
-  like any corner. Where it ends on a line it takes over, run it on a few centimetres past its last chamfer and end
-  both lines on one cut.
-- **Make level cuts at the decals' height.** Decals stand 1.5 mm off the face, so on a sloping face a line's edge at
-  height z on the face is 1.5 mm times the face normal's z higher on the decal (0.6 mm on a face sloping 66 degrees).
-  A cutting plane at the face's height left the two lines meeting there overlapping or parted by that much [measured].
+A line over an edge, bevel or fold, along a rounded edge, or on a cone or cylinder:
+`references/atlas-regions/seams-over-bends.md`.
 
 ### Check the finished lines
 
@@ -198,7 +186,7 @@ as for panel lines. At about 5 cm wide one U span covers about 1.4 m (the strip 
 - **Beads round a bevel** [owner: the harsh welded edge needed "a little bevel", on the corner and on the weld
   decal both]. A rounder bevel alone changed nothing: the bead was still drawn in flat facets with a crease down
   its middle. Bevel welded corners rounder than plate edges (2.5 cm in 6 segments, each step under the 30 degree
-  smoothing angle), lay the bead on the bevelled surface as in "Seams over edges and bevels" with 8 rows across
+  smoothing angle), lay the bead on the bevelled surface as in `references/atlas-regions/seams-over-bends.md` with 8 rows across
   (seams need 4), then merge its vertices and shade it smooth.
   - **Check the bevel is there under every weld** [HARD, measured; owner saw welded corners with no bevel at all]:
     the Bevel modifier's `use_clamp_overlap` (on by default) shrinks a bevel to fit the shortest neighbouring

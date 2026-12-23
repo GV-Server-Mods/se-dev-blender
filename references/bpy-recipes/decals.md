@@ -129,6 +129,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   two corners, add h. Put a vertex wherever the band crosses a facet edge (`s = k * chord`), so every quad lies
   on one facet, and lift those fold points by the formula above. Mitre the corners from averaged side normals.
   Every vertex measured 1.50-1.54 mm off the surface.
+  On a cone, s measured at one radius is stretched by `r(h) / r_ref` at any other height, so a corner cut drawn at 45
+  degrees comes out at 41 at the foot and 49 at the top (radii 1.67 and 1.26 m) [HARD, measured]. Scale s by that ratio
+  at each corner before cutting it; a shape small against the cone can measure s at its own height.
 - **Mirrored faces** [HARD, rendered 2026-11-29]: to copy a face's decals onto its mirror (the bottom deck of a
   two-sided plate, the far side of a symmetric block), negate the mirrored axis, reverse each face's vertex order,
   keep the UVs, and negate the same axis in each corner's custom normal. Negating alone leaves the face pointing

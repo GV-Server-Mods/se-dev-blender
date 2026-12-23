@@ -82,4 +82,5 @@ bm.free()
 - Decals draped across several faces (projected along one direction onto each face, cut where faces meet, offset
   along the mitred normal at the creases): a piece under about 1 mm² where a cut meets a mitre folds, because its
   crease point moves off both faces, and its tangent frame flips [HARD, measured]. Delete such slivers after building;
-  the hole they leave is too small to see.
+  the hole they leave is too small to see. Larger ones fold too where three folds meet (4.5 mm² [SOFT, built]), so also
+  drop any piece whose own normal points against its face's.

@@ -128,8 +128,8 @@ fix, before the first export. Tags as in SKILL.md.
   `references/atlas-regions/seams.md` ("Joins and ends").
 - **Panel seam grooves are lopsided, so a seam laid the other way round shows a jog** [HARD, read from the
   normal map; owner saw it where seams wrapped over an edge]: lay every seam strip by one direction rule for the
-  whole model, and carry seams over edges onto the bevel instead of stopping them short. `references/atlas-regions/seams.md`
-  ("Groove direction", "Seams over edges and bevels").
+  whole model (`references/atlas-regions/seams.md`, "Groove direction"), and carry seams over edges onto the bevel instead
+  of stopping them short (`references/atlas-regions/seams-over-bends.md`).
 - **Tiling texture scale depends on the kind of block**: armor-style blocks start at about 0.05 UV per metre
   [SOFT, extrapolated: `references/materials.md`], functional blocks at Keen's measured 0.40 [HARD:
   `references/keen-style/materials.md`, "Material shares and mapping"].
