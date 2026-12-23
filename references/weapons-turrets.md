@@ -30,6 +30,9 @@ medium calibres they only waste triangles.
   and muzzle toward -Y), a positive rotation about +X lowers the muzzle, so -20 down / +85 up is
   `range(-85, 21)` degrees. In a subpart scene after the split (muzzle toward +Y, `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes") a
   positive rotation raises it, so the same range is `range(-20, 86)`.
+- A live boolean cutter turns only with its own parent. Parent it to the subpart it cuts, or the cut stays put when the
+  turret turns [HARD, run; owner: "The cone didn't turn with the gun"]. Check clearance by turning the subpart's empty and
+  re-evaluating every mesh at each heading; turning copies round a still turret misses this.
 - Equipment that would otherwise hang in a swept corner can go on top of the elevation plate instead, as one
   asymmetric detail.
 

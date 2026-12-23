@@ -45,6 +45,11 @@ this file keeps the design rules and points there.
   drum or mantlet centred on the trunnion axis keeps one even gap at every angle, so make the part that fills
   the opening round about that axis, cut the opening's top edge back for maximum elevation, and check both
   limits numerically.
+- **No daylight under the gun** [HARD, ray scans; owner: "FIX THIS STUPID GAP I CAN SEE THROUGH THE GUN"]: an even gap
+  still shows light if the fixed part under the gun has a straight top. Make the gun's belly round about the trunnion
+  (radius `r_in`) and the fixed part's top an arc about the same axis (`r_out`) at least `2 * acos(r_in / r_out)` long:
+  20 degrees for 0.65 and 0.66 m. Close the gaps at the belly's ends with lips shaped as ring sectors. Then cast rays
+  through from front and back over the elevation range: none may pass.
 - **Collision for a housing that is not round** (a box gunhouse): all collision sits on the base and covers the
   turret at rest (`references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", "Collision on the base"). Choose between a cylinder about the azimuth axis
   out to the housing's farthest corner, which covers it at every azimuth but is bigger than the housing at

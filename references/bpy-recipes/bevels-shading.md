@@ -19,6 +19,11 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   weights (`limit_method = 'WEIGHT'`, edge float layer `'bevel_weight_edge'`) so major outer corners get full housing
   chamfers (`8-16 mm`) while small recesses stay unweighted or lightly weighted. At stage 5, check evaluated shortest
   and 10th-percentile edge lengths on every bevelled mesh against the modifier's requested `width` to catch clamping.
+- **Uneven chamfers beside a boolean cut** [HARD, run on Blender 5.3]: the Bevel modifier's `loop_slide` (on by
+  default) slides a chamfer's corners along the unbevelled edges a boolean leaves, so one side comes out narrow (an 8
+  mm chamfer read 2 mm on one face). Set `loop_slide = False` on parts cut by a boolean: uneven chamfer went from 1.32 m
+  of 4.26 to 0 round a hole, and from 1.32 m of 5.26 to 0 round a pocket. A pocket open at the part's edge kept 0.30 m
+  either way, so look at that one.
 - **Flat faces next to smoothed bevels** [HARD, owner saw a fake angled shade on a flat slab face in game]: a
   2-segment bevel on a 90-degree edge makes 30-degree steps, so smooth-by-angle 30 smooths them, and the big
   face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the

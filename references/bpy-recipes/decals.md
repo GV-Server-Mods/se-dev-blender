@@ -21,7 +21,8 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   quad: for example head 4 hex nut u 0.0957-0.123 v 0.9722-0.9966, head 6 round domed u 0.1587-0.1851 v
   0.9712-0.9976, head 11 hex nut on a round washer u 0.313-0.3428 v 0.9692-0.999. Material `Decals`,
   quad 1.5 mm off the surface (3 mm looked like floating heads in game [owner]). Turn every head to a random angle about its normal (and every 3D nut about its
-  axis) so they look individually tightened [owner]. Keep real 3D bolts few and low (about 12 mm tall).
+  axis) so they look individually tightened [owner]. A turned head needs flat surface out to 0.71 of its size from its centre
+  (31 mm for a 45 mm head); on a narrower strip use random quarter turns, square to it [HARD, measured]. Keep real 3D bolts few and low (about 12 mm tall).
   A flat hex decal alone reads as a pale sticker on dark metal (the sheet's colour is light grey, and the darker
   `Decals_Atlas_A_02` sheet used by `PanelingDarker` has the same light bolt row) [owner]. What worked: bolts of
   5 cm and up sit on a low 3D hex boss (about 16 mm; 10 mm read too thin [owner]; `Metal_Dull` so the boss

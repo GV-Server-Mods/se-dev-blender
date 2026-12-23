@@ -114,6 +114,9 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   set a mounting face that carries them about 5 cm inside the cell and they end flush.
 - **Pick the footprint with symmetry in mind**: an odd cell width puts a feature on the centre line, an even
   width cannot [SOFT, community advice; vanilla blocks follow it].
+- **Rescaling a section scales its shape only** [owner: "the round bolts in the cone bottom clamps are stretched out wide
+  now"]. Move or re-lay, never scale: bolts, signs, seam widths, wall and clamp thickness, vanilla parts. List what moved
+  and what kept its size.
 - **Mechanical detail should look designed, not like stacked rectangles** [owner]. Use imaginative shaped
   profiles: rounded-corner plates, rounded clevis ears with pins and hex nuts, U cradles, gussets, drums with
   bell ends, conduits with elbows, pistons with eye ends and gland rings.

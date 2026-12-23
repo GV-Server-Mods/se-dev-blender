@@ -100,7 +100,9 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   base pattern rotated by its position angle so a cluster stays radially symmetric [owner].
 - **Buried faces** [HARD, took a turret from 43,600 to 39,000 triangles with no visible change]: a face is
   hidden when all its corners and its centre, nudged 0.5 mm along its normal, lie inside another closed solid.
-  Split every mesh into connected islands in world space and keep only closed ones (every edge has two faces);
+  Split every mesh into connected islands in world space and keep only closed ones (every edge has two faces) that
+  don't cross themselves (`tree.overlap(tree)` finds no pair of faces sharing no corner): inside an overlap the test cuts
+  faces in plain view, and a plate offset deeper than its corner radius folds that way [HARD, run];
   build a `BVHTree.FromBMesh` per island and test points by ray parity in two directions (an odd hit count
   both times means inside). Compare only against solids of the same moving part, so no rotation can reveal a
   deleted face, and skip decals, glass, screens and vanilla parts. Always skip the interaction highlight meshes,
@@ -139,7 +141,9 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   faces, facing the same way, and they flicker. Find them with a `BVHTree.find_nearest_range(centre, 0.0015)`
   pass that lists non-adjacent faces whose normals agree (`dot > 0.95`), then delete the buried member's copies
   (its end cap and chamfers; the joined beam's end cap if it is buried in the other). Faces pressed against
-  another part with opposite normals (a tie under a box) are hidden too and can go.
+  another part with opposite normals (a tie under a box) are hidden too and can go, but the inside test keeps a flat end
+  whose rim lies on the other solid's edge (36 of 36 [HARD, run]). Delete one only if every probe lies on the
+  partner and the partner is solid behind it; open air there means a thin wall seen from both sides.
   **Whole-model z-fight scan** [HARD, run on a turret]: merge every Main mesh of every scene in its assembled
   rest pose into one BVH and search at 0.3 mm (1.2 mm flags every decal over its surface and every bolt over
   its ring, which are layered on purpose). Typical finds and fixes: barrel back caps on a rotor face and
@@ -171,6 +175,9 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   snap's design faults (`export_prep.prepare()` prints them; revert after): a new one means the fix cut a weld or
   decal traced along the face, so restore the checkpoint and fix the real overlap. Rebuild the LODs afterwards:
   they are copies of the Main meshes.
+  **A flat plate tangent to a faceted round** lies within 2 mm of its first facet. Moving the plate back changes the
+  look: sink the facet's covered patch instead (`bmesh.ops.inset_individual(thickness=0.004, depth=-0.003)`), mark its rim
+  sharp, then cull it [SOFT, one model].
   **Nudge rather than cut when in doubt** [owner saw both mistakes in game]: cutting a radome's window walls
   because a frame sat on them let players see the sky through the gap at an angle, and cutting a brace's end
   chamfers left a broken corner where the brace stuck out past the beam it joined. Only cut a face that is

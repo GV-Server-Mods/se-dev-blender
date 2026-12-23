@@ -39,6 +39,7 @@ me = bpy.data.meshes.new("part"); bm.to_mesh(me); bm.free()
 # measure the result from the vertices rather than trusting the modifier value
 m = ob.modifiers.new("Bevel", 'BEVEL'); m.width = 0.007; m.segments = 2; m.limit_method = 'ANGLE'
 m.harden_normals = True
+m.loop_slide = False             # on, chamfers beside a boolean cut come out uneven
 
 # inset every selected face, in bmesh (only where a decal will not do)
 bmesh.ops.inset_region(bm, faces=[f for f in bm.faces if f.select], thickness=0.05, depth=-0.02)
