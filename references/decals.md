@@ -56,7 +56,8 @@ texels with alpha 0.5 or more (`DECAL_CUTOUT` clips below that [HARD, `Shaders/G
 `clip(alphamask - 0.5)`]): the hull of those texels through the face's UVs, clipped to the line faces it meets. A
 cut along the quad leaves a gap in the line at the quad's clear corners [SOFT, measured on one turret].
 `scripts/decal_overlaps.py` lists every decal face lying over another; a line's end tip over the line it ends on is
-the commonest (`references/atlas-regions/seams.md`, "Overlap order").
+the commonest (`references/atlas-regions/seams.md`, "Overlap order"). Cutting a line under a part added on top:
+`references/atlas-regions/line-network.md`, "Lines and the parts on top of them".
 (A ring 0.8 mm above a plate broke into wedges in game [owner]; the vertex rounding caused that, and it still
 did once the two lay side by side, until the decals were snapped.)
 

@@ -5,10 +5,10 @@ stacked"); Blender's renders show them z-fighting. The usual cases: a line's end
 
     blender -b <file>.blend --python decal_overlaps.py [-- --min-area 1]      (mm², default 1)
 
-Compares the decal faces of each exported collection (Main, each LOD, each build stage) among themselves, or of every
-decal mesh when the file has no SEUT collections. Two faces lie together when they are within 8 degrees of parallel
-and 3 mm of one plane; their overlap is measured in the plane of the first. shading_check.py decides what a decal
-mesh is. Prints DECAL_OVERLAPS and each pair of objects with its largest overlaps and where they are.
+Compares the decal faces of each exported collection (Main, each LOD, each build stage) among themselves, or of the
+whole file when it has no SEUT collections. In a mesh that mixes decal and other materials, it reads the decal faces. Two faces lie together when they are within 8 degrees of parallel
+and 3 mm of either one's plane; their overlap is measured in the plane of the first. shading_check.py decides what a decal
+material is. Prints DECAL_OVERLAPS and each pair of objects with its largest overlaps and where they are.
 """
 import os
 import sys
@@ -77,9 +77,15 @@ def clip(poly: list[Point2], a: Point2, b: Point2, turn: float) -> list[Point2]:
     return out
 
 
+def height_over(plane: DecalFace, face: DecalFace) -> float:
+    """How far face's corners stand off plane's plane, at most."""
+    return max(abs(plane.normal.dot(p - plane.corners[0])) for p in face.corners)
+
+
 def overlap_area(a: DecalFace, b: DecalFace) -> float:
-    """The area of b lying on a (a convex), 0 unless the two lie together."""
-    if a.normal.dot(b.normal) < FLAT or max(abs(a.normal.dot(p - a.corners[0])) for p in b.corners) > ON_TOP:
+    """The area of b lying on a (a convex), 0 unless the two lie together. The far end of a long face stands well off a
+    small one's plane, so the smaller of the two heights counts."""
+    if a.normal.dot(b.normal) < FLAT or min(height_over(a, b), height_over(b, a)) > ON_TOP:
         return 0.0
     mine = a.flat(a.corners)
     turn = 1.0 if signed_area(mine) > 0 else -1.0
@@ -89,14 +95,23 @@ def overlap_area(a: DecalFace, b: DecalFace) -> float:
     return abs(signed_area(poly)) if len(poly) >= 3 else 0.0
 
 
+def decal_slots(obj) -> set[int]:
+    """The material slots whose faces are decals: all of them on a decal mesh."""
+    slots = range(max(1, len(obj.data.materials)))
+    if shading_check.is_decal_mesh(obj):
+        return set(slots)
+    return {i for i in slots if i < len(obj.data.materials) and obj.data.materials[i] is not None
+            and shading_check.is_decal_material(obj.data.materials[i])}
+
+
 def decal_faces(objects) -> list[DecalFace]:
-    """Every face of the objects' meshes as modelled (decal meshes carry no modifiers)."""
+    """Every decal face of the objects' meshes as modelled (decal meshes carry no modifiers)."""
     out = []
     for obj in objects:
-        me = obj.data
+        me, slots = obj.data, decal_slots(obj)
         world, turn = obj.matrix_world, obj.matrix_world.to_3x3().inverted().transposed()
         out += [DecalFace(obj.name, p.index, [world @ me.vertices[v].co for v in p.vertices],
-                          (turn @ p.normal).normalized()) for p in me.polygons]
+                          (turn @ p.normal).normalized()) for p in me.polygons if p.material_index in slots]
     return out
 
 
@@ -117,13 +132,13 @@ def overlaps(faces: list[DecalFace], min_area: float) -> list[Overlap]:
 
 
 def groups() -> dict[str, list]:
-    """Each exported collection's decal meshes, or every decal mesh in the file."""
-    out = {c.name: [o for o in c.all_objects if o.type == "MESH" and shading_check.is_decal_mesh(o)]
+    """Each exported collection's meshes with decal faces, or the whole file's."""
+    out = {c.name: [o for o in c.all_objects if o.type == "MESH" and decal_slots(o)]
            for c in triangulate.exported_collections()}
     out = {name: objs for name, objs in out.items() if objs}
     if out:
         return out
-    return {"(file)": [o for o in bpy.data.objects if o.type == "MESH" and shading_check.is_decal_mesh(o)]}
+    return {"(file)": [o for o in bpy.data.objects if o.type == "MESH" and decal_slots(o)]}
 
 
 def report(name: str, found: list[Overlap]) -> None:

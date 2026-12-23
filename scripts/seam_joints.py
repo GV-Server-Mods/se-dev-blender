@@ -10,8 +10,9 @@ Decals, PanelingColorable, PanelingDarker on strip 58 (0.0073-0.0239) and Atlas4
 Live: ns = {"__name__": "seam_joints"}; exec(open(r"<skill>/scripts/seam_joints.py").read(), ns), then
 report = ns["check"](scene), a Report; report.text() prints it.
 
-A line face is a quad with two corners at each of two U values, inside a strip's V box (pointed tips are triangles
-and are left out). Two faces meet where the middles of their ends lie within 3 mm; three or more ends there are a T
+A line face is a quad inside a strip's V box whose two ends run across the strip, square or mitred (pointed tips are
+triangles and are left out; scripts/line_ends.py checks where every end goes). "NOTHING CHECKED" means no such face was
+read: not a pass. Two faces meet where the middles of their ends lie within 3 mm; three or more ends there are a T
 or a crossing and are left out. A joint's turn is read against the end's cut edge, so a line draped over a fold
 doesn't turn there. A corner is the joints linked through faces shorter than 4 cm, each turning 5 degrees or more:
 one joint is SHARP, two CHAMFER, three or more STEPPED. Keen turns a 90 degree corner in steps of at most 45 degrees
@@ -39,6 +40,7 @@ BANDS: dict[str, Band] = {"Decals": (0.0073, 0.0239), "PanelingColorable": (0.00
 V_SLACK = 0.002
 MEET = 0.003            # end middles this close meet
 MISS = 0.0015           # a corner farther than this from every corner of the other end breaks the mitre
+SAME = 0.0001           # corners this close are one corner
 STEP_MIN = 5.0          # degrees: smaller turns are a line following a gentle curve
 SHORT = 0.04            # a face shorter than this between two turning joints is a chamfer or a step
 CORNER_MIN = 30.0       # degrees: a corner turns at least this in all
@@ -58,6 +60,12 @@ class End:
 
     def cut(self) -> Vector:
         return (self.corners[0] - self.corners[1]).normalized()
+
+
+@dataclass
+class StripFace:
+    corners: list[Vector]
+    v: list[float]      # across the strip, 0 to 1
 
 
 @dataclass
@@ -107,6 +115,8 @@ class Report:
         return dict(count)
 
     def text(self) -> str:
+        if not self.faces:
+            return "\n".join(["SEAM_JOINTS NOTHING CHECKED: no line face in the bands"] + self.inside_out_rows())
         styles = self.styles()
         rows = ["SEAM_JOINTS joints %d, broken %d, sharp %d, corner styles %s%s, inside out %d" % (
             len(self.joints), len(self.broken()), len(self.sharp()), styles or "{}",
@@ -120,9 +130,11 @@ class Report:
             rows += ["  %s %s total %.1f [%s] at %s" % (c.kind(), c.obj, c.total(),
                                                        " ".join("%.1f" % j.turn for j in c.joints), at(c.joints[0].a.middle))
                      for c in self.corners if c.total() >= FULL_CORNER][:SHOWN]
-        for name, points in self.inside_out.items():
-            rows.append("  inside out %s: %d, first at %s" % (name, len(points), at(points[0])))
-        return "\n".join(rows)
+        return "\n".join(rows + self.inside_out_rows())
+
+    def inside_out_rows(self) -> list[str]:
+        return ["  inside out %s: %d, first at %s" % (name, len(points), at(points[0]))
+                for name, points in self.inside_out.items()]
 
 
 def at(p: Vector) -> str:
@@ -135,27 +147,34 @@ def band_of(material: bpy.types.Material | None, bands: dict[str, Band]) -> Band
     return next((b for name, b in bands.items() if material.name.startswith(name)), None)
 
 
-def line_ends(obj: bpy.types.Object, bands: dict[str, Band], faces: list[LineFace]) -> list[End]:
-    """Both ends of every line face of obj, in world space; adds each face to faces."""
+def strip_faces(obj: bpy.types.Object, bands: dict[str, Band], sides: int) -> list[StripFace]:
+    """Every face of obj with this many sides that lies inside a strip's V box."""
     me, world = obj.data, obj.matrix_world
     slot_bands = [band_of(m, bands) for m in me.materials]
     uv = me.uv_layers.active
     if uv is None or not any(slot_bands):
         return []
-    ends = []
+    out = []
     for p in me.polygons:
         band = slot_bands[p.material_index] if p.material_index < len(slot_bands) else None
-        if band is None or p.loop_total != 4:
+        if band is None or p.loop_total != sides:
             continue
-        sts = [uv.data[i].uv for i in p.loop_indices]
-        if not all(band[0] - V_SLACK < st.y < band[1] + V_SLACK for st in sts):
+        v = [uv.data[i].uv.y for i in p.loop_indices]
+        if all(band[0] - V_SLACK < one < band[1] + V_SLACK for one in v):
+            spots = [world @ me.vertices[me.loops[i].vertex_index].co for i in p.loop_indices]
+            out.append(StripFace(spots, [(one - band[0]) / (band[1] - band[0]) for one in v]))
+    return out
+
+
+def line_ends(obj: bpy.types.Object, bands: dict[str, Band], faces: list[LineFace]) -> list[End]:
+    """Both ends of every line face of obj, in world space; adds each face to faces."""
+    ends = []
+    for strip in strip_faces(obj, bands, 4):
+        spots, v = strip.corners, strip.v
+        across = [k for k in range(4) if abs(v[k] - v[(k + 1) % 4]) > 0.5]
+        if across not in ([0, 2], [1, 3]):
             continue
-        by_u: dict[float, list[Vector]] = defaultdict(list)
-        for i, st in zip(p.loop_indices, sts):
-            by_u[round(st.x, 4)].append(world @ me.vertices[me.loops[i].vertex_index].co)
-        if len(by_u) != 2 or any(len(c) != 2 for c in by_u.values()):
-            continue
-        a, b = by_u.values()
+        a, b = ([spots[k], spots[(k + 1) % 4]] for k in across)
         ma, mb = (a[0] + a[1]) / 2, (b[0] + b[1]) / 2
         if (mb - ma).length < 1e-5:
             continue
@@ -194,7 +213,13 @@ def meetings(ends: list[End]) -> list[list[int]]:
     return list(out.values())
 
 
-def joints_of(ends: list[End]) -> list[Joint]:
+def filled(a: End, b: End, wedges: list[StripFace]) -> bool:
+    """Whether a triangle spans the two ends: a line cut where two folds meet has one between its pieces."""
+    corners = a.corners + b.corners
+    return any(all(min((p - q).length for q in corners) < SAME for p in w.corners) for w in wedges)
+
+
+def joints_of(ends: list[End], wedges: list[StripFace]) -> list[Joint]:
     joints = []
     for members in meetings(ends):
         if len(members) != 2:
@@ -203,6 +228,8 @@ def joints_of(ends: list[End]) -> list[Joint]:
         if a.face == b.face:
             continue                    # both ends of one piece shorter than MEET
         gap = max(min((p - q).length for q in b.corners) for p in a.corners)
+        if gap > MISS and filled(a, b, wedges):
+            gap = 0.0
         joints.append(Joint(a, b, turn_between(a, b), gap))
     return joints
 
@@ -273,7 +300,7 @@ def check(scene: bpy.types.Scene, bands: dict[str, Band] = BANDS) -> Report:
     ends: list[End] = []
     for obj in decals:
         ends += line_ends(obj, bands, report.faces)
-    report.joints = joints_of(ends)
+    report.joints = joints_of(ends, [w for obj in decals for w in strip_faces(obj, bands, 3)])
     report.corners = corners_of(report.joints, report.faces)
     tree = surface_tree(scene, [o for o in meshes if o not in decals])
     if tree is not None:
@@ -296,9 +323,8 @@ def main() -> None:
     bands = parse_bands(argv[argv.index("--bands") + 1]) if "--bands" in argv else BANDS
     for scene in bpy.data.scenes:
         report = check(scene, bands)
-        if report.faces or report.inside_out:
-            print("[%s]" % scene.name)
-            print(report.text())
+        print("[%s]" % scene.name)
+        print(report.text())
 
 
 if __name__ == "__main__":

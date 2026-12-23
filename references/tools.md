@@ -24,6 +24,8 @@ ready-made tools; each script's docstring gives its exact call.
 | Find decal faces lying over other decal faces (a line's tip over its cross seam, crossing lines, a decal over a seam) | `scripts/decal_overlaps.py`, background |
 | Find decals an edit has covered: 2.5 to 20 mm under another surface, which the snap cannot see | `scripts/decal_buried.py`, background, on exported `.mwm` files; also run by `export_scenes.py` |
 | Check or lay a one-sided seam strip's groove direction and keep strip 58's U off its scratches | `scripts/seam_grooves.py`, background (`-- --fix --save` on a copy) or live |
+| Lay a face's panel lines in one call: corners, pointed stems, the cut under them, draped over bevels | `scripts/panel_lines.py`, live or in a builder (`references/atlas-regions/line-network.md`) |
+| Find line ends that stop in open plate, short of a line, or beside it | `scripts/line_ends.py`, background or live |
 | Check a finished line network: broken mitres, sharp turns, mixed corner styles, decal faces facing into their surface | `scripts/seam_joints.py`, background or live |
 | Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy |
 | Rebuild a vanilla mesh an Exact boolean welded; compare its normals with vanilla | `scripts/restore_cut_normals.py`, live; `scripts/mwm_normals_vs_vanilla.py`, plain Python |

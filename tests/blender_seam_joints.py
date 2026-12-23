@@ -1,5 +1,5 @@
 """seam_joints.check() finds a broken mitre, a sharp corner, a mix of corner styles and an inside-out decal face, and
-passes a chamfered corner.
+passes a chamfered corner. It reads mitred ends whose U follows the line, and says so when it read no line face.
 
     blender -b --factory-startup --python tests/blender_seam_joints.py
 
@@ -9,6 +9,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -39,10 +40,13 @@ def sections(path: list[tuple[float, float]]) -> list[Section]:
 
 def add_faces(verts: list[Vector], faces: list[tuple[int, ...]], uvs: list[tuple[float, float]],
               start: Section, end: Section) -> None:
-    """One line face from start to end, wound to face +Z, U 0.2 at its start and 0.3 at its end."""
+    """One line face from start to end, wound to face +Z, U measured along the line (0.5 per metre) from its start."""
     n = len(verts)
-    verts += [start[0], end[0], end[1], start[1]]
-    uvs += [(0.2, V0), (0.3, V0), (0.3, V1), (0.2, V1)]
+    corners = [start[0], end[0], end[1], start[1]]
+    verts += corners
+    origin = (start[0] + start[1]) / 2
+    along = ((end[0] + end[1]) / 2 - origin).normalized()
+    uvs += [(0.2 + 0.5 * (p - origin).dot(along), v) for p, v in zip(corners, (V0, V0, V1, V1))]
     faces.append((n, n + 1, n + 2, n + 3))
 
 
@@ -68,6 +72,34 @@ def line_mesh(name: str, runs: list[list[Section]], flip_last: bool = False) -> 
     return ob
 
 
+def folded_line(name: str, with_wedge: bool) -> bpy.types.Object:
+    """Two pieces of a straight line whose cuts slant apart by 4 mm at one side, with or without the triangle between."""
+    right, left = Vector((0.0, -HALF, LIFT)), Vector((0.0, HALF, LIFT))
+    first = [(right - Vector((0.3, 0, 0)), left - Vector((0.3, 0, 0))), (right, left)]
+    second = [(right, left + Vector((0.004, 0, 0))), (right + Vector((0.3, 0, 0)), left + Vector((0.3, 0, 0)))]
+    ob = line_mesh(name, [first, second])
+    if with_wedge:
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        uv = bm.loops.layers.uv.active
+        face = bm.faces.new([bm.verts.new(p) for p in (right, left + Vector((0.004, 0, 0)), left)])
+        for loop, v in zip(face.loops, (V0, V1, V1)):
+            loop[uv].uv = (0.35, v)
+        bm.to_mesh(ob.data)
+        bm.free()
+    return ob
+
+
+def check_fold_triangles(failures: list[str]) -> None:
+    for with_wedge, expected in ((True, 0), (False, 1)):
+        for ob in list(bpy.data.objects):
+            bpy.data.objects.remove(ob)
+        folded_line("Folded", with_wedge)
+        report = seam_joints.check(bpy.context.scene)
+        if len(report.joints) != 1 or len(report.broken()) != expected:
+            failures.append("fold triangle %s: %s" % (with_wedge, report.text()))
+
+
 def surface() -> None:
     me = bpy.data.meshes.new("Deck")
     me.from_pydata([(-1, -1, 0), (5, -1, 0), (5, 1, 0), (-1, 1, 0)], [], [(0, 1, 2, 3)])
@@ -89,10 +121,16 @@ def build() -> None:
 
 
 def main() -> int:
+    failures = []
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob)
+    surface()
+    if "NOTHING CHECKED" not in seam_joints.check(bpy.context.scene).text():
+        failures.append("a file with no line faces must say NOTHING CHECKED")
+    check_fold_triangles(failures)
     build()
     report = seam_joints.check(bpy.context.scene)
     print(report.text())
-    failures = []
     if len(report.joints) != 4:
         failures.append("joints: %d" % len(report.joints))
     if len(report.broken()) != 1 or not math.isclose(report.broken()[0].gap, 0.01, abs_tol=1e-4):

@@ -4,8 +4,8 @@ Part of `references/atlas-regions.md`, which lists the other parts.
 
 ## Laying seams, joins and welds
 
-How to lay line decals (panel seams, rivet bands, weld beads) so that joins, ends and edges read as one cut. The
-pieces are in the tables of `references/atlas-regions/decals-text.md` (`Decals_Atlas_A_01` 49-61) and `references/atlas-regions/atlas3-4.md` (`Atlas4` 3).
+How to lay line decals (panel seams, rivet bands, weld beads) so that joins, ends and edges read as one cut. Lay panel
+lines with `scripts/panel_lines.py` (`references/atlas-regions/line-network.md`); these are the rules behind it. Pieces: `references/atlas-regions/decals-text.md` (`Decals_Atlas_A_01` 49-61) and `references/atlas-regions/atlas3-4.md` (`Atlas4` 3).
 
 ### Panel lines
 
@@ -46,8 +46,8 @@ joint at its slant [rendered; owner saw a wrong mitre]. `scripts/seam_grooves.py
 
 ### Joins and ends
 
-A stem that stops square at a cross seam looks pasted on [HARD, rendered; owner asked]. Stop the stem's band half a
-cross-width short, then close it with two triangles meeting at a tip on the cross seam's centre line, tip UV at the
+A stem that stops square at a cross seam looks pasted on [HARD, rendered; owner asked]. Stop the stem's band half the
+cross line's width short, then close it with two triangles meeting at a tip on the cross seam's centre line, tip UV at the
 middle of the strip (`v = (v0 + v1) / 2`), side corners at `v0` and `v1`. Give the tip its own U as well (offset by
 its distance along the seam times the U scale): with one U for all three corners the triangle has no tangent
 direction and the groove renders flipped (seen in a render). That compresses each half of the groove into a
@@ -143,9 +143,8 @@ A line over an edge, bevel or fold, along a rounded edge, or on a cone or cylind
 
 ### Check the finished lines
 
-Run `scripts/seam_joints.py` after each round of line work [owner saw each one the other checks
-passed]: broken mitres, joints turning over 45 degrees, faces facing into their surface, mixed corner styles (keep
-one per model, from `references/keen-style/panel-lines-bolts.md`).
+Run the three checks in `references/atlas-regions/line-network.md` ("Check every end and joint") after each round of line
+work [owner saw faults the other checks passed]. Keep one corner style per model.
 
 ### Riveted bands
 

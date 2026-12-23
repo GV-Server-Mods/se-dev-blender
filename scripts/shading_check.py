@@ -31,21 +31,18 @@ DECAL_PREFIX = ("Atlas", "ButtonsAtlas", "Decals", "Paneling", "TextAtlas")
 DECAL_TECH = {"ALPHA_MASKED", "DECAL", "DECAL_NOPREMULT"}
 
 
+def is_decal_material(material) -> bool:
+    if getattr(getattr(material, "seut", None), "technique", "") in DECAL_TECH:
+        return True
+    return material.name.startswith(DECAL_PREFIX) and material.name != "AtlasGlass"
+
+
 def is_decal_mesh(obj) -> bool:
     """True when obj is marked as a decal or uses only decal materials."""
     if obj.get("is_decal"):
         return True
     mats = [m for m in obj.data.materials if m is not None]
-    if not mats:
-        return False
-    for m in mats:
-        tech = getattr(getattr(m, "seut", None), "technique", "")
-        if tech in DECAL_TECH:
-            continue
-        if m.name.startswith(DECAL_PREFIX) and m.name != "AtlasGlass":
-            continue
-        return False
-    return True
+    return bool(mats) and all(is_decal_material(m) for m in mats)
 
 
 def shading_collections():

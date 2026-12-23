@@ -25,6 +25,7 @@ This file is split so each part stays small. Open the part that holds the sectio
 | Part | Sections |
 |---|---|
 | `references/atlas-regions.md` (this index) | Which materials use which atlas; Tags; Mapping a piece onto a quad; Regenerating |
+| `references/atlas-regions/line-network.md` | Laying a face's panel lines with the script; crossing lines, lines under a part, checking every end and joint |
 | `references/atlas-regions/seams.md` | Laying seams, joins and welds (Panel lines, Joins and ends, Overlap order, Lines on a material border, Inherited seams, Pointing a vanilla half strip, Groove direction, Riveted bands, Weld lines) |
 | `references/atlas-regions/seams-over-bends.md` | Lines over edges, bevels and folds, along a rounded edge, and on cones and cylinders |
 | `references/atlas-regions/atlas1-2.md` | Atlas1; Atlas2 |
