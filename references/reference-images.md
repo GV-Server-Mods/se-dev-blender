@@ -130,6 +130,14 @@ Measure it instead:
   same orthographic view as the render to draw on when possible, and keep each number on the same part in every
   later round. No script draws numbers on a model render (`scripts/annotate_atlas.py` does atlas previews
   only): project each part's centre to pixels and draw the text with Pillow `ImageDraw`.
+- **One number means one thing** [owner: "why did you put different numbers next to different numbers? what am I
+  picking now? if I say 11 how do you know which 11?"]. On a sheet to pick from, give each tile one number from a
+  single run, and give parts that aren't choices a word label. Measurements go in the caption.
+- **Before and after shows only the change** [owner: "you're showing me a lot of before and after and I honestly cant
+  tell the difference"]. Crop both pictures to the changed part from one camera, or mark it on the full view, and say in
+  one line what to look at. If it can't be seen at the distance players see the block from, say that instead.
+- **Draw every version before asking which look** [owner, asked to choose in words: "I don't understand the options
+  here"]. Show them side by side from one camera, drop versions that look the same there, and say which you would pick.
 - **Show pictures where they stay.** Put each picture the user should see in the final answer as a markdown
   image with its full path, and keep every shown file in place under its name: chats that fold tool steps
   when a reply ends (Orca) hide pictures opened only with a file-read tool.
