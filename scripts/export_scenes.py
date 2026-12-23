@@ -18,6 +18,8 @@ done and logged (no script can see that). It never saves the .blend, which keeps
 5. mwm_vs_blend.compare() on each export folder (no face missing), base-section `.001` check on every `.mwm`,
    mwm_dummies readback for every exported main `.mwm`, and sbc_emissive: a block whose model has `Emissive` or
    `Display` parts and whose SBC names no EmissiveColorPreset prints an EMISSIVE PRESET: FAULT line.
+6. decal_buried.report() on the exported files: DECALS UNDER A SURFACE: LOOK lines name decals more than 2.5 mm
+   under another surface, which the snap cannot see, with the last export's count beside them.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
@@ -34,6 +36,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_mesh", "mwm_dummies"):
     sys.modules.pop(_n, None)
+import decal_buried  # noqa: E402
 import export_prep  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
@@ -259,3 +262,5 @@ if __name__ == "__main__":
     for d in folders:
         mwm_vs_blend.compare(d, scenes=[sc for sc in todo if bpy.path.abspath(sc.seut.export_exportPath) == d])
     verify_exported_mwms(todo, folders)
+    exported = [f for d in folders for f in sorted(glob.glob(os.path.join(d, "*.mwm")))]
+    print("\n".join(decal_buried.report(exported, before)))

@@ -71,6 +71,17 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     `snap(col, lift=True)` chases the design faults as well, standing them off like any broken triangle [HARD, run
     2026-11-29: it cleared the 8 left on a 7.5 m plate and its last build stage]; use it once the faults are known
     to be shallow wraps, not a decal under another part.
+  - **Decals an edit has covered** [HARD, measured on exported `.mwm` files; owner, 2026-12-20: "a few seams on
+    the cone disappear under the surface when I get close"]: the snap and its gap count look down from 2.5 mm
+    above a decal, so a face raised further than that over it goes unseen: the ray starts below that face and
+    finds the old surface. Raising a turret cone's panels left 16 seam triangles 8.6 mm under them and the
+    export reported no decal fault; in game the seams showed from afar and vanished close up.
+    `scripts/decal_buried.py` looks down from 20 mm instead, and `export_scenes.py` prints its list after every
+    export with the last export's count beside it. Look at each spot when the count rises or a spot is on a
+    surface you edited: move the decal up with its surface, or cut it away under the part that covers it. Keen's
+    own models tuck a few decals under thin parts, so a spot under a kitbashed vanilla part can stay.
+    After editing a repeated feature, check every copy: 4 of that cone's 6 notches were wrong, and the only one
+    rendered was right.
   - **Diagonal faces over a sharp corner** [HARD, run 2026-11-29]: `snap()` clears a vertex only from a surface
     within about 45 degrees of its normal (`base()` needs a dot above 0.7). A 45-degree decal face over a sharp
     90-degree edge (a bevel piece moved onto a LOD without the bevel) has neither face of the corner inside that,

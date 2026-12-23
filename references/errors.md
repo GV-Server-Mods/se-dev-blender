@@ -125,6 +125,8 @@ After the export, before loading the game:
    `Default`), a test block's SBC you write by hand included. Without one its status lamps stay white in game
    [HARD, `MyCubeBlock.cs:810`; owner, Apollo test block, 2026-12-19: "the status light on the sensor on top, its always
    white"] (`references/materials-catalog/emissive.md`, "Emissive presets and colors").
+13. Every `DECALS UNDER A SURFACE: LOOK` line in the export output looked at: a count above the last export's, or a
+   spot on a surface you edited, is a decal your edit covered (`references/bpy-recipes/decals.md`, "Decal offset").
 
 ## Errors with a fix
 

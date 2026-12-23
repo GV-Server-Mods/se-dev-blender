@@ -10,7 +10,7 @@ ready-made tools; each script's docstring gives its exact call.
 |---|---|
 | See a model after each change: any angle, close-up, grazing view, wireframe | The MCP's own `look`, otherwise `scripts/views.py`, live (sees unsaved edits) or background (the saved file). Not Blender Lab's screenshot or render tools |
 | Render a block icon | SE Icon Studio first; when it fails, `scripts/icon_render_bg.py`, background (full colour by default; `--subparts`, `--fit`, `--blue`, `--scene-style`); not SEUT's `icon_render_preview`, which opens a window per render |
-| Export: build the export mesh in memory, check it, export, fix LOD base section names and BS `muzzle_*.001` dummy names, read back faces & dummies; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `shading_check.py`, `scene_checks.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`, `mwm_vs_blend.py`, `mwm_dummies.py`, `sbc_emissive.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
+| Export: build the export mesh in memory, check it, export, fix LOD base section names and BS `muzzle_*.001` dummy names, read back faces & dummies; the .blend is never saved | `scripts/export_scenes.py`, a fresh background Blender per export (runs `export_prep.py`, `shading_check.py`, `scene_checks.py`, `triangulate.py`, `drop_degenerate.py`, `decal_snap.py`, `mwm_vs_blend.py`, `mwm_dummies.py`, `sbc_emissive.py`, `decal_buried.py`); never call `scene.export` on the .blend as modelled, or save prep steps into it |
 | Check shading, custom normals, clamped bevels, decal UVs and coplanar z-fighting across Main and LODs | `scripts/shading_check.py`, background (`--strict`); also enforced by `export_scenes.py` and reported by `keen_check.py` |
 | Check collision, highlight detectors, hierarchy, ASCII names, LOD order, and build stages (fewer triangles than the finished model, inside the block) | `scripts/scene_checks.py`, background (`--strict`); also enforced automatically by `export_scenes.py` |
 | Find faces an export lost, every scene and LOD; first step when something looks wrong in game | `scripts/mwm_vs_blend.py`, background |
@@ -22,6 +22,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Measure blockout passes against straight-on reference views | `scripts/ortho_measure.py`, live or background |
 | Check a model against Keen's measured style | `scripts/keen_check.py`, background, on a copy |
 | Find decal faces lying over other decal faces (a line's tip over its cross seam, crossing lines, a decal over a seam) | `scripts/decal_overlaps.py`, background |
+| Find decals an edit has covered: 2.5 to 20 mm under another surface, which the snap cannot see | `scripts/decal_buried.py`, background, on exported `.mwm` files; also run by `export_scenes.py` |
 | Check or lay a one-sided seam strip's groove direction and keep strip 58's U off its scratches | `scripts/seam_grooves.py`, background (`-- --fix --save` on a copy) or live |
 | Check a finished line network: broken mitres, sharp turns, mixed corner styles, decal faces facing into their surface | `scripts/seam_joints.py`, background or live |
 | Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy |
