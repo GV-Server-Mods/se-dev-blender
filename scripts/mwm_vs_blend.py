@@ -59,10 +59,10 @@ def compare(folder, tol=0.004, tol_lod=0.004, scenes=None, log=print):
             except KeyError:
                 log("NOVERTS " + f)
                 continue
-            # SEUT exports main scenes with axis_forward 'Z', subparts with '-Z' (mwm_dummies.py, TO_BLENDER): with
+            # SEUT exports main and item scenes with axis_forward 'Z', subparts with '-Z' (mwm_dummies.py, TO_BLENDER): with
             # one conversion for both, a main scene's asymmetric parts read as missing [HARD, 2026-12-02: a turret
             # base's keypad, 199 faces, 2.3 to 3 cm from the mirrored slab face]
-            conv = (lambda x, y, z: (-x, z, y)) if sc.seut.sceneType == "mainScene" else (lambda x, y, z: (x, -z, y))
+            conv = (lambda x, y, z: (-x, z, y)) if sc.seut.sceneType in ("mainScene", "item") else (lambda x, y, z: (x, -z, y))
             points, corners = [conv(x, y, z) for x, y, z in pos], [t for _, _, ts in parts for t in ts]
             bvh = BVHTree.FromPolygons([Vector(q) for q in points], corners)
             tris = np.array(points, np.float64)[np.array(corners, np.int64)]

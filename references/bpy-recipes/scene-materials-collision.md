@@ -9,7 +9,7 @@ import bpy
 sc = bpy.data.scenes.new("tmp")
 bpy.context.window.scene = sc
 s = sc.seut
-s.sceneType = 'mainScene'      # also 'subpart', 'character', 'character_animation', 'planet_editor' (read the enum, don't trust this list)
+s.sceneType = 'mainScene'      # also 'subpart', 'item' (ammo, components), 'character', 'character_animation', 'planet_editor' (read the enum)
 s.subtypeId = "MyBlock"        # ASCII only; renames the window's scene (context.scene), so set window.scene first
 s.gridScale = 'large'          # or 'small'
 s.bBox_X, s.bBox_Y, s.bBox_Z = 1, 1, 1   # in grid cells, not metres

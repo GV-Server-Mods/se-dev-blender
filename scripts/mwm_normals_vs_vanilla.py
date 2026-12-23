@@ -35,7 +35,8 @@ def rstr(b, p):
 
 def tags(path):
     """-> {tag name: offset of the tag's data, after its name}"""
-    b = open(path, "rb").read()
+    with open(path, "rb") as f:
+        b = f.read()
     p = rstr(b, 0)[1]
     nh = struct.unpack_from("<i", b, p)[0]; p += 4
     for _ in range(nh):

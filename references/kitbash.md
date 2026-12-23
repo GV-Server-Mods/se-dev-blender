@@ -96,6 +96,11 @@ whole mesh welds it the same way, so run it only on geometry you built (`hard-su
   launcher read 3,585.
 - A cutter with no UVs leaves zero-area UVs on the cut walls: unwrap it first, or delete the walls the fitted part
   hides (`references/bpy-recipes/shaped-parts.md`, "Booleans").
+- **Rendering a vanilla `.mwm` for reference: push its decals out first.** Keen's decals lie level with the hull once
+  the positions are rounded (95 to 100% of them within 0.3 mm on the railgun and the refinery [HARD, measured]). The game
+  draws them over it, but Blender loses them, so a panel full of lines looks plain [owner: "disappearing seams in your images that I can
+  see just fine in-game"]. Move the faces of DECAL-technique parts 4 mm out along their normals to look at them; when kitbashing them, lay them
+  back 1.5 mm off the metal before scaling or export.
 - Possibly simpler, not yet run [SOFT]: boolean only a separated copy of the faces the cutter touches and put
   the result back as its own island. Keen's meshes are split along every hard edge, so an island is fine. The
   copy's normals still need setting as above, since the boolean welds them too.

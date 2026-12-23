@@ -128,6 +128,8 @@ def export_lod_with_base_names(lod_collection, export_fn):
   `bpy.ops.wm.save_as_mainfile(filepath=..., copy=True)`. [SOFT: only tested with a file that already had a path.]
 - Making an SBC usable: replace the `{LOC:...}` names with plain text, add `<IsAirTight>`, and replace the
   placeholder icon before shipping.
+- Set `scene.seut.mod_path` before `export_exportPath`: a path outside `mod_path` is blanked with E045
+  [HARD, `seut_scene.py`], and that popup crashes a background Blender.
 - `{'FINISHED'}` is returned even when `E044` was reported. Read the Notifications output, and keep the logs
   to find the cause.
 - Tools used: `FBXImporter.exe` ships inside the add-on (`tools\`), `MwmBuilder.exe` and Havok come from

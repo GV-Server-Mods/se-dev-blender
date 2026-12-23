@@ -1,4 +1,5 @@
-"""mwm_vs_blend.compare() finds every long thin triangle the .mwm holds, and still reports one that is really missing.
+"""mwm_vs_blend.compare() finds every long thin triangle the .mwm holds, and still reports one that is really missing, and reads
+an item scene in the axes SEUT exports it in.
 
     blender -b --factory-startup --python tests/blender_mwm_vs_blend.py
 
@@ -53,10 +54,15 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as folder:
         open(os.path.join(folder, scene.name + ".mwm"), "wb").close()
         found = {"all held": missing(folder, stored, turned), "one lost": missing(folder, stored, turned[:-1])}
+    scene.seut.sceneType = "item"
+    as_item = [(-v.co.x, v.co.z, v.co.y) for v in body.data.vertices]   # undoes compare()'s main and item axes
+    with tempfile.TemporaryDirectory() as folder:
+        open(os.path.join(folder, scene.name + ".mwm"), "wb").close()
+        found["item scene"] = missing(folder, as_item, turned)
     print(found)
-    ok = found == {"all held": 0, "one lost": 1}
+    ok = found == {"all held": 0, "one lost": 1, "item scene": 0}
     if not ok:
-        print("FAIL: expected 0 and 1 missing")
+        print("FAIL: expected 0, 1 and 0 missing")
     return 0 if ok else 1
 
 

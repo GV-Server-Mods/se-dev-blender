@@ -57,7 +57,7 @@ if BLUE and SCENE_STYLE:
 if FIT is not None and not 0 < FIT <= 1:
     sys.exit("--fit FILL is a fraction of the frame, above 0 and at most 1 (got %g)" % FIT)
 
-sc = next(s for s in bpy.data.scenes if s.seut.sceneType == "mainScene" and (SUB is None or s.seut.subtypeId == SUB))
+sc = next(s for s in bpy.data.scenes if s.seut.sceneType in ("mainScene", "item") and (SUB is None or s.seut.subtypeId == SUB))
 # The other scenes stay: --subparts needs the subpart scenes, and the Render Layers node is pointed at this scene
 # below (left alone it renders the file's active scene: "Cannot render, no camera").
 s = sc.seut

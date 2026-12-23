@@ -19,9 +19,23 @@ def _s(b, p):
     return b[p:p + n].decode("utf-8"), p + n
 
 
+def geometry_file(stub, asset):
+    """The .mwm a stub names (MyMwmData.LoadFromFile): "Models\\...\\<name>_LOD0", from the folder holding the stub's Models."""
+    full = os.path.abspath(stub)
+    cut = full.lower().rfind(os.sep + "models" + os.sep)
+    root = full[:cut] if cut >= 0 else ""
+    name = asset.replace("\\", os.sep)
+    name += "" if name.lower().endswith(".mwm") else ".mwm"
+    beside = os.path.join(os.path.dirname(full), os.path.basename(name))
+    return next((f for f in (os.path.join(root, name), beside) if os.path.isfile(f)), None)
+
+
 def read(path):
     """-> (positions [(x, y, z)], parts [(material, technique, [(i, j, k)])])"""
     b, t = tags(path)
+    if "Vertices" not in t and "GeometryDataAsset" in t:
+        data = geometry_file(path, _s(b, t["GeometryDataAsset"])[0])
+        b, t = tags(data) if data else (b, t)
     p = t["Vertices"]
     n = struct.unpack_from("<i", b, p)[0]
     r = struct.unpack_from("<%de" % (4 * n), b, p + 4)

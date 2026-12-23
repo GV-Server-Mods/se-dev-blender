@@ -10,6 +10,7 @@ this says what to put in them.
 - Collision
 - Vanilla reference numbers
 - Per-block-type checklist
+- Item models: ammo, components, tools on the ground
 
 ## Scene layout [HARD, run on SEUT 1.2.1 and 1.2.2-alpha.3]
 
@@ -188,3 +189,21 @@ Vanilla stage models carry their own `.hkt` files, almost all copies of Main's (
 4. Collision: few convex pieces inside the box.
 5. LOD1..LOD3 with increasing distances; BS1..BS3 if the block uses build stages.
 6. Mountpoints and mirroring set; run `errors.md` checklist; export.
+
+## Item models: ammo, components, tools on the ground
+
+- **Scene**: `sceneType = 'item'`, `gridScale = 'large'` (SEUT exports an item in its large pass, so a small one comes out
+  5x too big [HARD, `seut_ot_export.py`]), real size, centred on the origin, a round's nose toward Blender -Y (Keen's
+  point along the game's -Z [HARD, two vanilla shells measured]). `scripts/export_scenes.py` exports it [HARD, run].
+- **Leave out** mount points, build stages and the cell box. The ammo magazine's SBC `<Model>` names the `.mwm`, its `<Icon>`
+  the inventory icon.
+- **Collision is optional**: without it the game uses a box of the model's bounds, each half size less 5 cm and at
+  least 2.5 cm [HARD, `MyDebris.CreateShape`].
+- **LODs**: Keen's shells switch at 8, 25 and 45 m.
+- **Size a round's model from the gun's bore and Keen's nearest round**, before drawing any look. The round keeps
+  whatever name the owner gives it: a calibre in that name is a label, so take no measurement from it [owner]:
+  1. Measure the gun's bore on its barrel `.mwm` (`scripts/mwm_mesh.py`). The projectile fits it; the case may be wider.
+  2. Compare the nearest vanilla round: `LargeCalibreShell` 0.216 x 1.076 m, `MediumCalibreShell` 0.150 x 0.752 m [HARD,
+     measured].
+  3. Follow that round's colours and layout, a bit larger and with one feature of its own [owner], and render the two
+     side by side at true scale before detailing.

@@ -2,11 +2,11 @@
 
 Scripts that need Blender (bpy) are not covered here.
 """
-import contextlib, io, json, os, re, subprocess, sys, tempfile, textwrap, unittest
+import contextlib, io, json, os, re, struct, subprocess, sys, tempfile, textwrap, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tools')]
-import check_skill, find_decal, how, sbc_emissive  # noqa: E402
+import check_skill, find_decal, how, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
 
 
 def write(root, rel, text):
@@ -252,6 +252,66 @@ class SbcEmissive(unittest.TestCase):
     def test_report_without_lamps_needs_no_sbc(self):
         self.assertEqual(sbc_emissive.report(['missing.mwm'], ['missing.mwm']),
                          ['EMISSIVE PRESET: OK (no part on Emissive or Display)'])
+
+
+def mwm(sections):
+    """A small .mwm: header, tag index and the sections, as MwmBuilder lays them out."""
+    s = lambda t: mwm_rename.w7(len(t.encode())) + t.encode()  # noqa: E731
+    i = lambda n: struct.pack('<i', n)  # noqa: E731
+    head = s('Debug') + i(1) + s('Version:01157001') + i(len(sections))
+    at = len(head) + sum(len(s(tag)) + 4 for tag, _ in sections)
+    index, body = b'', b''
+    for tag, data in sections:
+        index += s(tag) + i(at + len(body))
+        body += s(tag) + data
+    return head + index + body
+
+
+class MwmFiles(unittest.TestCase):
+    s = staticmethod(lambda t: mwm_rename.w7(len(t)) + t.encode())
+    i = staticmethod(lambda n: struct.pack('<i', n))
+
+    def model(self, name, extra=()):
+        s, i = self.s, self.i
+        lods = i(1) + bytes(4) + s('Models\\Guns\\%s_LOD1' % name) + s('RENDER')
+        dummies = i(1) + s('subpart_' + name) + bytes(64) + i(1) + s('file') + s('Models\\Guns\\%s_Barrel' % name)
+        return mwm([('Dummies', dummies), ('LODs', lods), ('Vertices', i(0)), *extra])
+
+    def test_rename_changes_every_model_name_and_nothing_else(self):
+        for new in ('Thor', 'Name With Spaces', 'Long' * 40):
+            with self.subTest(new=new):
+                out, count = mwm_rename.rename(self.model('Gun'), 'Gun_', new + '_')
+                self.assertEqual(count, 2)
+                self.assertEqual(mwm_rename.rename(out, new + '_', 'Gun_')[0], self.model('Gun'))
+        self.assertEqual(mwm_rename.rename(self.model('Hurricane'), 'Hurricane', 'Thor'), (self.model('Thor'), 3))
+
+    def test_rename_stops_on_a_material_name(self):
+        parts = ('MeshParts', self.i(1) + self.s('Hurricane_Metal'))
+        with self.assertRaises(mwm_rename.UnknownName):
+            mwm_rename.rename(self.model('Hurricane', [parts]), 'Hurricane', 'Thor')
+
+    def test_rename_writes_nothing_when_one_file_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst = os.path.join(tmp, 'src'), os.path.join(tmp, 'dst')
+            os.makedirs(src)
+            bad = self.model('Hurricane', [('MeshParts', self.s('Hurricane_Metal'))])
+            for name, data in (('Hurricane.mwm', self.model('Hurricane')), ('Hurricane_LOD1.mwm', bad)):
+                with open(os.path.join(src, name), 'wb') as f:
+                    f.write(data)
+            with self.assertRaises(SystemExit):
+                mwm_rename.main(src, dst, 'Hurricane', 'Thor')
+            self.assertFalse(os.path.exists(dst))
+
+    def test_mesh_read_follows_a_stub_to_its_geometry(self):
+        geometry = mwm([('Vertices', self.i(1) + struct.pack('<4e', 1, 2, 3, 1)), ('MeshParts', self.i(0))])
+        stub = mwm([('GeometryDataAsset', self.s('Models\\Cubes\\Gun_LOD0'))])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, 'Models', 'Cubes')
+            os.makedirs(folder)
+            for name, data in (('Gun.mwm', stub), ('Gun_LOD0.mwm', geometry)):
+                with open(os.path.join(folder, name), 'wb') as f:
+                    f.write(data)
+            self.assertEqual(mwm_mesh.read(os.path.join(folder, 'Gun.mwm')), ([(1.0, 2.0, 3.0)], []))
 
 
 if __name__ == '__main__':

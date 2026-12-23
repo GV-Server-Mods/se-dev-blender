@@ -15,6 +15,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Check collision, highlight detectors, hierarchy, ASCII names, LOD order, and build stages (fewer triangles than the finished model, inside the block) | `scripts/scene_checks.py`, background (`--strict`); also enforced automatically by `export_scenes.py` |
 | Find faces an export lost, every scene and LOD; first step when something looks wrong in game | `scripts/mwm_vs_blend.py`, background |
 | Find a decal piece by kind, shape or relief | `scripts/find_decal.py vent round`, plain Python |
+| Rename a shipped model (file names, LOD paths, subpart links) without exporting it again, for a .blend that no longer gives the shipped mesh | `scripts/mwm_rename.py <src> <dst> <old> <new>`, plain Python; then fix the SBC paths. Check: renaming back gives the same bytes |
 | Read an exported `.mwm`'s dummies (muzzles, detectors, subpart empties) | `scripts/mwm_dummies.py`, plain Python |
 | Check that every block showing a model with status lamps (`Emissive` or `Display` parts, subparts included) names an `<EmissiveColorPreset>` in the mod's SBC | `scripts/sbc_emissive.py <main.mwm> <subpart.mwm>...`, plain Python; also run by `export_scenes.py` |
 | Score each LOD switch at the size the game draws it, build stage LODs included | `scripts/lod_switch.py`, background |
