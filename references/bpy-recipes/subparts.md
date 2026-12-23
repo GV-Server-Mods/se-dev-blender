@@ -44,10 +44,10 @@ lost in the crash, so log a script's steps to a file.
 - Mountpoint mode: `scene.seut.mountpointToggle = 'on'` creates six full-face plane meshes
   (`Mountpoint Area Front` and so on, 2.5 x 2.5 on a large cell). Move or scale them in Object Mode and turn the
   toggle off: SEUT prints `I017` per face and fills `mountpointAreas` (`side`, `x`, `y`, `xDim`, `yDim`, metres
-  from the face centre). Check the sign: the front face area moved by +0.25 m on its X and halved in width
-  (1.25 m) exported as `StartX=0.15 EndX=0.65`, which is a centre at -0.25 m, so the offset sign is inverted
-  on that side. Verify each face's direction with the BuildInfo overlay in game, or pre-compute the expected
-  numbers, before trusting a one-sided area.
+  from the face centre). An area placed by eye exports where it sits. The stored `x` and `y` run opposite to the
+  SBC's u and v on all six sides [HARD, `seut_ot_export.py`: Start = (side / 2 - (centre + size / 2)) / cell]: a
+  front area moved by +0.25 m on its X and halved in width (1.25 m) exported as `StartX=0.15 EndX=0.65`, a centre at
+  -0.25 m. Check a scripted area's numbers against the table in `modeling-rules.md`, "Mountpoints".
 - All six faces were written when only one was changed. Deleting an area object (`bpy.data.objects.remove`) while
   the mode is on removes that face from `mountpointAreas` when you turn it off, so a block with one mount face
   keeps just that one. `scene.add_mountpoint_area()` with an area object active makes a second full-face area

@@ -199,6 +199,22 @@ Mode (never move the side empties), add areas with `Add Area`, disable the mode 
 None, Protrudes, Narrow, Thin, Central, Custom. Areas are saved as X/Y size only, no rotation, no diagonals.
 Verify in game with the BuildInfo mod overlay (yellow).
 
+Which way each side's SBC area runs [HARD, `MyCubeBlockDefinition` `m_mountPointTransforms` and `m_mountPointWallOffsets`;
+SEUT's `seut_mountpoints.py` and export give the same]. Cells count X right, Y up and Z back from the block's front, 0 to
+its size; u is `StartX`/`EndX`, v is `StartY`/`EndY`:
+
+| Side | u | v |
+|---|---|---|
+| Front (Z = 0) | X = SizeX - u | Y = v |
+| Back (Z = SizeZ) | X = u | Y = v |
+| Left (X = 0) | Z = u | Y = v |
+| Right (X = SizeX) | Z = SizeZ - u | Y = v |
+| Top (Y = SizeY) | X = u | Z = SizeZ - v |
+| Bottom (Y = 0) | X = u | Z = v |
+
+Seen from outside, u always runs to the viewer's right. From a Blender main scene, with c the cell (2.5 or 0.5 m):
+X = SizeX / 2 - x / c, Y = SizeY / 2 + z / c, Z = SizeZ / 2 + y / c.
+
 ## Mirroring
 
 Enable Mirroring Mode, rotate the three mirror empties in 90-degree steps until the instance looks like a
