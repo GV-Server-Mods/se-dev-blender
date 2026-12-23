@@ -56,6 +56,21 @@ in UV space, using lines through the outline's straight edges; let each piece vo
 painted pieces to `PaintedMetal_Colorable`, box mapped. Carry the custom normals across the cuts, and weld the
 cut points within 10 µm: rounding to 1 µm left cracks.
 
+**A skin can blank a decal** [HARD, `ArmorModifiers.sbc`, `MyDefinitionManager.InitAssetModifiersForRender`, and each
+skin's atlas read; owner saw hinges "completely disappear" in game under Neon Surface]. A skin swaps the textures of the
+materials it lists and never the alpha mask, so where its atlas is flat the decal keeps its outline and loses its art:
+
+| Skin | Material | Pieces that go flat |
+|---|---|---|
+| Neon Colorable Surface | `Atlas3_Colorable` | 26, 27, 36-41, 46 |
+| Neon Colorable Lights | `Atlas3_Colorable` | 37-41, 46 (27 and 36 glow instead) |
+| both | `PanelingColorable` | 37, 38, 47, 48 |
+| Neon Colorable Lights | `Atlas1Colorable` | 11, 12 (1-9 lose their relief only) |
+| Golden, Silver, Retrofuture | `Atlas3_Colorable` | 46 |
+
+No vanilla skin touches `Atlas4_Colorable`; `Atlas3_Darker` and `Atlas3_Chrome` change only under Frozen, which keeps
+their relief. A copy of a material under a new name escapes every skin, the ones players want included.
+
 Bare metals differ mostly in gloss, the `_ng` alpha (the `_cm` alpha is metalness) [HARD, mean of each texture]:
 `Chrome` is fully metallic but only 38% gloss, with a smudged light colour map, so it reads as satin metal.
 `Metal_Shiny` (`Aluminium_cm`, `AluminiumGlossy_ng`) is as light, clean and the glossiest at 87%; `BlackMetal` is a
@@ -64,6 +79,9 @@ read a little duller than a `Metal_Shiny` plate under them. Keen uses `Metal_Shi
 `BlackMetal` in 15 (Cover Wall, Window Edge, Trapdoor and Basic Refinery have both), handy for a look in game
 [HARD, search of `Content\Models\Cubes`]. A Blender preview on a plain backdrop shows little of the difference,
 since the metal has nothing to reflect.
+`ExhaustPipe` is heat-tempered steel, not rust [HARD, column means of `BurnedMetal_cm` and `_ng`; owner: "it isn't rusty,
+it is heat tempering or bluing"]. The look runs along U: blue to purple at 0-0.12, straw at 0.12-0.3, bright bare steel at
+0.3-0.6, dark dull soot above about 0.65. V runs round the pipe and tiles, so a patch at high U shows only dark grey.
 **The names mislead** [owner, seen in game]: `Metal_Shiny` looks far more like chrome than `Chrome` does, and
 `Chrome` reads as brushed stainless steel. For a mirror-bright part (a polished rod, a reflector) pick
 `Metal_Shiny`; for brushed or satin steel pick `Chrome` or a `_Chrome` decal sheet.

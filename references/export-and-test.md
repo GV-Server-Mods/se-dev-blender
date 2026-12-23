@@ -35,6 +35,9 @@ of a correct .blend came before one readback found a face the exporter had half 
 2. Run `scripts/mwm_vs_blend.py` on the export folder. It lists every face a `.mwm` lacks, per scene and LOD.
 3. With a clean readback, render that view with backface culling on
    (`scene.display.shading.show_backface_culling`): the game never draws a face from behind.
-4. Undo an editor's work (cull, z-fight fix) only once the readback clears the export.
+4. Relief that looks inside out: look for reversed faces, not mirrored UVs. The game keeps each vertex's handedness, so a
+   mirrored UV island lights correctly [HARD, `MyMwmData.CreateAlteredTangents`, `PixelUtils.hlsli`]. It does reverse the
+   picture: text, signs and arrows read backwards (`references/bpy-recipes/decals.md`, "Mirrored faces").
+5. Undo an editor's work (cull, z-fight fix) only once the readback clears the export.
 
 Give the user the cause in one line as soon as it is found.

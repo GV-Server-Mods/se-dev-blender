@@ -10,7 +10,8 @@ pieces are in the tables of `references/atlas-regions/decals-text.md` (`Decals_A
 ### Panel lines
 
 `Decals_Atlas_A_01` strips 51, 54 and 58 and Atlas4 piece 3 are panel seams [HARD, read from the `_ng` and `_cm`
-textures, used on a model]. Their colour is a flat mid grey and the line comes from the normal map, so put
+textures, used on a model]. Their colour is a flat mid grey and the line comes from the normal map (piece 3 also has
+a dark centre in its colour map), so put
 them on the paintable variant (`PanelingColorable`, `Atlas4_Colorable`) on painted surfaces or the dark one
 (`PanelingDarker`, `Atlas4_Darker`) on dark fixed metal, not on `Decals` (which would paint a grey band).
 Keen's choice [HARD, measured on 60 vanilla models]: newer blocks use Atlas4 piece 3, in the variant that matches

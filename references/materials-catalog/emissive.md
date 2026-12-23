@@ -117,3 +117,8 @@ reflectivity 0.1), not `GlassOutside` (0.7, otherwise the same settings): it rea
 parts behind it [HARD, values in `TransparentMaterials.sbc`; owner saw `GlassOutside` in game; the swap is not
 yet seen in game]. Both textures are a faint dirt rim round a clear middle, one per pane, so map each pane's face
 to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along V).
+
+For a lens or sensor face, `CameraLens` is opaque dark glass (`MESH`, colour 30/255, no metalness, flat normal). It is
+glossy only in the middle of the texture [HARD, `CameraLens_ng` alpha by radius]: 92% gloss out to 0.20 of the texture's
+width from the centre, 79% to 0.25, 37% to 0.30, 17% beyond. A planar map 0.4 wide on that centre is clean glass; Keen's
+own cameras map 0.62 to 0.86, so their lenses carry the rough worn ring.
