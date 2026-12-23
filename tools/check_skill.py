@@ -87,6 +87,17 @@ def frontmatter(text):
     return fm
 
 
+def skill_folder():
+    """The folder name agents see. A linked worktree (an Orca workspace) has a .git file that points into the main
+    checkout's .git/worktrees; its own folder name says nothing about how the skill is installed."""
+    git = os.path.join(ROOT, '.git')
+    if os.path.isfile(git):
+        m = re.match(r'gitdir:\s*(.+?)[\\/]\.git[\\/]worktrees[\\/]', read(git))
+        if m:
+            return os.path.basename(m.group(1))
+    return os.path.basename(os.path.normpath(ROOT))
+
+
 def main(argv=None):
     global ROOT
     argv = sys.argv[1:] if argv is None else argv
@@ -99,7 +110,7 @@ def main(argv=None):
     fm = frontmatter(skill)
     if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', fm.get('name', '')) or len(fm.get('name', '')) > 64:
         problems.append(f"SKILL.md: name {fm.get('name')!r} must be lowercase letters, digits and hyphens, at most 64")
-    folder = os.path.basename(os.path.normpath(ROOT))
+    folder = skill_folder()
     if fm.get('name') != folder:
         problems.append(f"SKILL.md: name {fm.get('name')!r} differs from the folder {folder!r} (Cline skips the skill)")
     d = fm.get('description', '')

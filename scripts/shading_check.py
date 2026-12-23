@@ -280,6 +280,9 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     strict = "--strict" in argv
     scenes = [a for a in argv if not a.startswith("--")] or None
+    if triangulate.nothing_to_check():
+        print(triangulate.nothing_to_check())
+        return 1
     findings = scan(scenes=scenes)
     if not findings:
         print("SHADING CHECK: PASS (0 faults across Main & LODs)")

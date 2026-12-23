@@ -10,8 +10,11 @@ Never save after prepare(): quit without saving, or revert (bpy.ops.wm.revert_ma
 mwm_vs_blend.py call it. Why each step [HARD, a turret's .mwm read back, 2026-12-02]:
 - triangles (triangulate.py): the exporter splits some faces itself and loses part of them;
 - degenerate faces (drop_degenerate.py): one zero normal makes MwmBuilder rebuild a whole material's normals;
-- decal snap (decal_snap.py) last, on Main, every LOD and every build stage: the two steps before it change decal
-  geometry too, and a snap of Main alone left a LOD's weld beads to round into their surface.
+- decal snap (decal_snap.py) after both, on Main, every LOD and every build stage: they change decal geometry too, and
+  a snap of Main alone left a LOD's weld beads to round into their surface;
+- degenerate faces again: the snap can put two corners of a thin decal triangle on one grid point.
+check() also stops the export on a file with no exported mesh, and on a decal object with a modifier left, which the
+snap leaves out.
 """
 import os
 import sys
@@ -27,6 +30,8 @@ import drop_degenerate  # noqa: E402
 import shading_check  # noqa: E402
 import scene_checks  # noqa: E402
 
+SNAP_PASSES = 8     # stands a decal up to about 4 mm off before a triangle counts as left
+
 _SNAP = {}
 _LAST_SHADING = None
 _LAST_MAIN_DECAL_FAULTS = None
@@ -38,6 +43,19 @@ def _snap_ns():
         exec(open(os.path.join(HERE, "decal_snap.py"), encoding="utf-8").read(), ns)
         _SNAP.update(ns)
     return _SNAP
+
+
+def _drop():
+    found = drop_degenerate.scan()
+    for name, (_, tiny, short, _) in found.items():
+        drop_degenerate.fix(bpy.data.meshes[name], tiny, short)
+    return len(found)
+
+
+def decals_with_modifiers(ns):
+    """-> {object: modifier names}: decal objects decal_snap.surfaces() leaves out."""
+    return {o.name: [m.name for m in o.modifiers] for c in triangulate.exported_collections() for o in c.all_objects
+            if o.type == "MESH" and o.modifiers and any(ns["tech"](m) in ns["DEC"] for m in o.data.materials)}
 
 
 def prepare(log=print):
@@ -53,10 +71,7 @@ def prepare(log=print):
         a, b, *_ = triangulate.split(me)
         n0, n1 = n0 + a, n1 + b
     out["triangles"] = "%d meshes, faces %d -> %d" % (len(todo), n0, n1)
-    found = drop_degenerate.scan()
-    for name, (_, tiny, short, _) in found.items():
-        drop_degenerate.fix(bpy.data.meshes[name], tiny, short)
-    out["degenerate"] = "%d meshes fixed" % len(found)
+    out["degenerate"] = "%d meshes fixed" % _drop()
     ns = _snap_ns()
     win = bpy.context.window_manager.windows[0]
     snapped = {}
@@ -68,12 +83,8 @@ def prepare(log=print):
         win.scene = sc
         sc.view_layers[0].update()
         with bpy.context.temp_override(window=win, scene=sc, view_layer=sc.view_layers[0]):
-            rep = ns["snap"](c)
-            for _ in range(2):              # some seams over edges clear only on a second pass
-                if not any(v[1] for v in rep.values()):
-                    break
-                again = ns["snap"](c)
-                rep = {k: (rep[k][0], again[k][1], again[k][2]) for k in rep}
+            # One call: a second one starts again from no lift and counts design faults on rounded vertices.
+            rep = ns["snap"](c, passes=SNAP_PASSES)
         fixed, left = sum(v[0] for v in rep.values()), sum(v[1] for v in rep.values())
         design = sum(v[2] for v in rep.values())
         if fixed or left or design:
@@ -81,6 +92,7 @@ def prepare(log=print):
         if c.seut.col_type == "main" and (left or design):
             _LAST_MAIN_DECAL_FAULTS[c.name] = f"left={left}, design_faults={design}"
     out["decals (fixed, left, design faults)"] = snapped
+    out["degenerate after the snap"] = "%d meshes fixed" % _drop()     # a thin triangle's corners can share a grid point
     for k, v in out.items():
         log("PREP %s: %s" % (k, v))
     return out
@@ -98,10 +110,12 @@ def check():
                 uv = o.data.uv_layers.active
                 if uv is None or not any(d.uv.x or d.uv.y for d in uv.data):
                     bad_uv[o.name] = "no UVs" if uv is None else "all UVs at (0, 0)"
+    found["nothing to export"] = {"file": triangulate.nothing_to_check()} if triangulate.nothing_to_check() else {}
     found["UVs missing or all at (0, 0) (E032, E042, E044)"] = bad_uv
     found["shading / normals / decals / z-fight (scripts/shading_check.py)"] = (
         dict(_LAST_SHADING) if _LAST_SHADING is not None else shading_check.scan()
     )
     found["Main decal snap faults (left / design)"] = dict(_LAST_MAIN_DECAL_FAULTS or {})
+    found["decals not snapped: apply the object's modifiers"] = decals_with_modifiers(_snap_ns())
     found.update(scene_checks.check_all())
     return found

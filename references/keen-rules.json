@@ -1,6 +1,6 @@
 {
  "about": "Vanilla ranges for scripts/keen_check.py: per check and era-grid group, [models with the feature, models in the group, p10, p25, median, p75, p90] over models, each weighted evenly. Built by keen_check.py --build-rules from its own surveys of the ModSDK vanilla models (the set keen-style.md measured), so every value is measured the same way as the model checked. [HARD, measured]",
- "built": "2026-12-01",
+ "built": "2026-12-23",
  "groups": {
   "classic-large": {
    "models": [
@@ -654,8 +654,8 @@
    "classic-large": [
     6,
     15,
-    0.5072,
-    0.6345,
+    1.0,
+    1.0,
     1.0,
     1.0,
     1.0
@@ -663,29 +663,29 @@
    "newer-large": [
     27,
     28,
-    0.7924,
-    0.8853,
-    0.942,
+    0.8919,
+    0.9345,
+    0.9984,
     1.0,
     1.0
    ],
    "newer-small": [
     10,
     12,
-    0.5665,
-    0.7497,
-    0.8756,
-    0.993,
+    0.8886,
+    0.9632,
+    0.9779,
+    1.0,
     1.0
    ],
    "classic-small": [
     3,
     5,
-    0.5882,
-    0.6025,
-    0.6263,
-    0.8132,
-    0.9253
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
    ]
   },
   "line_ends_joined": {
@@ -1635,7 +1635,7 @@
    "classic-large": [
     6,
     15,
-    0.9489,
+    0.9333,
     1.0,
     1.0,
     1.0,
@@ -1644,29 +1644,29 @@
    "newer-large": [
     28,
     28,
-    0.6914,
-    0.8472,
-    0.9148,
-    0.9486,
-    0.9752
+    0.7334,
+    0.8795,
+    0.9314,
+    0.9607,
+    0.988
    ],
    "newer-small": [
     12,
     12,
-    0.6294,
-    0.6875,
-    0.8908,
-    0.9402,
-    0.9666
+    0.694,
+    0.7636,
+    0.9046,
+    0.9757,
+    0.9843
    ],
    "classic-small": [
     3,
     5,
-    0.6667,
-    0.7667,
-    0.9333,
-    0.9605,
-    0.9769
+    0.9902,
+    0.9939,
+    1.0,
+    1.0,
+    1.0
    ]
   },
   "darker_vs_paint": {
@@ -1749,35 +1749,35 @@
    "classic-large": [
     12,
     15,
-    0.5598,
-    0.8509,
-    0.9675,
+    0.8843,
+    0.9919,
+    1.0,
     1.0,
     1.0
    ],
    "newer-large": [
     28,
     28,
-    0.4261,
-    0.6321,
-    0.7426,
-    0.8238,
-    0.9269
+    0.4301,
+    0.6445,
+    0.7854,
+    0.8768,
+    0.949
    ],
    "newer-small": [
     12,
     12,
-    0.4098,
-    0.4886,
-    0.7149,
-    0.7691,
-    0.9245
+    0.4623,
+    0.5719,
+    0.7297,
+    0.9525,
+    0.9596
    ],
    "classic-small": [
     3,
     5,
-    0.7055,
-    0.816,
+    0.9689,
+    0.9806,
     1.0,
     1.0,
     1.0

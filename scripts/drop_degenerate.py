@@ -22,7 +22,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.modules.pop("triangulate", None)     # a worker may cache a stale copy or a project's own tool
-from triangulate import exported_meshes  # noqa: E402
+from triangulate import exported_meshes, nothing_to_check  # noqa: E402
 
 AREA = 1e-8     # m²; a real face, even a thin bevel strip or decal piece, is far larger
 EDGE = 1e-6     # m; an edge this short joins two vertices on one point
@@ -97,6 +97,8 @@ def fix(me, tiny, short):
 
 
 if __name__ == "__main__":
+    if nothing_to_check():
+        raise SystemExit(nothing_to_check())
     apply = "--apply" in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else False
     found = scan()
     for name, (obj, tiny, short, zero) in sorted(found.items()):

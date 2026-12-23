@@ -26,6 +26,8 @@ REFS = os.path.join(os.path.dirname(HERE), 'references')
 DECAL_PREFIX = ('Atlas', 'ButtonsAtlas', 'Decals', 'Paneling', 'TextAtlas')
 LINE_PIECES = {('Atlas4', 3), ('Decals_Atlas_A_01', 51), ('Decals_Atlas_A_01', 54), ('Decals_Atlas_A_01', 58),
                ('Decals_Atlas_A_01', 61)}
+# grooves, slopes and weld beads: mapped far off their own aspect on purpose (U about 0.5 per metre)
+FREE_ALONG = LINE_PIECES | {('Decals_Atlas_A_01', i) for i in (49, 52, 55, 57)}
 BOLT_HEADS = {('Decals_Atlas_A_01', i) for i in range(1, 12)} | {('Atlas3', 14), ('Atlas3', 17)}
 SIGN_PLATES = {('Atlas2', i) for i in (6, 13, 15, 17, 18, 30, 31, 37, 52)} | {('Decals_Atlas_A_01', 37)}
 SIGN_PICTOS = {('Atlas2', 16), ('Atlas2', 54), ('Decals_Atlas_A_01', 38)}
@@ -289,7 +291,7 @@ def measures(S):
         M['share_emissive'] = area_where(lambda g: g.startswith('Emissive')) / tot or None
     vv = [variant_ok(d['mat'], d['hmat']) for d in D]
     M['decal_variant'] = share(vv) if sum(1 for x in vv if x is not None) >= 5 else None
-    st = [abs(d['stretch'] - 1) <= 0.05 for d in flat if d['stretch']]
+    st = [abs(d['stretch'] - 1) <= 0.05 for d in D if d['stretch'] and (d['atlas'], d['pid']) not in FREE_ALONG]
     M['decal_stretch_ok'] = share(st) if len(st) >= 5 else None
 
     # ---- the skill's craft rules (references/decals.md, silent-failures.md), fixed limits
@@ -1114,10 +1116,12 @@ def survey(argv):
                 if fc is not None:
                     samples.append((v.co + (fc.calc_center_median() - v.co) * 0.1,
                                     fc.normal if fc.normal.length > 0.5 else n))
-        offs, hosts = [], []
+        offs, hosts, under = [], [], []
         for s, sn in samples:
             o_, fi = cast_offset(s, sn)
             offs.append(o_); hosts.append(region[fi] if fi is not None else None)
+            if fi is not None:
+                under.append(MATS[fmat[fi]])
         if on_vertices:
             g_ = sorted(o for o in offs if o is not None)
             offs = [g_[len(g_) // 2] if g_ else None] + offs
@@ -1141,7 +1145,7 @@ def survey(argv):
         if host is not None and reg[host]['basis'] is not None:
             rg = reg[host]
             h1, h2 = rg['basis']
-            rec['hmat'] = max(rg['mats'].items(), key=lambda kv: kv[1])[0] if rg['mats'] else None
+            rec['hmat'] = max(sorted(set(under)), key=under.count) if under else None   # not the region's main metal
             rec['inside'] = all(h == host for h in hosts[1:]) if len(hosts) > 1 else None
             segs = region_boundary(host)
             if segs:

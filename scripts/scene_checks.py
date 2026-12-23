@@ -296,6 +296,9 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     strict = "--strict" in argv
     scenes = [a for a in argv if not a.startswith("--")] or None
+    if triangulate.nothing_to_check():
+        print(triangulate.nothing_to_check())
+        return 1
     results = check_all(scenes)
     total = sum(len(v) for v in results.values())
     if total == 0:

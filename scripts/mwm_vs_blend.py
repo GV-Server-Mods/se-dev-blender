@@ -8,19 +8,38 @@ it compares what export_scenes.py exported, then reverts the file. export_scenes
 export. Run it first whenever something looks wrong in game: the .blend can look right while the export lost faces.
 Main scenes and subparts are read in their own axes (compare()). Read in subpart axes, a turret base's LODs had
 shown 195 faces about 1 cm off and another base's keypad 199 faces 3 cm off, all present; in the right axes both
-turrets read complete at 4 mm, every LOD included [HARD, 2026-12-03]. One known false find: a 5.85 m x 1.3 cm
-sliver read as missing though the .mwm holds its triangle 0.43 mm away (cause not found).
+turrets read complete at 4 mm, every LOD included [HARD, 2026-12-03]. A face past the tolerance is measured again in
+double precision: BVHTree.find_nearest works in single, and read a 5.85 m x 1.3 cm sliver up to 20 mm away though the
+.mwm holds it [HARD, run].
 """
 import os
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mwm_mesh import read  # noqa: E402
+
+
+def exact_distance(p, tris):
+    """Metres from point p to the nearest of tris (n, 3, 3), in double precision: find_nearest() works in single and
+    reads centimetres off on a triangle metres long and millimetres wide, by which corner comes first."""
+    a, n = tris[:, 0], np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    nn = np.maximum((n * n).sum(1), 1e-300)
+    foot = p - n * (((p - a) * n).sum(1) / nn)[:, None]
+    inside, best = np.ones(len(tris), bool), np.full(len(tris), np.inf)
+    for i in range(3):
+        x, d = tris[:, i], tris[:, (i + 1) % 3] - tris[:, i]
+        inside &= (np.cross(d, foot - x) * n).sum(1) >= 0
+        t = np.clip(((p - x) * d).sum(1) / np.maximum((d * d).sum(1), 1e-300), 0, 1)
+        best = np.minimum(best, np.linalg.norm(p - x - d * t[:, None], axis=1))
+    flat = inside & (nn > 1e-300)
+    best[flat] = np.minimum(best, np.linalg.norm(p - foot, axis=1))[flat]
+    return best.min()
 
 
 def compare(folder, tol=0.004, tol_lod=0.004, scenes=None, log=print):
@@ -44,15 +63,18 @@ def compare(folder, tol=0.004, tol_lod=0.004, scenes=None, log=print):
             # one conversion for both, a main scene's asymmetric parts read as missing [HARD, 2026-12-02: a turret
             # base's keypad, 199 faces, 2.3 to 3 cm from the mirrored slab face]
             conv = (lambda x, y, z: (-x, z, y)) if sc.seut.sceneType == "mainScene" else (lambda x, y, z: (x, -z, y))
-            bvh = BVHTree.FromPolygons([Vector(conv(x, y, z)) for x, y, z in pos], [t for _, _, ts in parts for t in ts])
+            points, corners = [conv(x, y, z) for x, y, z in pos], [t for _, _, ts in parts for t in ts]
+            bvh = BVHTree.FromPolygons([Vector(q) for q in points], corners)
+            tris = np.array(points, np.float64)[np.array(corners, np.int64)]
             n, t_ = 0, tol if key == "Main" else tol_lod
             for o in sorted((o for o in cols[key].all_objects if o.type == "MESH"), key=lambda o: o.name):
                 me, M = o.data, o.matrix_world
                 me.calc_loop_triangles()
                 miss = {}
                 for t in me.loop_triangles:
-                    hit = bvh.find_nearest(M @ Vector(t.center))
-                    if hit[0] is None or hit[3] > t_:
+                    centre = M @ Vector(t.center)
+                    hit = bvh.find_nearest(centre)
+                    if (hit[0] is None or hit[3] > t_) and exact_distance(np.array(centre, np.float64), tris) > t_:
                         miss[t.polygon_index] = miss.get(t.polygon_index, 0.0) + t.area
                 for i, a in sorted(miss.items(), key=lambda kv: -kv[1]):
                     p = me.polygons[i]

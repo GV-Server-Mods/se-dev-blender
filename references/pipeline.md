@@ -37,7 +37,8 @@ needs only stages 1, 2 and 7 to 13.
    assume anything on another block overrides the skill, ask me". Faults the model had before your task count the
    same: never keep a list of known findings to skip, in your own script or a wrapper round the export (eight
    shading faults rode through several exports of one turret that way; the user: "stop using was already there on
-   an old model, that doesn't mean it was made right"). Before calling a finding intended, read what the
+   an old model, that doesn't mean it was made right"). A line that starts "NOTHING CHECKED" is a failure, not a pass:
+   the file has no mesh in a SEUT collection, or Blender started without SEUT (`--factory-startup`). Before calling a finding intended, read what the
    check measures in its script, so the reason you give is the check's own.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find
@@ -69,8 +70,8 @@ needs only stages 1, 2 and 7 to 13.
     toward the neighbour (`interaction-highlights.md`, "Conveyor connection points"; `errors.md` item 4b), and every detector is on a fixed part (`turret-design.md`).
 12. **Export and in-game test** (SKILL.md steps 7 and 8, `references/export-and-test.md`, `errors.md`). `scripts/export_scenes.py` in a fresh
     background Blender: in memory, every face split into triangles (the exporter splits some wrong), degenerate
-    faces dropped (one zero normal darkens a whole material), the decal snap last on Main, every LOD and every
-    build stage; then its checks, the export, and the readback: no face of any model or LOD
+    faces dropped (one zero normal darkens a whole material), the decal snap on Main, every LOD and every
+    build stage, degenerate faces dropped again; then its checks, the export, and the readback: no face of any model or LOD
     missing. Done when the user has loaded it in game
     and aimed at every interaction point up to the rim of its mesh: the outline shows, the terminal or inventory
     opens, and a conveyor placed against each port connects.

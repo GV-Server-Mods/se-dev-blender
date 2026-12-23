@@ -157,6 +157,12 @@ def agrees(a: Strip, b: Strip) -> bool:
     return axes_a[0].normalized().dot(axes_b[0].normalized()) > -SQUARE
 
 
+def is_square(a: Strip, b: Strip) -> bool:
+    """U meets U square (a mitre with no chamfer): either way agrees, so the joint can't tell which way b runs."""
+    axes_a, axes_b = a.axes(), b.axes()
+    return axes_a is None or axes_b is None or abs(axes_a[0].normalized().dot(axes_b[0].normalized())) <= SQUARE
+
+
 def reversed_joints(touching: Touching) -> list[tuple[float, float, float]]:
     """Where two touching faces run opposite ways. Left after a fix only where three or more lines meet at one point."""
     strips = touching.strips
@@ -184,7 +190,7 @@ def spread(touching: Touching, seed: int, seen: set[int]) -> None:
     queue = [seed]
     while queue:
         i = queue.pop()
-        fresh = [j for j in touching.neighbours(i) if j not in seen]
+        fresh = [j for j in touching.neighbours(i) if j not in seen and not is_square(strips[i], strips[j])]
         for j in (j for j in fresh if not agrees(strips[i], strips[j])):
             strips[j].turn()
         seen.update(fresh)

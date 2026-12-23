@@ -81,6 +81,14 @@ class CheckSkill(unittest.TestCase):
         code, out = self.run_check(extra={'references/big.md': '# Big\n\n' + 'x' * 21000 + '\n'})
         self.assertIn('references/big.md: about', out)
 
+    def test_a_linked_worktree_takes_the_main_checkouts_name(self):
+        code, out = self.run_check(folder='lesson-x', extra={'.git': 'gitdir: C:/repos/test-skill/.git/worktrees/lesson-x\n'})
+        self.assertEqual(code, 0, out)
+
+    def test_a_misnamed_copy_is_still_flagged(self):
+        code, out = self.run_check(folder='lesson-x')
+        self.assertIn('differs from the folder', out)
+
     def test_this_repo_passes(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

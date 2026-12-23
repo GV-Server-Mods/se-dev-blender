@@ -28,6 +28,14 @@ def exported_collections(types=EXPORTED):
                 yield c
 
 
+def nothing_to_check():
+    """A line to print, and a reason to fail, when the file has no exported mesh: a pass there would mean nothing."""
+    if exported_meshes():
+        return ""
+    return ("NOTHING CHECKED: no mesh in a SEUT Main, LOD or build-stage collection (a builder's plain output, or "
+            "Blender started with --factory-startup, which leaves SEUT out)")
+
+
 def exported_meshes():
     """-> {mesh: first object using it} for every local mesh in an exported collection; collision is left out."""
     out = {}
@@ -64,6 +72,8 @@ def split(me):
 
 
 if __name__ == "__main__":
+    if nothing_to_check():
+        raise SystemExit(nothing_to_check())
     todo = {me: o for me, o in exported_meshes().items() if any(p.loop_total > 3 for p in me.polygons)}
     print("TRIANGULATE meshes %d, faces over 3 corners %d" % (
         len(todo), sum(1 for me in todo for p in me.polygons if p.loop_total > 3)))

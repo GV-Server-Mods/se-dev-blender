@@ -53,6 +53,8 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     all small pieces on 25 mm bevels or in recesses, where the rounding warps the solid parts themselves.
     Subpart scenes round about their own origin, so put a turret subpart's origin near its decals:
     `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
+  - Apply every modifier on a decal object before the export: the snap leaves such an object out, so its decals sink
+    in game. `export_scenes.py` stops and names it [HARD, run].
   - What the snap costs: the gap becomes 0.6 mm up to one grid step (up to 6 mm at 6 m), and vertices shift
     sideways about as much as the game's own rounding (1.4 mm against 1.25 mm on a window 4.6 m out), so a round
     decal there shows a slight wobble either way. It records each corner's normal first and restores it as custom

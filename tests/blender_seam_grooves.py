@@ -1,5 +1,6 @@
 """seam_grooves.lay() finds and fixes a mirrored face, a reversed run and a face on the strip's scratches, moves the
-pieces of a face cut at a slant as one, and finds a cut whose pieces already carry different U.
+pieces of a face cut at a slant as one, finds a cut whose pieces already carry different U, and turns every face of a
+closed outline with square mitres one way.
 
     blender -b --factory-startup --python tests/blender_seam_grooves.py
 
@@ -10,6 +11,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
@@ -100,10 +102,52 @@ def check_cut_face(failures: list[str]) -> None:
         failures.append("split face: %s" % found)
 
 
+def build_outline(turned_face: int) -> bpy.types.Object:
+    """A closed 40 x 30 cm outline, two faces a side, square mitres; one face is laid half a turn round."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new()
+    half = 0.0185
+    corners = [Vector(p) for p in ((0, 0, 0), (0.4, 0, 0), (0.4, 0.3, 0), (0, 0.3, 0))]
+    for n in range(8):
+        start, end = corners[n // 2], corners[(n // 2 + 1) % 4]
+        along, length = (end - start).normalized(), (end - start).length
+        across = Vector((-along.y, along.x, 0))
+        face_uv = []
+        verts = []
+        for far, side in ((0, -1), (1, -1), (1, 1), (0, 1)):
+            x = length * (n % 2 + far) / 2
+            if x == 0:
+                x = half * side
+            elif x == length:
+                x = length - half * side
+            verts.append(bm.verts.new(start + along * x + across * half * side))
+            u, v = 0.2 + 0.5 * x, V0 if side < 0 else V1
+            face_uv.append((0.9 - u, V0 + V1 - v) if n == turned_face else (u, v))
+        for loop, st in zip(bm.faces.new(verts).loops, face_uv):
+            loop[uv].uv = st
+    me = bpy.data.meshes.new("Outline")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(bpy.data.materials.get("PanelingColorable") or bpy.data.materials.new("PanelingColorable"))
+    ob = bpy.data.objects.new("Outline", me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def check_outline(failures: list[str]) -> None:
+    for turned_face in range(8):
+        ob = build_outline(turned_face)
+        seam_grooves.lay([ob], fix=True)
+        after = seam_grooves.lay([ob])
+        if after.reversed_at:
+            failures.append("outline with face %d turned: %s" % (turned_face, after))
+
+
 def main() -> int:
     failures: list[str] = []
     check_line(failures)
     check_cut_face(failures)
+    check_outline(failures)
     for f in failures:
         print("FAIL", f)
     return 1 if failures else 0

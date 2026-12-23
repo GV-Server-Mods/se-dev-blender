@@ -119,7 +119,10 @@ Part of `references/sources.md`, which lists the other parts.
   2026-11-16); of the 60 surveyed models only the large battery and the large conveyor junction are among them,
   and the turret FBX files are still the 2026-10-18 ones the surveys read. `scripts/keen_vanilla_rules.py`
   re-surveyed all 60 on Blender 5.3 (the first build ran on 4.5): classic-small came out identical in all 46
-  checks, newer-large and newer-small within 0.0003, and classic-large moved in 16 checks.
+  checks, newer-large and newer-small within 0.0003, and classic-large moved in 16 checks. Rebuilt 2026-12-23 after two
+  `keen_check.py` fixes (a decal's metal is the one right under it, not the whole face area's main one; the stretch rule
+  goes by atlas piece, not by a 6:1 shape): only `line_variant`, `decal_variant` and `decal_stretch_ok` moved, Keen's
+  own lines on newer large blocks from a median of 0.94 matching to 1.00.
 - Plural `Constructions` (2026-12-01): Import Complete run on a scratch copy of the SDK `ArtilleryCannon` files in
   a background Blender 5.3 with SEUT 1.2.2-alpha.3, once as shipped and once with the stages renamed.
 
