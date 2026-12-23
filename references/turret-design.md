@@ -45,7 +45,8 @@ this file keeps the design rules and points there.
   drum or mantlet centred on the trunnion axis keeps one even gap at every angle, so make the part that fills
   the opening round about that axis, cut the opening's top edge back for maximum elevation, and check both
   limits numerically.
-- **Every subpart looks connected** [owner: "FIX THIS STUPID GAP I CAN SEE THROUGH THE GUN"]: from outside, no open
+- **Every subpart looks connected** [owner: "weapon subparts should not look like they are just floating in the air
+  from outside"]: from outside, no open
   air or daylight shows between a moving subpart (azimuth, gun, barrels) and the part or block that carries it, at any
   yaw or pitch. Only a design meant to float (magnetic, levitating, magical) is exempt: say so up front. Check by
   casting rays from outside views through each such gap over the whole turning range (none may pass, except where the
