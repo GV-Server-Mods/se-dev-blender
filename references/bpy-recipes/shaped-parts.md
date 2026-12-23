@@ -16,10 +16,16 @@ First used on the gatling turret [HARD]; each item carries its own tag.
 - **Booleans:** cut pockets into the *unbevelled* solid first, then bevel; an exact boolean on an already
   bevelled mesh produced stray geometry. A feature that pokes through the far side of a plate shows as a dark
   slot there: ray-cast from the camera (`scene.ray_cast`, with helper objects hidden) to find which object it is.
+  Hide the cutters too (`hide_viewport = True`, then update the view layer; the cut stays): a ray stops on a cutter shown
+  as wire, and stepping past that hit skips the cut face lying in the same plane, which reads as a hole [HARD, run].
   Two cutters that share a plane left six zero-area faces in a cone [HARD, run]: cut a stepped pocket with one
   lofted cutter, and keep a part that fills the pocket (a lamp shroud) 2 mm off the cutter's faces, so no two
   faces coincide. The exact solver wants the target to be one closed shell [HARD, run]: cut the solid first,
   then join loose extras that only touch it (brows, lips, fins) afterwards.
+  **Solids inside one EXACT operand must not overlap or share a wall while Self Intersection is off** [HARD, run on
+  Blender 5.3]: a union whose operand held two overlapping pads returned an empty mesh every time (60 of 60 runs), two
+  pads sharing a wall in 28 of 60, with no error. `use_self = True`, a 1 mm slit between them, or one prism bevelled with
+  `bmesh.ops.bevel` all came out closed.
   **A cutter with no UVs gives the cut walls zero-area UVs** [HARD, counted on a port cut into a vanilla model]:
   the walls are built from the cutter's faces and take its UVs, so with none they collapse to one point, which risks
   E032 and the game crash (`references/silent-failures.md`, "UV-less or all-at-(0,0) UVs crash the game"). Unwrap the cutter before the cut, or fix the walls after it. Walls hidden

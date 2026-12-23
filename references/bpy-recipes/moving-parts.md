@@ -23,8 +23,10 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   parent in as `<Name>.001` as well. Assign a copy, `dst.objects = list(names)` [HARD, Blender 5.3, 2026-12-02]:
   the load fills the list you assigned with the objects it made, so a later lookup by name in it fails. Compute the world matrix *before* removing that parent, from the parent's
   `matrix_basis`: `parent.matrix_basis @ o.matrix_parent_inverse @ o.matrix_basis` (for a one-level hierarchy).
-  Do not trust `matrix_world` of appended objects that are not linked to a scene yet [HARD, seen]: a parent
-  stored at z = -2.5 with a 180 degree turn reported an identity `matrix_world`, which put every child in the
+  Do not trust `matrix_world` of an appended object until it is linked and `bpy.context.view_layer.update()` has run
+  [HARD, run on Blender 5.3]: linking alone leaves it identity, with a parent or without (a floor plate stored at
+  z = -0.43 was given that identity back and stood 0.43 m too high in game). `matrix_basis` is right at once for an
+  object without a parent. Seen the same way: a parent stored at z = -2.5 with a 180 degree turn reported an identity `matrix_world`, which put every child in the
   wrong place. (An earlier append looked fine only because that parent sat at the origin.) Then
   `o.parent = None; o.matrix_world = mw`, link to the target collection, `o.parent = new_root;
   o.matrix_parent_inverse = new_root.matrix_world.inverted()`. Remove the `.001` leftovers and
@@ -37,11 +39,18 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   spot, while reading it back showed the requested value. In a scene other than the window's, work in parent space:
   read `matrix_basis` (with its parent's), or copy a correctly placed sibling's `matrix_parent_inverse` and set
   `location`; or make that scene the window's first and work in a later call. Verify the world position in a later
-  call.
+  call. In a headless Blender 5.3 `view_layers[0].update()` does refresh such a scene [HARD, run]: call it before you
+  set a child's `matrix_world`. A child placed under an out-of-date parent stays off by the parent's offset (5 m in
+  the test), and an update before the save does not put it right.
 - **Baking a move into a mesh** (`me.transform(M)`, then the object at identity) keeps custom normals for rigid
   moves, except at corners where two vertices share one spot (a decal snap leaves such pairs): 46 of 26,312 corners
   on a decal mesh came out wrong. Save `corner_normals`, turn them by `M`'s rotation and set them again with
   `normals_split_custom_set` [HARD, run]; corners on zero-area faces stay degenerate either way.
+- **Mirroring a mesh in code breaks its custom normals** [HARD, run on Blender 5.3]: after `me.transform(mirror)` and
+  `me.flip_normals()`, 205 of a bevelled box's 216 corner normals were wrong, by up to 19 degrees (44 on a model's
+  wing), so flat plates shade as if bent, and nothing reports it. A bmesh mirror and an applied negative scale do the
+  same. A Mirror modifier keeps them exactly. In code: read `corner_normals` first, mirror and flip, turn the saved
+  normals by the same matrix, match them by (face index, vertex index), and set them with `normals_split_custom_set`.
 - **Rigid bodies survive an append** (`o.rigid_body` is kept) even with no rigid body world in the new scene.
 - **Highlight links** (`empty.seut.highlight_objects[i].obj`) keep working when both the empty and the mesh
   are re-parented. If the mesh was renamed, update both the list entry and the empty's `highlight` custom property

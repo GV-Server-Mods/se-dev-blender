@@ -7,6 +7,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 Test pair: a main scene `SPTurret` and a subpart scene `SPBarrel` (`sceneType = 'subpart'`, same
 `recreate_collections` recipe as in `references/bpy-recipes/scene-materials-collision.md`, "Scene and collections"), with every operator called under `bpy.context.temp_override(scene=...,
 view_layer=scene.view_layers[0], window, area, region)` using the 3D viewport as for export.
+**That override can crash Blender 5.3 while the window shows another scene** [HARD, `bpy.ops.rigidbody.object_add()`, 7 of
+7 headless runs, access violation in `BKE_base_eval_flags`]: set `window.scene = scene` first. Standard output is
+lost in the crash, so log a script's steps to a file.
 
 - `scene.add_dummy(detector_type='muzzle_projectile_', index=1)` makes `muzzle_projectile_1`;
   `scene.add_custom_subpart(name="subpart_Barrel")` and `scene.add_preset_subpart(detector_type=..., index=..)`
@@ -83,7 +86,9 @@ All are `quicktools.*`, need `'SEUT' in scene.view_layers`, and behave like this
   model risks the shaderless warning (E032 family).
 - `mirror_apply(axis='x')`: object mode, mirrors the selected objects with `transform.mirror`, applies all
   transforms and flips normals. Run on a cube at x = 2: it ended at x = -2 (mirrored about the world origin,
-  vertex x 1.8 became -1.8). `origin_to_selected`: edit mode with exactly one vertex, edge or face selected; run
+  vertex x 1.8 became -1.8). **On Blender 5.3 it leaves the mesh inside out** [HARD, run with SEUT 1.2.2-alpha.3: a
+  cube's signed volume went from +1 to -1]: `transform_apply` already turns the faces of a mirrored mesh, and SEUT then
+  flips them again. Run `bpy.ops.mesh.flip_normals()` once more on it, or use a Mirror modifier. `origin_to_selected`: edit mode with exactly one vertex, edge or face selected; run
   with the top face of a unit cube selected, the object's origin moved to that face's centre (location
   (-2, 0, 0.5)). Both ran without error from a script.
 - Build stage export [HARD, run]: a mesh in `BS1` with the Construction material exported

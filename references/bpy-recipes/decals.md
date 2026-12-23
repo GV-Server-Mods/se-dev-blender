@@ -11,6 +11,8 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   for the edge from `loop.vert` to `loop.link_loop_next.vert`, add `[loop.link_loop_next.vert, loop.vert, apex]`.
   Else call `bm.normal_update()` before reading a normal. `recalc_face_normals` guesses on isolated quads; flip
   with `bmesh.ops.reverse_faces`. `scripts/seam_joints.py` lists decal faces facing into their surface.
+- **Area sums lose small faces far out** [HARD, run]: `mathutils.Vector` is single precision, so a polygon area summed
+  about the world origin is off by up to 1e-6 m2 at 4.5 m and hides zero-size faces. Sum from the face's first corner.
 - **Odd-shaped decals:** to take one piece out of a sheet where its bounding box overlaps a neighbour (the solid
   chevron of the Atlas2 double arrow), make the decal face the piece's outline (six corners for a chevron) with
   UVs on the same outline in pixel space, then triangulate. The transparent gap around the piece keeps the

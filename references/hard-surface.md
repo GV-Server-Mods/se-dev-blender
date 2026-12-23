@@ -56,7 +56,11 @@ bm.free()
 
 ## Common failures
 
-- Flipped normals after mirroring: recalculate outside (`bmesh.ops.recalc_face_normals`).
+- Flipped normals after mirroring: recalculate outside (`bmesh.ops.recalc_face_normals`). After `bm.transform(M)` call
+  `bm.normal_update()` first [HARD, run on Blender 5.3]: the transform leaves every `face.normal` as it was, and the
+  recalculation then turned 23 of 48 rotated boxes inside out, none after the update. A closed island is inside out when
+  its `bm.calc_volume(signed=True)` is negative. Custom normals need more after a mirror:
+  `references/bpy-recipes/moving-parts.md`, "Mirroring a mesh in code breaks its custom normals".
 - Bevel looks wrong after non-uniform scale: apply scale first.
 - Modifier left unapplied when a downstream tool needs real geometry (collision, export): apply it.
 - Tiny faces and coincident verts after booleans on geometry you built: `bmesh.ops.remove_doubles(bm,

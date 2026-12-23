@@ -56,6 +56,8 @@ FBX files import into Blender like the SDK ones [SOFT, not run by this skill].
   stay as Keen made them. The stretched faces stretch their texture with them: refit their UVs
   (`references/bpy-recipes/shaped-parts.md`, "Moving vertices of a textured part"), and stretch its decals as in "Decals on a stretched
   part" below.
+- Taking parts from another .blend (your own earlier model included): append them as in
+  `references/bpy-recipes/moving-parts.md`, "Appending parts", or they land in the wrong place with no error.
 - The vanilla parts bring their own bevels and smooth shading. Anything you add yourself must be bevelled
   and smooth shaded the same way (`modeling-rules.md`, "Geometry and shading"; normals that match theirs:
   `references/bpy-recipes/bevels-shading.md`, "Matching vanilla shading"), or it will look like a different game next to them.
