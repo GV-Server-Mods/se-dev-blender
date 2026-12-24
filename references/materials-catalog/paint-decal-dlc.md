@@ -33,8 +33,10 @@ One in-game look showed no wear on a paintable part [owner, `references/bpy-reci
 carried the clean material SEUT's importer swaps in for Scratched names [SOFT]. Before changing edge-wear advice,
 give the user an in-game test with a part freshly linked to SEUT's `PaintedMetalScratched_Colorable`.
 
-Paint keeps a colour map's brightness: the painted value is the colour map's value plus half the paint's value
-offset [HARD, `colorize_1` read in the export colorize shader; owner saw the result in game]. So a paintable
+Paint keeps a colour map's brightness: in game, in sRGB HSV, the painted value is the colour map's value plus the
+paint's full value offset less 0.1, and the saturation is the paint's saturation offset plus 0.8 [HARD, `ColorizeGray` in
+`Shaders\Geometry\Materials\PixelUtilsMaterials.hlsli`, `ColorizeHSV` in `MyTextureDebugMultipliers.cs`; owner saw the
+result in game]. (`colorize_1`, which halves the value offset, only colours exported textures.) So a paintable
 decal on painted metal stays as much lighter or darker as its colour map is. `PanelingColorable` uses the light
 `Decals_Atlas_A_01_cm`: its bolt heads 1-11 measured 0.11-0.40 above `PaintedMetalColorable_cm` (linear value
 over the alpha-solid pixels; head 10 the lightest) and showed as bright spots on painted plate, while the

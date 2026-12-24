@@ -200,6 +200,12 @@ Vanilla stage models carry their own `.hkt` files, almost all copies of Main's (
 - **Collision is optional**: without it the game uses a box of the model's bounds, each half size less 5 cm and at
   least 2.5 cm [HARD, `MyDebris.CreateShape`].
 - **LODs**: Keen's shells switch at 8, 25 and 45 m.
+- **Colour**: `<DefaultColor><R/><G/><B/><A/></DefaultColor>` in the item's SBC paints every paintable material on the dropped
+  model, so an item needs no texture of its own for a colour; without it the item shows plain grey [HARD,
+  `MyPhysicalItemDefinition`, `MyFloatingObject`; vanilla's four torpedo magazines use it]. The colour seen is not the one
+  written: for a target saturation S and value V, write a colour of the same hue with saturation (S + 0.2) / 2 and value
+  (V - map V + 1.1) / 2, map V being the colour map's mean value (0.55 for `PaintedMetalColorable_cm`) [HARD, from
+  `ColorToHSVDX11` and the paint shader, `references/materials-catalog/paint-decal-dlc.md`].
 - **Size a round's model from the gun's bore and Keen's nearest round**, before drawing any look. The round keeps
   whatever name the owner gives it: a calibre in that name is a label, so take no measurement from it [owner]:
   1. Measure the gun's bore on its barrel `.mwm` (`scripts/mwm_mesh.py`). The projectile fits it; the case may be wider.
