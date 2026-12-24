@@ -24,6 +24,15 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   mm chamfer read 2 mm on one face). Set `loop_slide = False` on parts cut by a boolean: uneven chamfer went from 1.32 m
   of 4.26 to 0 round a hole, and from 1.32 m of 5.26 to 0 round a pocket. A pocket open at the part's edge kept 0.30 m
   either way, so look at that one.
+- **Bevels between two materials** [HARD, run on Blender 5.3; owner saw "a ton of facets that are taking the wrong textures"
+  in game under a skin]: with the modifier's Material Index at -1, each strip and corner takes one side's material by
+  itself, so round one painted plate some edges come out painted and others dark. Slot order makes no difference. Grey
+  paint hides it, so render in a bright paint too. Check with `scripts/bevel_borders.py`. To set it yourself:
+  1. Add an empty material slot last and set the modifier's `material` to its index, so every new facet is marked.
+  2. Rank the materials once for the whole model, paint first, dark metals last.
+  3. Apply the bevel. Give each strip the higher ranked of the two plates it lies between, then each corner facet the
+     highest ranked of the strips it joins. No facet may stay in the empty slot.
+  4. Leave an inside corner between two materials unbevelled: the wall simply ends on the floor [SOFT, one model].
 - **Flat faces next to smoothed bevels** [HARD, owner saw a fake angled shade on a flat slab face in game]: a
   2-segment bevel on a 90-degree edge makes 30-degree steps, so smooth-by-angle 30 smooths them, and the big
   face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the

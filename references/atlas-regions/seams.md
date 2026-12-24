@@ -97,8 +97,8 @@ Examples).
 
 To end a second material under a line, split the faces along its centre line and give every face that touches a split
 point that vertex: a point left on a neighbour's edge cost the edges there their bevel. An angle-limited Bevel skips the
-flat split itself. Which material a chamfer between the two takes can't be set by slot order, so look at the evaluated
-mesh [HARD, run on Blender 5.3].
+flat split itself. Which material a chamfer between the two takes can't be set by slot order [HARD, run on Blender 5.3]: set it as in
+`references/bpy-recipes/bevels-shading.md`, "Bevels between two materials".
 
 Two looks to offer beside the centred line [SOFT, owner chose each on one turret]:
 - **A dark panel in paint**: the dark variant (Atlas4 piece 3 on `Atlas4_Darker`, 16 mm) wholly on the dark metal, with the
