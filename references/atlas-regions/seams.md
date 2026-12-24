@@ -42,7 +42,8 @@ line whose U runs over one shows a light band across the groove that reads as a 
 face's U inside the clean run, about 0.15 to 0.74: shift it by whole repeats where it fits, else start it at 0.15
 (squeezed if longer); the groove is even along U there, so faces meeting square across the line still read as one
 line with different U offsets. Pieces of one face cut at a slant (under a tip) move as one, or the cut shows as a
-joint at its slant [rendered; owner saw a wrong mitre]. `scripts/seam_grooves.py` does both.
+joint at its slant [rendered; owner saw a wrong mitre]. `scripts/seam_grooves.py` does both. Strips 49, 51 and 52 carry
+no such marks, so any U range works there [HARD, the same two channels read along the whole strip].
 
 ### Joins and ends
 
