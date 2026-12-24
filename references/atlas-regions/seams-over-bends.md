@@ -27,6 +27,14 @@ mm under the surface at 40. Use it as the fallback where the surface isn't flat 
 
 If the line ends on another bevel (a floor edge), end it on that bevel's first facet, not at the sharp edge [SOFT, built].
 
+With `scripts/panel_lines.py`, the boards carry a line round a bend [SOFT, built on one model]:
+
+- **A wide rounded corner**: run each side's lines to the corner's 45 degree line, where the other board's lines take over
+  at the same place along the edge.
+- **A thin rim**: use two boards leaning 45 degrees that meet halfway down the rim's flat. One board across all of it, or
+  a joint on a fold, left gaps of 2 to 3 mm.
+- **Over a change of material**: pick the line's atlas variant from the material under each piece, and run on.
+
 ## Points on a fold
 
 A point of the line on a fold belongs to both faces. Put it at `fold + m * DL / m.dot(n)`: `m` the normalised sum of the
