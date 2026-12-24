@@ -118,6 +118,11 @@ parts behind it [HARD, values in `TransparentMaterials.sbc`; owner saw `GlassOut
 yet seen in game]. Both textures are a faint dirt rim round a clear middle, one per pane, so map each pane's face
 to the whole 0..1 square (`RectangularWindowDirtInside` is 1:2, long side along V).
 
+For dark, shiny glass, `GlassOutside` is right: Keen lays it over a `PaintedMetal_Darker` recess on the Inset Flare
+Launcher. The glass itself is nearly clear (alpha 0.05); the recess makes it dark and the 0.7 reflectivity makes it shine.
+For a dark tint with almost no mirror, use `GlassInside` (alpha 0.8, reflectivity 0.06), as on part of the large Torpedo
+Launcher's windows [HARD, both models and `TransparentMaterials.sbc` read].
+
 For a lens or sensor face, `CameraLens` is opaque dark glass (`MESH`, colour 30/255, no metalness, flat normal). It is
 glossy only in the middle of the texture [HARD, `CameraLens_ng` alpha by radius]: 92% gloss out to 0.20 of the texture's
 width from the centre, 79% to 0.25, 37% to 0.30, 17% beyond. A planar map 0.4 wide on that centre is clean glass; Keen's
