@@ -33,6 +33,12 @@ which walks every subpart recursively; seen in game on a WeaponCore turret built
 `Emissive` face on an azimuth or elevation subpart changed colour with power on and off, with no WeaponCore
 emissive definition. So moving parts can carry state lights without script work.
 
+**A lamp that stays white**: use `EmissiveAtlas0`. `Emissive` turns green, red or dark with the block's power state,
+because the game drives the default names `Emissive` and `Display` only; no game code names `EmissiveAtlas0`
+[HARD, `MyCubeBlock.GetDefaultEmissiveParts`, `MyConveyorSorter.UpdateEmissivity`, so every WeaponCore block built on
+a conveyor sorter]. It has the same sheet as `Emissive`, a slightly stronger glow (ADD green 101 against 91) and no DLC
+flag. Its even white patch is small, u 0.48 to 0.50, v 0.25 to 0.27 [HARD, texels read]: map the whole lens into it.
+
 **Glow needs real geometry**: no decal sheet glows except `TextAtlas` and `TextAtlasDark` (faintly; 21% emissive). Put `Emissive` on a real
 face (a lens recessed in a bezel, a window plate), not on a decal quad.
 

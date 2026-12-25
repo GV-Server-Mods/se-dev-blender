@@ -124,14 +124,15 @@ SEUT flags these 17 and prints W012 when a model uses one: `AquariumGlass`, `Bra
   "in its original form or a derivative form" must carry the DLC's `<DLC>` tag in the SBC; mods that break it
   are removed. The text says content and assets, never materials; a texture painted from scratch is not a DLC
   asset, one traced or edited from DLC art is the risky case.
-- **Six also ship on vanilla blocks with no DLC tag** [HARD, vanilla MWM scan and `CubeBlocks_*.sbc`]:
+- **Nine also ship on vanilla blocks with no DLC tag** [HARD, vanilla MWM scan and `CubeBlocks_*.sbc`]:
   `PaintedMetal_Red` (Refill Station, Irrigation System, Prototech Drill), `BraidedSteel` (short suspensions,
-  Refill Station), `FabricBlack` and `FabricWhite` (the free Bed), `Console` (Food Processor) and
-  `WarningSignsEaster` (the free Easter warning signs). Whether that makes them usable without a tag is the
+  Refill Station), `FabricBlack` and `FabricWhite` (the free Bed), `Console` (Food Processor),
+  `WarningSignsEaster` (the free Easter warning signs) and the three `HydrogenThruster*` ones (Torpedo Launcher). Whether that makes them usable without a tag is the
   user's call: tell them, don't decide.
 - **Free stand-ins**: `PaintedMetal_Colorable` painted dark red for `PaintedMetal_Red` (same normal map; Red is
   less metallic), `FabricColorable` painted for the two fabrics, the free glass textures with an own tint for
-  `AquariumGlass`, `Emissive` for `LightPanel_Light` (41 vanilla lights use it). For a small red lamp, a red
+  `AquariumGlass`, `Emissive` for `LightPanel_Light` (41 vanilla lights use it), or
+  `EmissiveAtlas0` where the lamp must stay white (`references/materials-catalog/emissive.md`, "A lamp that stays white"). For a small red lamp, a red
   region from `ButtonsAtlas_*` on a flat decal quad (never on a 3D dome). A local copy of a flagged material
   that still points at the same textures only hides W012. Re-read the flag with a background Blender
   (`blender -b Materials.blend --python ...`) after SEUT asset updates.
