@@ -123,19 +123,8 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   have no surface under them before and after the cut; test the new ones for being inside a solid in the checkpoint,
   since after the cut the overlapping solids are open and every inside test fails [HARD, run: 359 such decal
   triangles lay inside a closed gunhouse shell, never seen].
-  Faces inside open parts (no closed solid) need a visibility test instead [HARD, run]. A ray test (no ray from the
-  face escapes) is only a candidate list: its rays stop on the back of faces, which the game does not draw, so a
-  player sees through a single-sided panel from behind. On a base, 211 of its 1,244 candidates were visible, and
-  a cut that trusted it opened strips along the frames. Filter with face-ID renders: draw every face into one temp
-  mesh in a flat colour that encodes its index (Workbench, `light = "FLAT"`, `color_type = "VERTEX"`, back faces
-  culled, Standard view transform, a FLOAT_COLOR attribute holding the linear value of each sRGB byte), render
-  1,000+ views round the part plus close views a player could have, and cut only faces whose ID never appears.
-  Traps: `render.opengl` takes anti-aliasing from `preferences.system.viewport_aa`, not the scene, and blended
-  edge pixels decode as other faces' IDs, so set it `"OFF"` for the run and restore it; load one image and
-  `reload()` it per render (loading and removing one per render crashed Blender 4.5.10 after about 1,400);
-  material-preview renders made right after opening a file differ while shaders compile, so render a warm-up set
-  before a before/after comparison. A never-seen face may be a duplicate lying level with another face, which the
-  game shows as flicker: cutting it is a fix, and it shows in the before/after diff as thin triangles.
+  Faces inside open parts (no closed solid: a room, a bay, a frame of panels) need a visibility test instead:
+  `references/bpy-recipes/unseen-faces.md`.
   The inside test misses **flush joints** [HARD, owner saw z-fighting in game]: a cross beam whose ends stop
   exactly at a long beam's outer face leaves its end cap and end chamfers in the same plane as the long beam's
   faces, facing the same way, and they flicker. Find them with a `BVHTree.find_nearest_range(centre, 0.0015)`
