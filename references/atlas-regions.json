@@ -1066,7 +1066,7 @@
     "v1": 0.0498,
     "w_px": 512,
     "h_px": 102,
-    "piece": "black diagonal stripes with see-through gaps",
+    "piece": "black diagonal stripes at 45 degrees with see-through gaps, one pair per 102 px (the piece's height); end it with a slanted cut through a gap, as a square cut leaves clipped stripe tips",
     "inside": false,
     "tags": "marking strip flat hull trim tileable seethrough"
    },

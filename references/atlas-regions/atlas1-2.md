@@ -106,7 +106,7 @@ moved pixels.
 | 66 | 0 | 0 | 0.25 | 0.0498 | 512x102 | yellow and black hazard stripes: five pairs at 45 degrees, one per 102 px (the piece's height) | marking strip flat hull trim tileable |
 | 67 | 0.25 | 0 | 0.5 | 0.0498 | 512x102 | white diagonal stripes with see-through gaps | marking strip flat hull trim tileable seethrough |
 | 68 | 0.5 | 0 | 0.75 | 0.0498 | 512x102 | red and white diagonal stripes | marking strip flat hull trim tileable |
-| 69 | 0.75 | 0 | 1 | 0.0498 | 512x102 | black diagonal stripes with see-through gaps | marking strip flat hull trim tileable seethrough |
+| 69 | 0.75 | 0 | 1 | 0.0498 | 512x102 | black diagonal stripes at 45 degrees with see-through gaps, one pair per 102 px (the piece's height); end it with a slanted cut through a gap, as a square cut leaves clipped stripe tips | marking strip flat hull trim tileable seethrough |
 | 70 | 0.9082 | 0.2422 | 0.9766 | 0.3105 | 140x140 | leaf icon, green tile (inside MEAL PACK) | marking square flat cargo inside |
 | 71 | 0.9082 | 0.1699 | 0.9766 | 0.2383 | 140x140 | QR code (inside MEAL PACK) | marking square flat cargo inside |
 | 72 | 0.0273 | 0.127 | 0.0898 | 0.1895 | 128x128 | apple icon, green tile (inside SEEDS) | marking square flat cargo inside |

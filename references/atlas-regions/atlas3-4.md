@@ -14,6 +14,12 @@ triangle faces that all use its outline as UVs, with the world triangles rotated
 space follows the UVs, so each rotated copy keeps correct lighting) [SOFT, UV recipe not yet seen in game].
 The four triangles together span 477 px of opaque art, so a 1.6 m X is about 0.0034 m per px.
 
+**One triangle, or a row of them** [HARD, outlines measured; owner: a box cut looked "incorrectly cut", a spaced row
+should stand "shoulder to shoulder"]: cut each by its outline, since its UV box also shows slivers of the neighbours.
+Turn it by rotating, never by mirroring: a mirrored face points inward and vanishes in game. The sides lean 45
+degrees, so point up and point down in turn stand side to side at a step of 0.565 of the base (43, 44) or 0.62 (42,
+45), plus 1.41 times the gap between them, and the row's ends run parallel to a plate's 45 degree cut corner.
+
 Size the finished decal to the open area of its face with margin; the test crate's 1.8 m square looked
 oversized against a 2.4 m face with corner brackets.
 
