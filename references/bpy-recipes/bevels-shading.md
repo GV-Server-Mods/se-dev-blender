@@ -33,6 +33,11 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   3. Apply the bevel. Give each strip the higher ranked of the two plates it lies between, then each corner facet the
      highest ranked of the strips it joins. No facet may stay in the empty slot.
   4. Leave an inside corner between two materials unbevelled: the wall simply ends on the floor [SOFT, one model].
+- **Painted stripes over a bevelled edge: bevel first, then cut** [HARD, run on Blender 5.3; owner: "look closer at where
+  it wraps around the panel edges"]: a diagonal colour boundary cut before the bevel jogs sideways at every fold it
+  crosses (5.7 mm on an 8 mm bevel), because the bevel moves the cut's points straight out along each face. Apply the
+  bevel, cut only that plate's faces with `bmesh.ops.bisect_plane` (pass its faces, edges and verts as `geom`), then
+  set each face's material by its distance along the stripe's normal. The boundary then stays exactly on its plane.
 - **Flat faces next to smoothed bevels** [HARD, owner saw a fake angled shade on a flat slab face in game]: a
   2-segment bevel on a 90-degree edge makes 30-degree steps, so smooth-by-angle 30 smooths them, and the big
   face's vertex normals tilt toward the bevel (measured 20-45 degrees on plates, boxes and drum caps). Apply the
