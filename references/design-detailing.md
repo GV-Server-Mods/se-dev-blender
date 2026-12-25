@@ -88,6 +88,8 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
 
 - **Break up every large flat face**: a recess, a raised frame, panel lines or a decal. A blank face is the
   commonest reason a block looks unfinished. Prefer decals for this.
+  A room's walls are the exception: big plain plates, detail along the joints
+  (`references/design-detailing/interiors.md`).
 - **Two or three tones, not one**: a paintable base, a darker trim material, and one small accent (a lit strip,
   a warning stripe, a lamp). Vanilla blocks do this with `Colorable` plus `Darker` plus a small accent material.
   On a mostly dark mechanical block, give the player a few paintable spots [owner]: flat plates framed by dark
