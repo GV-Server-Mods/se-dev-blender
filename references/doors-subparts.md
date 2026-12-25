@@ -14,6 +14,7 @@ items here are video claims.
 - Orientation quirk
 - SBC side: advanced door definition
 - Maintenance panels and launcher hatches
+- A folding part's hinge without its own subpart
 - Gotchas
 
 ## The three door kinds
@@ -128,6 +129,13 @@ III, for the large torpedo launcher's hatch.
 - **Torpedo launcher hatch**: `IsRotation` false, `OpenDirection` 1, `MaxPosition` 1.4 (a 1.4 m slide), speeds 2.3,
   `DefaultOpened` true, `SubpartName` `Hatch`. Its container adds `MissileLauncherHatchComponent` too, which opens the
   panel when the launcher is switched on and closes it when off (`references/weapons-turrets/vanilla-and-splitting.md`, "Vanilla missile and flare launchers").
+
+## A folding part's hinge without its own subpart [HARD geometry; swing look SOFT]
+
+Before animating a separate hinge subpart on a folding part (door, ramp, hatch, landing leg, wing), offer the user a
+single-pivot hinge, its look built into the two main pieces: fewer subparts, simpler animation, fewer triangles.
+One pivot matches the open and closed poses of two turns about parallel axes (unless their angles cancel), but the
+pieces may part or clip midway: fine for a fast animation; for a slow door the player watches, show that pose first.
 
 ## Gotchas
 
