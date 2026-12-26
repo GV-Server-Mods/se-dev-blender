@@ -17,6 +17,12 @@ bpy.ops.scene.recreate_collections()
 sc = bpy.data.scenes["MyBlock"]          # the scene was renamed
 ```
 
+**Set `subtypeId` once per scene, with that scene in the window.** SEUT's update works on `context.scene`, whichever
+scene you set. If another scene then holds the window scene's id, SEUT renames the window's scene to `<id> (<scene name>)`;
+when that passes 45 characters it puts the old name back and starts again, until Blender dies with a stack overflow
+and no Python error [HARD, SEUT `seut_scene.py` `update_subtypeId`; seen in Blender 5.3]. For a silent crash, run
+`faulthandler.enable(open("fault.txt", "w"))` first: plain `enable()` fails, since Blender's stderr has no `fileno`.
+
 Collections created for a main scene (SubtypeId in brackets): `Main`, `Collision - Main`, `LOD1..LOD3`
 (`LOD distance` 25 / 50 / 100 by default, each doubling), `BS1..BS3`, `BS1_LOD1`, plus the view layer
 named `SEUT`. Find them by type, never by display name:
