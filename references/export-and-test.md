@@ -16,6 +16,12 @@ itself takes seconds; a slow round lost its time elsewhere. When files change th
 say in one line which tool changed them. Only the user can load the result in game: give them in-game test
 steps.
 
+**Deploy at once, with the game open** [owner]. A running game does not lock a mod's files, so copy each new build into
+the Mods folder as soon as it is ready and tell the user to reload. If a copy fails, name the file that failed.
+**Exception:** another active branch or project may be deploying to the same mod folder for in-game testing right now,
+and your copy would replace the build under test. Look for one before you copy (the repo's other branches and worktrees,
+other agent sessions); if you find one, or signs of one, ask the user first.
+
 **Fast in-game loop: Reload models, and when to restart** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
 offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
 models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
