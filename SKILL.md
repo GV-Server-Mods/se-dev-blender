@@ -20,9 +20,8 @@ Independent, unofficial skill; not affiliated with or endorsed by SEUT or its au
 Space Engineers ignores Blender's look: shape, UVs, material *name*, collision, bounding box, and empties
 ship in the exported `.mwm` and SBC block definition. Model for those.
 
-**Files.** `<skill>` means this skill's folder, the one holding this SKILL.md (often `~/.agents/skills/`,
-`~/.claude/skills/` or `~/.cline/skills/`, or `.agents/skills/`, `.claude/skills/`, `.clinerules/skills/` in the
-project, plus `se-dev-blender`; if unsure, search for `se-dev-blender/scripts/how.py`). Read only what the task needs:
+**Files.** `<skill>` means this skill's folder, the one holding this SKILL.md (if unsure,
+search for `se-dev-blender/scripts/how.py`). Read only what the task needs:
 `python <skill>/scripts/how.py <heading words>` prints the sections whose headings have all the words
 (`--list --file <name>` shows one file's headings). Tags: [HARD] read in source or measured, [SOFT] inferred (verify it), [owner] what the user
 the skill was built with saw in game or asked for (`references/sources.md`).
@@ -34,6 +33,11 @@ call) and the "At a glance" list in `references/silent-failures.md` (rules that 
 most bite while modelling). Read that file's full rules before the first export.
 
 ## Workflow
+
+**Name the stage [owner].** The numbers below are steps; a build's stages are the 14 in `references/pipeline.md`.
+Every couple of turns, check the work against that list and end the reply with the stage, what is left in it, and the
+next one. When a request, or your own next idea, belongs to another stage, say so at once with what it costs, then let
+the user choose.
 
 0. **Not installed** (Blender, SEUT, Havok, ModSDK, textures) or an export path fails: `references/setup.md`.
 1. **Scene.** New scene, `scene.seut.sceneType = 'mainScene'`, `subtypeId`, `gridScale` (`'large'`/`'small'`),
@@ -59,11 +63,8 @@ most bite while modelling). Read that file's full rules before the first export.
    (`references/bpy-recipes/icons.md`).
 7. **Hard gate**: export, or offer to, only after `references/pipeline.md` stages 10 and 11 are done and logged
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
-   z-fighting its scan would have caught]. Most failures: UVs, non-ASCII names, unapplied collision modifiers,
-   geometry outside the bounding box.
-8. **Export** with `scripts/export_scenes.py` (enforces shading, clamped bevels, decal UVs/snap, z-fighting,
-   collision, highlights, hierarchy/LODs, auto-fixes LOD base `_section` names, and prints `mwm_dummies.py`
-   readback), then give the user in-game test steps: only they can load it. Debug Draw
+   z-fighting its scan would have caught].
+8. **Export** with `scripts/export_scenes.py` (runs the export checks and fixes LOD base `_section` names), then give the user in-game test steps: only they can load it. Debug Draw
    "Reload models" covers mesh and texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or
    collision change, tell them to restart the game. More: `references/export-and-test.md`.
 

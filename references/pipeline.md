@@ -141,6 +141,16 @@ a bevelled surface left its seam decals up to 14 mm off it].
 
 ## Telling the user where the job stands
 
-Many users have never modelled in 3D. At each gate, and whenever they ask what is next, say in plain words:
-which stage this is, what signing it off locks, what the next stage is, and whether the model is still built by
-builders or frozen. Name stages, not scripts or functions.
+Many users have never modelled in 3D, and the order gets lost over a long chat, for them and for you [owner: agents
+should "constantly review the stage and inform the user which stage they are at and what is next in the list"].
+
+- **Every couple of turns, unasked**, compare the work with "Stage order": which stage is this, did every earlier gate
+  pass, was one skipped? Then end the reply with one or two plain lines, for example: "Stage 5 of 14, shading check:
+  four parts left to fix. Next: stage 6, triangle trim."
+- **When the user asks for something out of order**, say at once which stage it belongs to, which one the model is at,
+  and what doing it now costs: what has to be redone, or nothing. Then let the user choose.
+- **Check your own next step the same way.** If a stage was skipped, say so and offer to go back.
+- **After a context summary, reread "Stage order" before the next reply**: a summary keeps the task and loses the order.
+- **At each gate**, also say what signing it off locks, and whether the model is still built by builders or frozen.
+
+Name stages in plain words, not scripts or functions.
