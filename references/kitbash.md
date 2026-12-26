@@ -44,7 +44,11 @@ LOD1 files keep the port meshes too, so a kitbashed port can take its LOD1 from 
 Another source: you can export a grid from the game itself, including modded blocks [owner tip; credits in
 README, "Credits"]. Face the grid in game and press Ctrl+Alt+E. The warning says modded blocks cannot
 be exported, but they can. The files land in a `SpaceEngineers_ExportedModels` folder on the desktop, and the
-FBX files import into Blender like the SDK ones [SOFT, not run by this skill].
+export is an OBJ with an MTL and PNG textures that have the paint baked in, UVs but no normals and no LODs
+[HARD, `MyCubeGrid.cs:14254-14560`]. Import it with Blender's OBJ importer, then give it vanilla materials.
+
+`scripts/mwm_mesh.py` misreads mod `.mwm` files older than version 1157001: they hold 28 more bytes per material, and
+before 1068001 no user data block [HARD, both read in two modded planes].
 
 ## Kitbash rules
 
