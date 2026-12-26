@@ -127,6 +127,14 @@ After the export, before loading the game:
    white"] (`references/materials-catalog/emissive.md`, "Emissive presets and colors").
 13. Every `DECALS UNDER A SURFACE: LOOK` line in the export output looked at: a count above the last export's, or a
    spot on a surface you edited, is a decal your edit covered (`references/bpy-recipes/decals.md`, "Decal offset").
+14. Every `INSIDE-OUT FACES`, `SEE-THROUGH GAPS` and `OVERLAPPING FACES` line in the export output looked at. The other
+   checks pass all three. A closed block should have none; an open one keeps a few (Keen's refinery has 9, 18 and 4)
+   [HARD, run].
+   - Inside out: flip that part's faces. Recalculating normals only guesses on an open shell, such as raised letters
+     with no bottom.
+   - See-through: where a wall stops at a part with a rounded edge, give the wall a return face at least as deep as the
+     rounding, and run a floor about 10 mm in under its walls.
+   - Overlapping: `references/bpy-recipes/shaped-parts.md`, "Fixing a flush pair".
 
 ## Errors with a fix
 

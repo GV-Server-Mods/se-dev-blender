@@ -20,6 +20,8 @@ done and logged (no script can see that). It never saves the .blend, which keeps
    `Display` parts and whose SBC names no EmissiveColorPreset prints an EMISSIVE PRESET: FAULT line.
 6. decal_buried.report() on the exported files: DECALS UNDER A SURFACE: LOOK lines name decals more than 2.5 mm
    under another surface, which the snap cannot see, with the last export's count beside them.
+7. mesh_faults.report() on the exported files: LOOK lines name faces seen from behind, slots you can see through and
+   faces that partly share a plane, with the last export's counts beside them.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
@@ -38,6 +40,7 @@ for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_
     sys.modules.pop(_n, None)
 import decal_buried  # noqa: E402
 import export_prep  # noqa: E402
+import mesh_faults  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
 import sbc_emissive  # noqa: E402
@@ -264,3 +267,4 @@ if __name__ == "__main__":
     verify_exported_mwms(todo, folders)
     exported = [f for d in folders for f in sorted(glob.glob(os.path.join(d, "*.mwm")))]
     print("\n".join(decal_buried.report(exported, before)))
+    print("\n".join(mesh_faults.report(exported, before)))

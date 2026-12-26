@@ -143,6 +143,7 @@ blender -b --factory-startup --python tests/blender_bend_ends.py         # after
 blender -b --factory-startup --python tests/blender_build_stages.py     # after a change to scene_checks.py
 blender -b --factory-startup --python tests/blender_shading_triangulated.py  # after a change to shading_check.py
 blender -b --factory-startup --python tests/blender_decal_buried.py      # after a change to decal_buried.py
+blender -b --factory-startup --python tests/blender_mesh_faults.py       # after a change to mesh_faults.py
 ```
 
 ## Credits

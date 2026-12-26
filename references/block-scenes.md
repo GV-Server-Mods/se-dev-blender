@@ -48,7 +48,9 @@ door can give its subparts their own stages (`doors-subparts.md`). Turret subpar
   6.4 at 120 m, 2.6 at 300 m. In Blender (36 mm sensor width) that is `lens = 771 * 36 / resolution_x`. Render LOD(n-1)
   and LODn from the same views at LODn's distance, at that size, and score the share of model pixels that change; a
   pop the player would see stands out at once. Rendering larger than the game is a stricter check, smaller hides
-  faults. `scripts/lod_switch.py` scores every switch of a file in one run. Recipe and the faults it found:
+  faults. `scripts/lod_switch.py` scores every switch of a file in one run. A low score can still hide a lost
+  part: two greys side by side differ by less than it counts, and a set of dark braces vanished at a score of 0.9%
+  [HARD, run]. So also render every LOD from one camera, side by side, and look. Recipe and the faults it found:
   `references/bpy-recipes/moving-parts.md`, "Decimated LODs on a detailed model".
 
 ## Build stages

@@ -18,6 +18,10 @@ faces". Do both steps; the first alone cuts faces in plain view.
 2. **Cut only what never shows in face-ID renders.** Draw every face into one temp mesh in a flat colour that encodes
    its index, render 1,000+ views round the part plus close views a player could have, and keep every face whose ID
    appears.
+   - **One pass is not enough.** Aim the views at the candidates and repeat with new camera places until a pass finds
+     almost nothing. On one flat plate, five passes of 600 to 2,100 views each still found visible faces. On a
+     symmetric model, keep a face when any of its mirrored or turned copies was seen: the next 1,450 views then found
+     one [HARD, run].
    - Take the camera places from the same flood fill. A camera placed at random lands in the hollow between skin and
      liner, or 3 mm off a wall where the near clip opens it, and reports hidden faces as seen.
    - Scene: Workbench, `light = "FLAT"`, `color_type = "VERTEX"`, back faces culled, Standard view transform,
