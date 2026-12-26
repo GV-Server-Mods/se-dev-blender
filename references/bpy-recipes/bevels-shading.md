@@ -68,6 +68,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
      drums/cylinders on `Main` or hand-built far LODs).
   3. **Flat-face tilt / soft folds (`Main`)**: flat faces over `0.01 m²` and at least `4 cm` wide (area over longest
      edge; uniform smooth cylinder rings excluded) whose corner normals deviate over `3.5` degrees from the face normal.
+     These limits are metres whatever the model's size, so a design scaled up can fail where its small twin passes:
+     narrow its bevels under 4 cm, or crease them. Look at each face first; one of the kinds found that way was a real
+     fault the small model hid.
 
   Each scene is read with its own depsgraph, so parts in subpart scenes are checked with their modifiers. A check
   of your own does the same (`shading_check.scene_depsgraph(scene)`): the active scene's depsgraph returns other
