@@ -47,3 +47,13 @@ of a correct .blend came before one readback found a face the exporter had half 
 5. Undo an editor's work (cull, z-fight fix) only once the readback clears the export.
 
 Give the user the cause in one line as soon as it is found.
+
+## Save the source
+
+An export is finished once its source is in the repo with it.
+
+1. Run `scripts/mwm_vs_blend.py` on the export folder: `GRAND 0` means the .blend matches the models.
+2. Commit the .blend, the scripts that build it and any .blend those scripts read (a `_before_freeze` checkpoint
+   too) together with the `.mwm` files.
+3. Check `git status --ignored` on the source folder, since an ignore rule can hide one of them.
+4. In a public repo, look for packed images first: reference pictures and concept art may not be yours to publish.
