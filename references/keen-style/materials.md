@@ -90,3 +90,20 @@ Shares in this table count every face, hidden ones included.
 - **Landing gear (N_L_LandingGearReskin)**: black Rubber hoses 30-55 mm thick, a Chrome hub carrying the matching
   Atlas3_Chrome decal, a short Chrome bar at the edge, a Metal_Dull lock pad (not the port latch kit), and a plain
   Atlas1 #5 strip 387 x 60 mm on the edge of the Darker panel.
+
+### Tires and wheel prints
+
+- **Keen's large tires** [HARD, `WheelSuspension3x3.mwm` and `WheelSuspension5x5.mwm` measured]: lug tops and
+  sidewall `RubberWheels`, groove walls `RubberDry`, and a 45-degree bevel in `RubberWheelsScratched` on every lug
+  edge, 39 to 53 mm wide (median 47 on the 3x3, 48 on the 5x5). The 3x3 suspension with its wheel has about 13,500
+  triangles, LODs at 5, 60 and 120 m; the offroad 3x3 has 27,000 in its rubber alone. A smooth bevel that wide fails
+  the shading check (`references/bpy-recipes/bevels-shading.md`, "Shading check"); about 39 mm passes.
+- **Rubber textures show a line where they repeat** [HARD, measured on the 4096 px files]: across the wrap,
+  `RubberWheels`, `RubberDry` and `RubberWheelsScratched` jump about three times as much in brightness as between two
+  rows inside. Keep whole-number UV lines off a tire's centre line and other places players look at, and give each part
+  that fits inside one tile its own offset. Keen's own 3x3 has the line down its tread.
+- **Wheel print decals: keep `MinSize` x `Spacing` between 1 and about 1.3** [HARD, `MyWheel.cs` `CheckTrail`,
+  `ProcessTrails`, `AddTrails`]. The game reads that product as the distance between prints squared. After a skip
+  (a jump, a bump) it steps on by the product instead of its root: above 1.3 prints land where nobody drove, and
+  below 1 none are laid until the gap is 16 prints long. Each print is a straight square, so an unbroken side line
+  kinks at every joint in a turn: use separate marks that stop short of the print's ends.

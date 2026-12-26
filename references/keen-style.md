@@ -22,7 +22,7 @@ This file is split so each part stays small. Open the part that holds the sectio
 | `references/keen-style/standard-parts.md` | Standard parts (Modules on dummies, Surface detail, Modelled extras, Examples) |
 | `references/keen-style/panel-lines-bolts.md` | Panel lines (Examples); Bolts and rivets (Bolt heads, Rivets and bands, Examples) |
 | `references/keen-style/signs.md` | Signs and markings (Warning signs, Own-hazard signs, Codes and lettering, Stripes and pointer marks, Examples) |
-| `references/keen-style/materials.md` | Materials and decal sheets (Material shares and mapping, Material roles, Decals, Examples) |
+| `references/keen-style/materials.md` | Materials and decal sheets (Material shares and mapping, Material roles, Decals, Examples, Tires and wheel prints) |
 
 ## Which rules win
 
