@@ -67,6 +67,10 @@ the user choose.
 8. **Export** with `scripts/export_scenes.py` (runs the export checks and fixes LOD base `_section` names), then give the user in-game test steps: only they can load it. Debug Draw
    "Reload models" covers mesh and texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or
    collision change, tell them to restart the game. More: `references/export-and-test.md`.
+9. **Save the source with the models.** Run `scripts/mwm_vs_blend.py` on the export folder: `GRAND 0` means the
+   .blend matches it. Commit the .blend, the scripts that build it and any .blend those scripts read (a
+   `_before_freeze` checkpoint too) together with the `.mwm` files. Check `git status --ignored` on the source
+   folder, since an ignore rule can hide one of them; in a public repo, look for packed images first.
 
 **Wrong in game?** Run `scripts/mwm_vs_blend.py` on the export before looking at the .blend, then render the
 user's view with backface culling on (`references/export-and-test.md`). Decals that shatter far from the origin:
