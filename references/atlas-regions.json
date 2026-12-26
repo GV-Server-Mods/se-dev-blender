@@ -1757,9 +1757,9 @@
     "v1": 0.6826,
     "w_px": 104,
     "h_px": 235,
-    "piece": "pill pocket with a round bar across its middle (handle or hinge pin)",
+    "piece": "recessed hinge: a pill pocket with a round bar across its middle",
     "inside": false,
-    "tags": "clamp hinge pill recessed machine paint"
+    "tags": "hinge pin pill recessed machine paint"
    },
    {
     "id": 28,

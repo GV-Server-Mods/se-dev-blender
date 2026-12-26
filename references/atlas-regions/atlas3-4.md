@@ -5,6 +5,7 @@ Part of `references/atlas-regions.md`, which lists the other parts.
 ## Atlas3
 
 Full size 2048 x 2048 px, 46 pieces. The 6 x 10 dimple grid (46) is one decal.
+The sheet has no door handle: 27 is a recessed hinge, and the clamp bar (18) only comes near [owner].
 
 The X panel is four independent decals (42-45), not one [owner; HARD, normal map read and seen in game]:
 the top (42) and right (44) triangles are recessed (debossed) and the left (43) and bottom (45) are raised
@@ -51,7 +52,7 @@ oversized against a 2.4 m face with corner brackets.
 | 24 | 0.6924 | 0.4424 | 0.8076 | 0.6826 | 236x492 | slatted vent: two banks of vertical black slots in a rounded frame | vent rect recessed hull machine paint |
 | 25 | 0.8184 | 0.4424 | 0.8696 | 0.6831 | 105x493 | tall pill bar with a square recess in the middle | panel pill strip recessed machine paint |
 | 26 | 0.8823 | 0.5645 | 0.9307 | 0.6851 | 99x247 | plain pill pocket, short | panel pill recessed hull machine paint |
-| 27 | 0.9443 | 0.5679 | 0.9951 | 0.6826 | 104x235 | pill pocket with a round bar across its middle (handle or hinge pin) | clamp hinge pill recessed machine paint |
+| 27 | 0.9443 | 0.5679 | 0.9951 | 0.6826 | 104x235 | recessed hinge: a pill pocket with a round bar across its middle | hinge pin pill recessed machine paint |
 | 28 | 0.8813 | 0.3818 | 0.9937 | 0.4937 | 230x229 | shallow round dish | hub round recessed hull machine paint |
 | 29 | 0.0024 | 0.2524 | 0.1851 | 0.4355 | 374x375 | corner bracket: triangular frame with two diagonal black slots | slot frame triangle recessed hull machine paint |
 | 30 | 0.1919 | 0.2544 | 0.3706 | 0.4336 | 366x367 | square hatch: rounded square frame round an inner panel with two short handle slots and side tabs | hatch square raised hull machine paint |

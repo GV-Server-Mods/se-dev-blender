@@ -26,7 +26,13 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   A flat hex decal alone reads as a pale sticker on dark metal (the sheet's colour is light grey, and the darker
   `Decals_Atlas_A_02` sheet used by `PanelingDarker` has the same light bolt row) [owner]. What worked: bolts of
   5 cm and up sit on a low 3D hex boss (about 16 mm; 10 mm read too thin [owner]; `Metal_Dull` so the boss
-  matches the decal's bare-metal head [owner: dark painted bosses did not match]) with the hex decal on top at about 90% of the boss top's width. `Decals #4` is a **flat-top** hex in pixel space (corners at 0/60/120/180/240/300 degrees, points on ±U and flats on ±V), while Blender 5.x `bmesh.ops.create_cone(segments=6)` places its corners at 30/90/150/210/270/330 degrees (+30° from +X) [HARD, verified against `Decals_Atlas_A_01_cm.TIF` and Blender 5.3; owner saw every head 30 degrees off]. Map a 6-vertex hex decal at angles `k * 60° + 30° + rot_deg` directly to the 6 exact UV corners `[(u1, vm), (um+0.5*du, v1), (um-0.5*du, v1), (u0, vm), (um-0.5*du, v0), (um+0.5*du, v0)]` for 0.0° corner-to-corner alignment with zero square-corner clipping. Smaller bolts get head 3 (u
+  matches the decal's bare-metal head [owner: dark painted bosses did not match]) with the hex decal on top, covering all of it: a smaller decal leaves a pale rim, and the boss reads as
+  sticking out past it [owner]. Give the decal the boss top's own corner points, with no bevel round the top, and map
+  them inside the art's solid part [HARD, alpha mask measured]: piece 11 (nut on a washer) round (0.3279, 0.9844) at a
+  radius of 0.0138, piece 4 (hex) round (0.1093, 0.9843) with its flats at 0.0109, which crops its dark edge line. Corners right
+  on the edge can fail the export's decal snap at 1.5 mm up; 4 mm passed [SOFT, one model]. Keep a round
+  boss as thin as a washer, about 0.08 of its width [SOFT, renders; owner: a thick one looked like "a giant rod sticking out"].
+  `Decals #4` is a **flat-top** hex in pixel space (corners at 0/60/120/180/240/300 degrees, points on ±U and flats on ±V), while Blender 5.x `bmesh.ops.create_cone(segments=6)` places its corners at 30/90/150/210/270/330 degrees (+30° from +X) [HARD, verified against `Decals_Atlas_A_01_cm.TIF` and Blender 5.3; owner saw every head 30 degrees off]. Map a 6-vertex hex decal at angles `k * 60° + 30° + rot_deg` directly to the 6 exact UV corners `[(u1, vm), (um+0.5*du, v1), (um-0.5*du, v1), (u0, vm), (um-0.5*du, v0), (um+0.5*du, v0)]` for 0.0° corner-to-corner alignment with zero square-corner clipping. Smaller bolts get head 3 (u
   0.0635-0.0928, v 0.9697-0.999, a dome inside a recessed ring in the normal map) about 1.5 times their size
   underneath as a counterbore (cut it round the head where you can: the height between them orders nothing in
   game, see "Decal offset"). Fit each ring to its face: ray-cast 16 rim points down with a
