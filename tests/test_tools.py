@@ -6,7 +6,7 @@ import contextlib, io, json, os, re, struct, subprocess, sys, tempfile, textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tools')]
-import check_skill, find_decal, how, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
+import check_skill, find_decal, how, keen_check, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
 
 
 def write(root, rel, text):
@@ -312,6 +312,17 @@ class MwmFiles(unittest.TestCase):
                 with open(os.path.join(folder, name), 'wb') as f:
                     f.write(data)
             self.assertEqual(mwm_mesh.read(os.path.join(folder, 'Gun.mwm')), ([(1.0, 2.0, 3.0)], []))
+
+
+class DecalGapLimit(unittest.TestCase):
+    def test_side_plate_at_6_m_allows_a_decal_on_the_first_free_grid_point(self):
+        side = {'c': (6.25, 0.0, 0.0), 'n': (1.0, 0.0, 0.0)}
+        self.assertAlmostEqual(keen_check.pack_step_mm(side), 5.86, places=2)
+        self.assertGreater(keen_check.gap_limit_mm(side), 7.8)
+        self.assertLess(keen_check.gap_limit_mm(side), 12.0)
+
+    def test_near_the_origin_the_limit_is_3_mm(self):
+        self.assertEqual(keen_check.gap_limit_mm({'c': (1.0, 0.0, 0.0), 'n': (1.0, 0.0, 0.0)}), 3.0)
 
 
 if __name__ == '__main__':

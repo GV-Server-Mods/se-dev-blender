@@ -296,10 +296,10 @@ def measures(S):
 
     # ---- the skill's craft rules (references/decals.md, silent-failures.md), fixed limits
     # 1.5 mm holds within 2 m of the origin; farther out the game stores vertices on a coarser grid and
-    # decal_snap.py lifts decals to it, so a gap may reach that grid step plus 1.5 mm
+    # decal_snap.py lifts decals to it. gap_limit_mm holds how far off that may put one
     near = [d['gap'] for d in D if d['gap'] is not None and max(abs(x) for x in d['c']) < 2.0]
     M['decal_gap_mm'] = quant(near, 0.5) if near else None
-    M['decal_gap_high'] = sum(1 for d in D if d['gap'] is not None and d['gap'] > max(3.0, pack_step_mm(d) + 1.5))
+    M['decal_gap_high'] = sum(1 for d in D if d['gap'] is not None and d['gap'] > gap_limit_mm(d))
     M['decal_gap_low'] = sum(1 for d in D if d['gmin'] is not None and d['gmin'] < 0.3)
     ins = [d['inside'] for d in flat if d['inside'] is not None and d['kind'] not in ('seam', 'weld', 'strip')]
     M['decals_inside'] = share(ins) if ins else None
@@ -337,6 +337,11 @@ def pack_step_mm(d):
     s = float(max(min(math.floor(max(abs(x) for x in c)), 2048), 1))
     u = abs(c[k]) / s
     return (2.0 ** (math.frexp(u)[1] - 11) if u >= 2 ** -14 else 2.0 ** -24) * s * 1000
+
+
+def gap_limit_mm(d):
+    """the widest design gap a snapped decal can need: its surface rounds up to half a grid step outward, too"""
+    return max(3.0, 1.5 * pack_step_mm(d) + 1.5)
 
 
 # ======================================================================================== checks
@@ -436,7 +441,7 @@ CHECKS = [
 CRAFT = [
     ('decal_gap_mm', 'Decals sit about 1.5 mm off the surface (median gap within 2 m of the origin; PASS 1.0-2.5 mm)',
      'mm', lambda v: 1.0 <= v <= 2.5),
-    ('decal_gap_high', 'No decal floats more than 3 mm off, or past 2 m more than the vertex grid step + 1.5 mm '
+    ('decal_gap_high', 'No decal floats more than 3 mm off, or past 2 m more than 1.5 vertex grid steps + 1.5 mm '
      '(they read as floating in game)', 'count', lambda v: v == 0),
     ('decal_gap_low', 'No decal comes within 0.3 mm of (or behind) its surface', 'count', lambda v: v == 0),
     ('decals_inside', 'Keep each flat decal fully inside its flat face', '%', lambda v: v >= 0.95),
