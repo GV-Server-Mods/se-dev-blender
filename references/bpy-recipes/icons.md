@@ -5,7 +5,7 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 ## Icons
 
 Vanilla icons since Warfare III (1.211) are **full colour** with no blue filter ("Icon style and SE Icon Studio"),
-so render new icons in full colour by default unless the user specifies another preferred style (for example, legacy
+so take the camera angle from "Keen's icon cameras" below, never by eye, and render new icons in full colour by default unless the user specifies another preferred style (for example, legacy
 blue-grey with `--blue`, Keen-matched lighting below, or a custom paint/lighting look). Try Keen's SE Icon Studio
 first ("Icon style and SE Icon Studio"); it is hit and miss [owner, 2026-12-05]. Render in Blender when it fails
 (a crash, a freeze, or a wrong icon) or when that section names Blender for the block (animated subparts beyond
@@ -28,7 +28,8 @@ stops the script, so a typo such as `--blu` cannot quietly give the wrong style.
 scene's Main for this render, so a turret shows whole (what step 4 of "SEUT's icon renderer" does by hand, without
 touching the file). `--fit` ignores the saved zoom and empty location: it centres the model and sets the lens so its
 longest side fills FILL of the frame (default 0.9), measured from 128 px test renders, and prints the fill and
-centre offset of the result; the saved rotation still sets the angle. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a
+centre offset of the result; the saved rotation still sets the angle. Past 7.5 m it also moves the camera back and
+brightens the lights to match, so a huge block isn't cropped or bent [HARD, run on a 17.5 m block]. [HARD, tested on Blender 5.2.1, SEUT 1.2.1: a
 fixed gun, a cargo container, and a turret with two nested subparts; default full colour, `--blue`, and `--scene-style`;
 fill within 0.01 of the target, centre within 0.5 %.] Blender 5.x: the
 compositor is a node group (`scene.compositing_node_group`; `scene.node_tree`, the Composite node and MixRGB are
@@ -166,8 +167,7 @@ per subtype: `"cam_rot": [-up, -around, 0]` and an optional `"model_rot": [x, y,
   higher than about 35: 60 up was "way too steep". Turn a long item with `model_rot` instead (a missile pointing down
   to the lower right, like Keen's ammo).
 
-SEUT's lights scale with `renderDistance` while the inverse square falls faster, so a large block rendered by moving
-the camera back comes out dark: scale the model to fit the distance-1 camera instead (icons show no scale).
+SEUT's own renderer darkens a large block as `renderDistance` grows: use `icon_render_bg.py --fit` for those.
 
 A wheel on a suspension: the wheel's `wheel` dummy goes on the suspension's `electric_motor` dummy, same
 orientation; the axle is the mwm +Y. The Left icon is the Right one mirrored across the vertical plane facing the

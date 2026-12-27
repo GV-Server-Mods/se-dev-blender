@@ -16,7 +16,8 @@ another style.
                 (SEUT's own renderer shows the base only).
 --fit FILL      ignore the saved zoom and empty location: centre the model and scale it so its longest side fills FILL
                 of the frame (above 0, at most 1; default 0.9, Keen's icons fill about 0.77), measured from small test
-                renders. The saved rotation still sets the angle.
+                renders. The saved rotation still sets the angle. Past 7.5 m the camera backs off with the size
+                (lights to match), so a very large block is neither cropped nor bent by perspective.
 --blue          apply SEUT's legacy blue-grey colour overlay (pre-Warfare III style).
 --scene-style   follow the .blend scene's saved renderColorOverlay setting instead of forcing full colour.
 
@@ -111,6 +112,24 @@ for c in sc.view_layers[0].layer_collection.children:
     walk(c)
 for o in sc.collection.objects:
     o.hide_render = True
+
+
+def main_size():
+    """Longest side of everything that renders, instanced subparts included, in metres."""
+    sc.view_layers[0].update()
+    pts = [i.matrix_world @ Vector(c) for i in sc.view_layers[0].depsgraph.object_instances
+           if i.object.type == "MESH" for c in i.object.bound_box]
+    return max(max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3)) if pts else 0.0
+
+
+if FIT:
+    far = max(1.0, main_size() / 7.5 / d)      # SEUT's rig at distance 1 suits blocks up to 7.5 m
+    empty.scale = (d * far,) * 3
+    cam_data.clip_end = max(cam_data.clip_end, 40 * d * far)
+    for o in col.objects:
+        if o.type == "LIGHT":
+            o.data.energy *= far ** 2          # inverse square: same light on the block as from the saved distance
+            o.data.shadow_soft_size *= far
 
 r = sc.render
 try:
