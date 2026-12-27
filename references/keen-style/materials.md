@@ -107,3 +107,24 @@ Shares in this table count every face, hidden ones included.
   (a jump, a bump) it steps on by the product instead of its root: above 1.3 prints land where nobody drove, and
   below 1 none are laid until the gap is 16 prints long. Each print is a straight square, so an unbroken side line
   kinks at every joint in a turn: use separate marks that stop short of the print's ends.
+- **A ground print with only a normal map is mostly shadow** [HARD, `Decals/Decals.hlsl`, run offscreen; owner saw it
+  in game]: the game darkens every slope, lit ones too, and stacked prints seen from far add up to a black track. To
+  stop it, the decal definition needs all four textures:
+  - `NormalmapTexture` with alpha 0: the alpha is gloss, added to the ground over the whole square.
+  - `ColorMetalTexture` all zeros, alpha (metalness) included.
+  - `AlphamaskTexture` all zeros. Keen's `Textures/Decals/Trails/Wheel3x3_alphamask.dds` is, and a mod can name it. A
+    missing mask counts as fully opaque, so the zero colour map paints the whole square black.
+  - `ExtensionsTexture` with red 1: no darkening up to 14 m.
+- **The shading map needs a colour map and a normal map beside it** [HARD, `MyScreenDecals.cs` `DrawBatches`]: with
+  either missing, the renderer throws "Unknown decal type".
+- **Past 14 m a print darkens by (14 m / distance) squared**, distance measured along the view [HARD, run offscreen].
+  A half-float red of R in the shading map holds that off to 14 m x the square root of R: the game keeps the value
+  above 1 and cuts only the result.
+- **Bend the slopes, or a dip shows only as two thin lines** [HARD, run offscreen; owner liked the result in game]: a
+  print shows by 4 x (1 - its normal's z), so the ground tilts by about twice the slope (in radians) cubed. One print
+  shows nothing below about 6 degrees and shows in full above 41. Give each slope the length steepest slope x cube root
+  of (slope / steepest slope), direction kept, and a rounded dip shades as one again.
+- **Put slopes in several directions, and judge a preview at a low sun (20 degrees) and a high one** [HARD, run
+  offscreen]: sunlight shows a slope only where it crosses it. Straight bars all but vanish with the sun along them,
+  where chevrons or dimples look the same from every side. At 70 degrees everything shows about 7 times fainter than at
+  20.
