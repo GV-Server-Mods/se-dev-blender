@@ -52,6 +52,11 @@ Give the user the cause in one line as soon as it is found.
 
 An export is finished once its source is in the repo with it.
 
+**Move a .blend with Blender's Save As, not by copying the file** [HARD, tested in Blender 5.3]. It links the material
+library by a path relative to itself, so a copy at another folder depth opens with every linked material missing;
+Save As rewrites the path. To mend a copied file, set the library's `filepath` to the absolute path and save with
+`bpy.ops.wm.save_mainfile(relative_remap=False)`.
+
 1. Run `scripts/mwm_vs_blend.py` on the export folder: `GRAND 0` means the .blend matches the models.
 2. Commit the .blend, the scripts that build it and any .blend those scripts read (a `_before_freeze` checkpoint
    too) together with the `.mwm` files.
