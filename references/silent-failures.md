@@ -14,7 +14,7 @@ fix, before the first export. Tags as in SKILL.md.
   it gets a bare `detector_conveyorline_N`.
 - **Decal materials** (`DECAL_CUTOUT`) go on flat quads only, each fully inside its face.
 - **Vertex rounding**: the game stores positions on a grid of about 1 mm per metre from the origin; past 2 m,
-  decals need snapping (`scripts/export_scenes.py` does it).
+  decals need snapping (`scripts/export_scenes.py` does it), and solid faces a full grid step between them.
 - **Shading**: shade curved parts smooth and bevel hard edges; beside kitbashed parts, rebuild normals by Keen's rule.
 - **N-gons and degenerate faces**: triangulate before export and drop zero-area faces and zero-length edges;
   one zero normal darkens a whole material (`scripts/export_scenes.py` does both).
@@ -59,6 +59,11 @@ fix, before the first export. Tags as in SKILL.md.
   LOD and every build stage. `references/bpy-recipes/decals.md`, "Decal offset". A turret split into subpart
   scenes gets its own grid per subpart origin: put the origin near the decals,
   `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
+  **Solid faces need a full grid step between them too** [HARD, same code; measured on a 17.5 m block]: two
+  parallel faces of different solids flicker unless they sit at least floor(largest coordinate in metres) / 1024
+  apart, so 6 mm at 6 m and 8 mm at 8 m; 2.5 mm can round away past 3 m. A decal that crosses the edge of a raised
+  face goes one step above the decals lying wholly on it. Separating every pair by one step cut that block's
+  overlapping faces from 272 to 31, and its platform's from 498 to 0.
 - **Shade curved parts smooth and bevel hard edges** [HARD, owner saw faceted cylinders]:
   `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` on every part. `references/modeling-rules.md`.
   Beside kitbashed vanilla parts, rebuild the normals by Keen's measured rule: `references/bpy-recipes/bevels-shading.md`,
