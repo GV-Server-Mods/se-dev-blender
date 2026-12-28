@@ -19,8 +19,11 @@ the surface under it; classic blocks use strip 58 or 61; no vanilla model uses 5
 13-23 mm (median 16) on newer large-grid blocks, 7-12 mm (median 10) on small grid, 29-51 mm (median 37) on classic
 blocks (one user also found 1 cm right and 2 cm heavy on a part about 1.3 m across [SOFT]). Map V exactly across
 the piece's box (Atlas4 piece 3 is transparent outside it, so a quad whose V runs past the box draws narrower than
-the quad) and U along its length; U past 1 wraps within the same strip, so a long ring or seam can use
-`u = length * 0.5`. Where Keen puts lines (insets, spacing, corners, how much of a face): `references/keen-style/panel-lines-bolts.md`, "Panel
+the quad) and U along its length; on `Atlas4_Colorable` U can run past 1 and wrap, so a long ring
+or seam can use `u = length * 0.5`. **On `Atlas4_Darker`, `_VeryDark` and `_Yellow` pale marks cross piece 3 at
+u 0.051 and 0.088** [HARD, read from the textures and rendered]: a light tick every 2 m, like a break in the seam. Keep
+each face's U inside 0.14 to 0.48 or 0.66 to 0.97 there; faces with different U still meet as one line. The line checks
+don't look at textures, so look down on dark lines in a close render. Where Keen puts lines (insets, spacing, corners, how much of a face): `references/keen-style/panel-lines-bolts.md`, "Panel
 lines". Build the band from many short quads that follow the surface (rings, meridians, radial lines), 1.5 mm off
 it like every decal (`references/decals.md`). On a curved surface a flat quad's middle sits about `length² / (8 × radius)` below
 its corners, so keep the quads short enough that this sag stays well under the offset, and check with a ray cast
