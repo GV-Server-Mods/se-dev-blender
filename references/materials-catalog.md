@@ -30,6 +30,8 @@ down above metalness 0.4 (the `_cm` alpha) and to zero at 0.7, unless an armor s
    `ButtonsAtlas_*`, `TextAtlas`).
 2. Main body: a Colorable tiling material (`PaintedMetal_Colorable`, or the Scratched / Glossy variant).
 3. Fixed-colour accents: `*_Darker`, `*_VeryDark`, `*_Yellow`, `*_Chrome` of the same atlas.
+   For a hole that must read as black, use `CockpitScreen_01`: its colour averages 1 of 255 and it has no metal, while
+   `*_VeryDark` (63, half metal) shows as grey metal [HARD, textures read; owner: not dark enough].
 4. Glowing indicators that follow block state: a material named `Emissive` (or `Emissive0..3` where the block
    class drives them) plus an `EmissiveColorPreset`.
 5. Static light panels and screens: the dedicated materials in `references/materials-catalog/emissive.md`, "Screens, glass, holo".
