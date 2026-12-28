@@ -155,8 +155,10 @@ textures; owner saw the difference]. In 53 (and band 60) both normal channels ti
 band 59) the green channel tilts out like a dome, so with light from above or below the heads read raised; the
 red channel still tilts in, so light from the side makes them read recessed [SOFT: 50 looks like 53 flipped top
 to bottom with its green values left as they were]. Use 59 for raised rivets, 60 for dimples. Both rows: 23 px
-dots every 68.27 px (30 per U span, the first centred at 6 px), filling the 26 px strip and centred in the
-109 px band; the ends match, so they wrap cleanly. The band's pitch is `0.626` times its width (at `0.171` m
+dots every 68.27 px (30 per U span), filling the 26 px strip and centred in the 109 px band. **In 50 and 59 one
+rivet sits on the texture's edge with a dark slot across it** in the `_add` map, so it looks like a slotted screw
+[HARD, read from the textures of `A_01` and `A_02`; owner saw it]. Start U in the gap after it (35.3 px, u 0.0172) and
+put at most 29 heads on a quad, starting the next quad there again; 53 and 60 wrap cleanly. The band's pitch is `0.626` times its width (at `0.171` m
 wide, one rivet per side of a 48-sided, 0.82 m radius drum).
 
 ### Weld lines
