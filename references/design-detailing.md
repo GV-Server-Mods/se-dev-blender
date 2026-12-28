@@ -146,6 +146,8 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   hatch with nothing behind it reads as a joke, and an intake with nothing behind it reads as a flat plate;
   run a tube or duct of the same style on into whatever it feeds, with fittings at both ends. A turret example
   is in `turret-design.md`.
+- **Moving or powered machinery in a realistic style:** ideas for keeping it believable without excess faces or
+  moving parts are in `references/design-detailing/machinery.md`.
 - **Interaction points on a fixed part** [HARD, game code: detectors in subparts are ignored]
   (`interaction-highlights.md`).
 
