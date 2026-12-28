@@ -97,6 +97,21 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     `scripts/lod_switch.py`, in a background Blender. A worst view of 12.8% changed pixels at 300 m came down to 1.4%
     once the frames and the split mesh kept their own ratios. Score with Workbench's object outline and cavity off
     (the script does): both follow object boundaries, and a turret base scored 9.6% with no visible change.
+- **Simplifying a whole detailed model, such as a ship or plane made from blocks** [SOFT, two planes: the owner saw
+  wheels float on one after a 16 cm size cut; sky holes were measured in Blender on the other, cut from 150,000 to
+  15,000 triangles]:
+  - Set the smallest piece and the ratio per part. One size cut for the whole model took the wheel legs, hub caps and
+    struts; gear, propeller and tail keep every piece.
+  - Cut hidden faces as `references/bpy-recipes/unseen-faces.md` says: rays alone open holes, through glass, engine
+    openings and bays.
+  - Export the full model and the simplified one and compare their `scripts/mesh_faults.py` SEE-THROUGH GAPS counts.
+    Report both to the user: a count in the hundreds is a finding to look into.
+  - Where the inside shows sky, close it with plain dark one-sided sheets inside the hull (floor, side walls, the wall
+    behind the engine: 6 sheets, 20 triangles there), as the liner does in `references/kitbash.md`
+    ("Kitbashed shells are open where the vanilla walls hid them").
+  - A band that sits flush on a round body sinks into it when both are simplified. Keep its own triangles, lifted 5 mm.
+  - Before the user sees it, compare close views side by side with the source model, from below too: `mesh_faults.py`
+    cannot see a missing part.
 - A SEUT scene exported this way produced `Models\<Subtype>.mwm`, `_LOD1`, `_LOD2` (plus a `.hkt.mwm` that the earlier install of the same block did
   not need) directly under `Models`; copy the three `.mwm` files into the mod's `Models` folder (LOD paths are
   relative to the mod root).
