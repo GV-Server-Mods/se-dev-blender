@@ -5,8 +5,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 ## Export through the MCP [HARD, tested on SEUT 1.2.1, Blender 4.5, and SEUT 1.2.2-alpha.3, Blender 5.3]
 
 `scene.export` polls for a 3D viewport in Object mode, which the MCP does not give by default, so override the
-context. The .blend must be saved, and the Mod folder and Export Folder must exist (the folder must contain
-`Models\`).
+context. The .blend must be saved and the Mod folder must exist: without it SEUT's popup crashes a background Blender.
+SEUT makes a missing Export Folder, whose path must contain `Models\`. Write both relative to the .blend
+(`//..\Mod`), so the file exports from any checkout [HARD, run on Blender 5.3].
 
 ```python
 s = scn.seut
