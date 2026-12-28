@@ -16,6 +16,14 @@ itself takes seconds; a slow round lost its time elsewhere. When files change th
 say in one line which tool changed them. Only the user can load the result in game: give them in-game test
 steps.
 
+**About a third of a `.mwm` is empty** [HARD, 150 vanilla and 150 mod models measured: 34 % and 32 %]. The file ends in a
+run of zero bytes after its last section. The game finds sections by the offset table at the start of the file
+(`MyModelImporter.LoadTagData`) and never reads those bytes, so a mod that must get smaller can cut them. In a current
+SEUT export the last section is `HKTHash`: its name, then 16 bytes. Cut again after each export: `export_scenes.py` can
+no longer tell an unchanged file from a changed one. Variants that look alike from far away can also share LOD files: a
+model names each LOD by a path from the folder that holds `Models` (`MyLODDescriptor.GetModelAbsoluteFilePath`).
+[SOFT] Trimmed models with shared LODs loaded in an engine run without a picture; nobody has looked at them in game yet.
+
 **Deploy at once, with the game open** [owner]. A running game does not lock a mod's files, so copy each new build into
 the Mods folder as soon as it is ready and tell the user to reload. If a copy fails, name the file that failed.
 **Exception:** another active branch or project may be deploying to the same mod folder for in-game testing right now,
