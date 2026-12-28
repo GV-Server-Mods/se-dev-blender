@@ -52,10 +52,10 @@ DUMMY_SUFFIX_RE = re.compile(r"^muzzle_[A-Za-z0-9_]+\.\d+$")
 MWM_SEC_BAD_RE = re.compile(rb"[A-Za-z0-9_]+_section(?:_?[0-9]+)?\.[0-9]+")
 MWM_MUZ_BAD_RE = re.compile(rb"muzzle_[A-Za-z0-9_]+\.[0-9]+")
 
-ERRORS = []     # (scene, error text): SEUT shows its popup for errors only
+ERRORS: list[tuple[str, str]] = []     # (scene, error text): SEUT shows its popup for errors only
 
 
-def note_error(context, title, text):
+def note_error(context: bpy.types.Context, title: str, text: str) -> None:
     print("SEUT_POPUP", title, text)
     ERRORS.append((context.scene.name, text))
 

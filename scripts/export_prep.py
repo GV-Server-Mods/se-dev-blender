@@ -99,11 +99,11 @@ def prepare(log=print):
     return out
 
 
-def one_point_uvs(me):
+def one_point_uvs(me: bpy.types.Mesh) -> list[str]:
     """-> names of the materials whose faces in this mesh all sit on one UV point. MwmBuilder takes a mesh apart by
     material and fails on such a part ("has no UV map/channel", E044) [HARD, run]; one such face beside others only warns."""
     uv = me.uv_layers.active.data
-    points = {}
+    points: dict[int, set[tuple[float, float]]] = {}
     for p in me.polygons:
         points.setdefault(p.material_index, set()).update((round(uv[i].uv.x, 6), round(uv[i].uv.y, 6)) for i in p.loop_indices)
     return [me.materials[i].name if i < len(me.materials) and me.materials[i] else "slot %d" % i
