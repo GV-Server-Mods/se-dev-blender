@@ -98,6 +98,11 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     90-degree edge (a bevel piece moved onto a LOD without the bevel) has neither face of the corner inside that,
     so rounding pushed it into the corner, and more passes did not help. Give such faces about 3.5 mm in the design
     where the grid step is 2.9 mm (the game moves the decal and the corner by up to half a step each).
+  - **A decal corner right on a joint between two plates can find no surface** [HARD, run]: rounding opens a crack
+    there when the plates' own corners don't match, and `snap()` then leaves the corner where rounding put it. Put
+    the plates' joint 1 mm or more to the side of the seam's centre and corners.
+  - **Faults left on one big flat face far out** [SOFT, one lift reaching past 6 m]: a flat plane rounds to slightly different heights along
+    its length. Sweep the plane's height in 0.5 mm steps with `snap()` and keep one that leaves none.
   - **Folds over a convex edge** [HARD, run]: a vertex where decal faces fold (a weld bead's end on a bevel
     crease, a seam over an edge) was cleared only from the surface its averaged normal's ray hit, and on a convex
     edge it rounded onto the other face. Where a fold still leaves a triangle broken after the first pass,
