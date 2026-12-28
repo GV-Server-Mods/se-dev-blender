@@ -30,6 +30,7 @@ import drop_degenerate  # noqa: E402
 import shading_check  # noqa: E402
 import scene_checks  # noqa: E402
 
+BAD_UV = "UVs missing or all at one point (E032, E042, E044)"
 SNAP_PASSES = 8     # stands a decal up to about 4 mm off before a triangle counts as left
 
 _SNAP = {}
@@ -98,6 +99,17 @@ def prepare(log=print):
     return out
 
 
+def one_point_uvs(me):
+    """-> names of the materials whose faces in this mesh all sit on one UV point. MwmBuilder takes a mesh apart by
+    material and fails on such a part ("has no UV map/channel", E044) [HARD, run]; one such face beside others only warns."""
+    uv = me.uv_layers.active.data
+    points = {}
+    for p in me.polygons:
+        points.setdefault(p.material_index, set()).update((round(uv[i].uv.x, 6), round(uv[i].uv.y, 6)) for i in p.loop_indices)
+    return [me.materials[i].name if i < len(me.materials) and me.materials[i] else "slot %d" % i
+            for i, at in sorted(points.items()) if len(at) == 1]
+
+
 def check():
     """-> {check: findings} on the meshes as they are; run after prepare(). Empty findings everywhere: ready."""
     found = {"faces over 3 corners": {me.name: n for me in triangulate.exported_meshes()
@@ -107,11 +119,12 @@ def check():
     for c in triangulate.exported_collections(triangulate.EXPORTED | {"hkt"}):
         for o in c.all_objects:
             if o.type == "MESH":
-                uv = o.data.uv_layers.active
-                if uv is None or not any(d.uv.x or d.uv.y for d in uv.data):
-                    bad_uv[o.name] = "no UVs" if uv is None else "all UVs at (0, 0)"
+                if o.data.uv_layers.active is None:
+                    bad_uv[o.name] = "no UVs"
+                elif flat := one_point_uvs(o.data):
+                    bad_uv[o.name] = "all UVs at one point: %s" % ", ".join(flat)
     found["nothing to export"] = {"file": triangulate.nothing_to_check()} if triangulate.nothing_to_check() else {}
-    found["UVs missing or all at (0, 0) (E032, E042, E044)"] = bad_uv
+    found[BAD_UV] = bad_uv
     found["shading / normals / decals / z-fight (scripts/shading_check.py)"] = (
         dict(_LAST_SHADING) if _LAST_SHADING is not None else shading_check.scan()
     )

@@ -5,6 +5,8 @@
 Run it in a fresh Blender for every export, never in bg_worker.py, and only once pipeline.md stages 10 and 11 are
 done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled. Steps:
 1. SEUT's error popup becomes a print (SEUT_POPUP lines): a popup crashes a background Blender (ui::popup_menu_end).
+   Any such error ends the run with EXPORT FAILED and exit code 1, before the readback: after a failed conversion SEUT
+   still returns FINISHED and leaves the old .mwm in place, which passes every readback [HARD, run].
 2. export_prep.prepare(), then export_prep.check(): shading, clamped bevels, decal UVs, coplanar z-fighting,
    Main decal snap faults, collision, highlights, hierarchy/LOD/ASCII, triangles, degenerates, UVs. Any finding
    stops it before anything is written. Never filter findings by name to get past it: a finding the model had
@@ -50,8 +52,16 @@ DUMMY_SUFFIX_RE = re.compile(r"^muzzle_[A-Za-z0-9_]+\.\d+$")
 MWM_SEC_BAD_RE = re.compile(rb"[A-Za-z0-9_]+_section(?:_?[0-9]+)?\.[0-9]+")
 MWM_MUZ_BAD_RE = re.compile(rb"muzzle_[A-Za-z0-9_]+\.[0-9]+")
 
+ERRORS = []     # (scene, error text): SEUT shows its popup for errors only
+
+
+def note_error(context, title, text):
+    print("SEUT_POPUP", title, text)
+    ERRORS.append((context.scene.name, text))
+
+
 for _m in [m for k, m in sys.modules.items() if k.endswith("seut_errors")]:
-    _m.show_popup_report = lambda context, title, text: print("SEUT_POPUP", title, text)
+    _m.show_popup_report = note_error
 
 
 def walk(lc):
@@ -89,7 +99,9 @@ def export(sc, sbc, win, area, region):
         s.export_deleteLooseFiles = True
         print("EXPORTING", sc.name, "sbc", s.export_sbc_type, "to", s.export_exportPath)
         with bpy.context.temp_override(window=win, area=area, region=region, scene=sc, view_layer=vl):
-            print("EXPORTED", sc.name, bpy.ops.scene.export())
+            errors = len(ERRORS)
+            result = bpy.ops.scene.export()
+            print("EXPORTED" if len(ERRORS) == errors else "FAILED", sc.name, result)
     finally:
         for owner, attr, val in reversed(saved):
             setattr(owner, attr, val)
@@ -262,6 +274,8 @@ if __name__ == "__main__":
         export_lods_base_names(sc, win, area, region)
         export_bs_base_dummies(sc, win, area, region)
     print("KEPT (only MwmBuilder's 16-byte block changed)", keep_unchanged(before))
+    if ERRORS:
+        sys.exit("EXPORT FAILED, an old .mwm may still be in place: %s" % ERRORS)
     for d in folders:
         mwm_vs_blend.compare(d, scenes=[sc for sc in todo if bpy.path.abspath(sc.seut.export_exportPath) == d])
     verify_exported_mwms(todo, folders)

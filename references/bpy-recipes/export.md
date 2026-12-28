@@ -132,7 +132,7 @@ def export_lod_with_base_names(lod_collection, export_fn):
 - Set `scene.seut.mod_path` before `export_exportPath`: a path outside `mod_path` is blanked with E045
   [HARD, `seut_scene.py`], and that popup crashes a background Blender.
 - `{'FINISHED'}` is returned even when `E044` was reported. Read the Notifications output, and keep the logs
-  to find the cause.
+  to find the cause. `scripts/export_scenes.py` stops with `EXPORT FAILED` and exit code 1 instead.
 - Tools used: `FBXImporter.exe` ships inside the add-on (`tools\`), `MwmBuilder.exe` and Havok come from
   Addon Preferences. Havok warning `Calculated 'extra radius' for box shape is 0` is harmless.
 - Check the result by searching the `.mwm` bytes: `Dummies` with your `detector_*` names and a `highlight`

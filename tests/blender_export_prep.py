@@ -1,5 +1,5 @@
 """export_prep: thin decals leave no degenerate face after the snap, large ones and folded seams come out clean, a decal
-object with a modifier and a file with nothing to export are reported.
+object with a modifier, a file with nothing to export and a material with all its UVs at one point are reported.
 
     blender -b --factory-startup --python tests/blender_export_prep.py
 
@@ -116,6 +116,17 @@ def seams_over_a_chamfer(seed: int) -> None:
     add_decals(main, laid, faces)
 
 
+def collapsed_uvs(whole_material: bool) -> None:
+    """A plate whose first face has all its UVs at one point, alone in its material or beside the other faces."""
+    main = fake_seut.new_main()
+    vertices = [Vector((x, y, 0)) for y in range(2) for x in range(4)]
+    body = fake_seut.add_mesh(main, "Lamp", vertices, grid_faces(3, 1), [fake_seut.material("Paint"), fake_seut.material("Glass")])
+    first = body.data.polygons[0]
+    first.material_index = int(whole_material)
+    for i in first.loop_indices:
+        body.data.uv_layers.active.data[i].uv = (0.5, 0.5)
+
+
 def prepared() -> dict[str, dict]:
     """What check() reports once prepare() has run on the open scene."""
     bpy.context.view_layer.update()
@@ -142,6 +153,10 @@ def main() -> int:
     large_decals(0).modifiers.new("Bevel", "BEVEL")
     if list(prepared()[UNSNAPPED].values()) != [["Bevel"]]:
         failures.append("a decal object with a modifier must be reported")
+    for whole_material, wanted in ((True, {"Lamp": "all UVs at one point: Glass"}), (False, {})):
+        collapsed_uvs(whole_material)
+        if (found := export_prep.check()[export_prep.BAD_UV]) != wanted:
+            failures.append("collapsed UVs, whole material %s: %s" % (whole_material, found))
     for f in failures:
         print("FAIL", f)
     print("%d failure(s)" % len(failures))
