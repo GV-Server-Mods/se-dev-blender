@@ -61,7 +61,9 @@ fix, before the first export. Tags as in SKILL.md.
   `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
   **Solid faces need a full grid step between them too** [HARD, same code; measured on a 17.5 m block]: two
   parallel faces of different solids flicker unless they sit at least floor(largest coordinate in metres) / 1024
-  apart, so 6 mm at 6 m and 8 mm at 8 m; 2.5 mm can round away past 3 m. A decal that crosses the edge of a raised
+  apart, so 6 mm at 6 m and 8 mm at 8 m; 2.5 mm can round away past 3 m. That step is the least that keeps them
+  apart, not the gap you get: rounding can take one whole step off the gap you model, so model the gap you want plus one
+  step. Pairs 2.2 mm apart came out 1.0 to 1.5 mm apart at 1.5 m, 148 of 194 on one model [HARD, measured in the `.mwm`]. A decal that crosses the edge of a raised
   face goes one step above the decals lying wholly on it. Separating every pair by one step cut that block's
   overlapping faces from 272 to 31, and its platform's from 498 to 0.
 - **Shade curved parts smooth and bevel hard edges** [HARD, owner saw faceted cylinders]:
