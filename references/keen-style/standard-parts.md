@@ -30,8 +30,20 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
 | Place the keypad right beside a port, level with the port centre, just outside the yellow frame | edge 15-180 mm from the frame (about 70; industrial assembler 36), 0.8-0.95 m to one side of the port centre; face within 3-70 mm of the dummy; on a one-cell side 1.25 m up and 0.3-0.5 m from the edge; on a side with no port about 1.55-1.6 m up | about 130 mm from the port frame, 0.23 m above the port centre, in a 103 mm deep alcove (small cargo container) | at cell mid-height (1.25 m), 0.82-0.90 m beside the port |
 | Sink it into the face, flat to it | 5-40 mm in, or a raised housing up to about 35 mm proud; most flat, a few tilted 10-14 degrees, 45 degrees on chamfers | | about 2 mm in (the refinery's stand 27 mm proud), turned 15 degrees off the face on 20 of 32 panels (assembler, both cargo containers, reactor) |
 | Use about two per block, on one to three sides (usually two) | 2 (1-4); on half the blocks one also sits on the top or bottom | 2 | 4 (2-6), on 4-6 sides, top and bottom included |
-| Use CockpitScreen_01-04 faces in a PaintedMetal_Darker or VeryDark bezel, sized to the block | survival kit 670 x 417, flat (the unit sits 78 mm back in a recess); medical room 400 x 213, tilted 10 degrees; turret control a 979 x 604 main and a 222 x 345 side screen, both tilted 18 degrees, plus two 174 x 290 on 45-degree chamfers; 1-4 per block | the same size (the small survival kit keeps 670 x 417) | no built-in screens |
+| On a block with LCD areas, use CockpitScreen_01-04 faces (blank without them: "A screen that only looks like one" below) in a PaintedMetal_Darker or VeryDark bezel, sized to the block | survival kit 670 x 417, flat (the unit sits 78 mm back in a recess); medical room 400 x 213, tilted 10 degrees; turret control a 979 x 604 main and a 222 x 345 side screen, both tilted 18 degrees, plus two 174 x 290 on 45-degree chamfers; 1-4 per block | the same size (the small survival kit keeps 670 x 417) | no built-in screens |
 
+- **A screen that only looks like one: use Keen's painted ring display, not `CockpitScreen_*`.** `CockpitScreen_*`,
+  `ATM_Screen`, `ContractsScreen_*`, `StoreScreen_*` and `VendingScreen_01` share one 4 x 4 texture, colour 0-4 of 255
+  [HARD, measured]. They show a picture only where the block's SBC has `ScreenAreas`: the game then draws the area's
+  script, "OFFLINE" without power, and with power but no script "ONLINE" on an LCD panel and nothing on a cockpit or
+  other block [HARD, `MyTextPanelComponent.SetDefaultTexture`, `MyMultiTextPanelComponent`]. Keen's static screen, on
+  some 70 vanilla blocks, is a blue ring display painted into its cockpit textures. Its materials are in
+  `Materials.blend`; UV boxes as (left, top, right, bottom) from the top left [HARD, read from the textures]:
+  - `CockpitFighter_Interior`: single ring, portrait (.705, .784, .844, .994); double ring, portrait (.848, .781, .994,
+    .998); trapezoid (.602, .551, 1.0, .777); keyboard (.004, .396, .275, .990).
+  - `CockpitLarge`: wide ring (.013, .772, .390, .990); strip of three rings (.010, .635, .516, .762).
+  - `CockpitSmall`: ring (.486, .332, .566, .395); three rings (.598, .332, .678, .395); square ring (.639, .715, .750,
+    .820). The first two boxes hold a thin grey frame: crop about 2% inside.
 - **Flush debossed `Terminal` screen alternative** [HARD, inspected on `terminal_panel_cm.TIF`; owner]: when a
   clean flush keypad is preferred over the bulky 3D vanilla keypad frame, carve a simple ~18 mm 45°-beveled
   deboss into the hull plate and seat a single portrait `Terminal` screen quad (~146 × 250 mm, left-half UV crop

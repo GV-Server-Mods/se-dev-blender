@@ -34,7 +34,8 @@ down above metalness 0.4 (the `_cm` alpha) and to zero at 0.7, unless an armor s
    `*_VeryDark` (63, half metal) shows as grey metal [HARD, textures read; owner: not dark enough].
 4. Glowing indicators that follow block state: a material named `Emissive` (or `Emissive0..3` where the block
    class drives them) plus an `EmissiveColorPreset`.
-5. Static light panels and screens: the dedicated materials in `references/materials-catalog/emissive.md`, "Screens, glass, holo".
+5. Static light panels and screens: the dedicated materials in `references/materials-catalog/emissive.md`, "Screens, glass, holo";
+   a screen on a block without LCD areas: the painted ring display in `references/keen-style/standard-parts.md`.
 6. Only if nothing fits: a new material (`materials.md`).
 
 ## Measured table for all 165 materials, plus VoidMaterial
