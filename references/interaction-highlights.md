@@ -105,6 +105,11 @@ of the panel did nothing, and players would expect the whole mesh to react.
   ray reliably enters it. Centre it on the mesh.
 - For a mesh at an angle, or a curved port frame, cover the box that contains the whole mesh. A bigger empty
   only costs extra aim area.
+- **The aim ray must enter the box before it meets the block's own model** [HARD, `MyCharacterRaycastDetectorComponent`,
+  `MyCubeBlock.GetIntersectionWithLine`]: the ray is 5 m long and a detector counts only when it is nearer than the
+  model triangle the ray hits. So for a control sunk in a deck or trough, let the box stand a little proud of the
+  surface round it (15 mm), or a shallow aim meets the edge first. The game tests a block's subparts only when the ray
+  misses its fixed model, so a turret's turning gunhouse overhead does not block a control on the base.
 - Keep the empty inside the block bounding box where the mesh allows it.
 - **Copying a vanilla detector into Blender** [HARD, round trip checked on SEUT 1.2.2, 2026-11-26]: `scripts/mwm_dummies.py`
   prints `pos` and `size` in the model's axes. An unrotated SEUT empty at Blender location (x, y, z) lands at
