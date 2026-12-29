@@ -1,9 +1,12 @@
 """Export SEUT scenes from a background Blender: build the export mesh in memory, check it, export, read it back.
 
-    blender -b <file>.blend --python export_scenes.py -- [scene ...] [--sbc none|update|new]
+    blender -b <file>.blend --python export_scenes.py -- [scene ...] [--sbc none|update|new] [--mod <mod folder>]
 
 Run it in a fresh Blender for every export, never in bg_worker.py, and only once pipeline.md stages 10 and 11 are
-done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled. Steps:
+done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled.
+--mod exports into another mod folder, for this run only. An export folder in another checkout (git worktree) of the
+.blend's own repository prints an EXPORT WARNING line and is still written to. The run stops while another export writes
+to the same folder, and on linked materials that are missing. Steps:
 1. SEUT's error popup becomes a print (SEUT_POPUP lines): a popup crashes a background Blender (ui::popup_menu_end).
    Any such error ends the run with EXPORT FAILED and exit code 1, before the readback: after a failed conversion SEUT
    still returns FINISHED and leaves the old .mwm in place, which passes every readback [HARD, run].
@@ -42,6 +45,7 @@ for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_
     sys.modules.pop(_n, None)
 import decal_buried  # noqa: E402
 import export_prep  # noqa: E402
+import export_target  # noqa: E402
 import mesh_faults  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
@@ -252,6 +256,26 @@ def keep_unchanged(before):
     return kept
 
 
+def redirect(scenes: list[bpy.types.Scene], mod: str) -> None:
+    """Point the scenes at another mod folder, in memory; SEUT moves the export folder along with mod_path."""
+    mod = os.path.abspath(mod)
+    if not os.path.isdir(mod):
+        raise RuntimeError("--mod folder does not exist: %s" % mod)
+    for sc in scenes:
+        tail = sc.seut.export_exportPath.replace("/", "\\").rpartition("\\Models")[2]
+        with bpy.context.temp_override(scene=sc):
+            sc.seut.mod_path = mod
+            sc.seut.export_exportPath = os.path.join(mod, "Models" + tail)
+
+
+def check_materials() -> None:
+    """Stop when linked materials are missing."""
+    missing = sorted({m.library.filepath if m.library else m.name for m in bpy.data.materials if m.is_missing})
+    if missing:
+        raise RuntimeError("EXPORT STOPPED, nothing written: linked materials are missing from %s "
+                           "(references/export-and-test.md, \"Save the source\")" % missing)
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     sbc = None
@@ -259,12 +283,22 @@ if __name__ == "__main__":
         i = args.index("--sbc")
         sbc = args[i + 1]
         del args[i:i + 2]
+    mod = None
+    if "--mod" in args:
+        i = args.index("--mod")
+        mod = args[i + 1]
+        del args[i:i + 2]
     todo = main_scenes(args)
+    if mod:
+        redirect(todo, mod)
+    folders = sorted({bpy.path.abspath(sc.seut.export_exportPath) for sc in todo})
+    export_target.warn_other_checkouts(bpy.data.filepath, folders)
+    check_materials()
+    locks = [export_target.lock(d) for d in folders]       # held until Blender exits
     export_prep.prepare()
     problems = {k: v for k, v in export_prep.check().items() if v}
     if problems:
         raise RuntimeError("EXPORT STOPPED, nothing written: %s" % {k: dict(list(v.items())[:8]) for k, v in problems.items()})
-    folders = sorted({bpy.path.abspath(sc.seut.export_exportPath) for sc in todo})
     before = {f: open(f, "rb").read() for d in folders for f in glob.glob(os.path.join(d, "*.mwm"))}
     win = bpy.context.window or bpy.context.window_manager.windows[0]
     area = next(a for a in win.screen.areas if a.type == "VIEW_3D")

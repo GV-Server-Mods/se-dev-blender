@@ -6,7 +6,7 @@ import contextlib, io, json, os, re, struct, subprocess, sys, tempfile, textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tools')]
-import check_skill, find_decal, how, keen_check, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
+import check_skill, export_target, find_decal, how, keen_check, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
 
 
 def write(root, rel, text):
@@ -28,6 +28,53 @@ description: >-
 
 See `references/a.md`, "Alpha".
 """
+
+
+class ExportTarget(unittest.TestCase):
+    """A repository with its main checkout, one linked worktree, and a second repository beside them."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        os.makedirs(os.path.join(self.root, 'main/.git/worktrees/task'))
+        os.makedirs(os.path.join(self.root, 'other/.git'))
+        gitdir = os.path.join(self.root, 'main', '.git', 'worktrees', 'task').replace(os.sep, '/')
+        write(self.root, 'task/.git', 'gitdir: %s\n' % gitdir)
+        self.blend = write(self.root, 'task/Source/a.blend', '')
+
+    def other(self, folder):
+        return export_target.other_checkout(self.blend, os.path.join(self.root, folder))
+
+    def test_another_checkout_of_the_same_repository_is_found(self):
+        self.assertEqual(self.other('main/Content/Models/New'), os.path.join(self.root, 'main'))
+
+    def test_own_checkout_other_repository_and_no_repository_pass(self):
+        self.assertEqual([self.other(d) for d in ('task/Content/Models', 'other/Models', 'Mods/Models')], [None] * 3)
+
+    def warnings(self, *folders):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            export_target.warn_other_checkouts(self.blend, [os.path.join(self.root, f) for f in folders])
+        return out.getvalue().splitlines()
+
+    def test_another_checkout_is_warned_about_and_does_not_stop_the_run(self):
+        lines = self.warnings('task/Content/Models', 'main/Content/Models')
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn('EXPORT WARNING', lines[0])
+        self.assertIn(os.path.join(self.root, 'main/Content/Models'), lines[0])
+        self.assertIn('--mod <mod folder', lines[0])
+
+    def test_no_warning_outside_another_checkout(self):
+        self.assertEqual(self.warnings('task/Content/Models', 'other/Models', 'Mods/Models'), [])
+
+    @unittest.skipUnless(sys.platform == 'win32', 'the lock uses msvcrt')
+    def test_a_second_export_into_one_folder_stops(self):
+        held = export_target.lock(self.root)
+        with self.assertRaisesRegex(RuntimeError, 'another export is writing'):
+            export_target.lock(self.root)
+        held.close()
+        export_target.lock(self.root).close()
 
 
 class CheckSkill(unittest.TestCase):

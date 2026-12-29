@@ -39,6 +39,14 @@ each export in its own fresh background Blender, never in a kept-open check work
 SEUT error popup crashes a background Blender (`ui::popup_menu_end`), so the tool swaps SEUT's popup for a print
 (`SEUT_POPUP` lines), and its in-memory export mesh must never be saved. The worker can stay open meanwhile.
 
+**Exporting from a second checkout (a git worktree):** a .blend keeps the absolute export folder it was last saved with, so
+the copy in a worktree still names the first checkout. To export into this checkout, pass `--mod <this checkout's mod
+folder>`, which moves every scene's export folder for that run and leaves the .blend alone. Without it
+`export_scenes.py` prints an `EXPORT WARNING` line and overwrites the models in the first checkout; search the log for
+that line. Run exports into one folder one after another: parallel runs broke on each other's temporary files and left
+an old `.mwm` behind [SOFT, seen once], so a second run into a folder stops at once. The script also stops when a linked
+material is missing.
+
 ### Base section names on the LODs [HARD, run on SEUT 1.2.2-alpha.3, Blender 5.3, 2026-11-26]
 
 `scripts/export_scenes.py` runs this pass automatically for any LOD holding `_section*.001` meshes and verifies
