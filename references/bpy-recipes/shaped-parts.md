@@ -94,6 +94,9 @@ First used on the gatling turret [HARD]; each item carries its own tag.
   crease on the corner normals of the two faces beside each loop edge, not on vertex smoothness: a faceted 12-sided
   tube has no smooth vertex at all. Restore each kept corner's normal from the old corner of its vertex whose face
   pointed most the same way (carry the old vertex index in an int layer through bmesh).
+- **Dissolving edges round an opening can delete the plate** [HARD, run on Blender 5.3]: a bmesh face can't have a hole,
+  so `dissolve_edges(use_verts=True)` on the spokes of a flat ring dropped its faces with no error (area 60 to 15).
+  Compare the part's total face area before and after, and undo a dissolve that changes it.
 - **Many small cuts:** an exact boolean that slotted six small turned tubes at once collapsed them to fragments
   (two tries). Build such features by construction instead: a slotted tube is a base ring, partial tube
   sections (wall rings swept over an angle range, capped at both ends) and an end ring. Build each copy from a
