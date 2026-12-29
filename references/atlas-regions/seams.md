@@ -218,6 +218,11 @@ as for panel lines. At about 5 cm wide one U span covers about 1.4 m (the strip 
   picture frame. Cut with `bmesh.ops.bisect_plane(..., clear_outer=True)` on the strip's end faces only (those with
   a vertex near the third face), before the clearance check, and give the fallbacks (plain strip, higher lift) the
   same cut. Beads with very different legs may leave a hairline where their bodies meet [SOFT].
+- **Where beads meet at a corner, mitre them plate by plate**, unless the user asks for another corner [HARD,
+  measured on one turret: every joint closed]. A bead has a half on each of its two plates. End each half on the line
+  it shares with the next bead on that plate: its outer edge stops half width x cot(angle / 2) back from the corner,
+  angle being the one between the two beads (at a bare crease, cot(angle) to the crease). Give both beads the same
+  surface points there and merge them: only free ends may stay open.
 
 Round joints get a ring of short quads; a fillet weld in an inside corner is a strip at 45 degrees across the
 corner, one edge on each face. Which joints get a weld: `design-detailing.md`, "Every joint says how it was
