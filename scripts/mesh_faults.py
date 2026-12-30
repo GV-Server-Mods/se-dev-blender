@@ -11,7 +11,9 @@ The game does not draw the back of a face, so a face seen from behind is a hole.
 - OVERLAPPING FACES: triangles that face the same way in one plane (within 1.5 mm) and share more than 10 mm2, which
   flicker in game. shading_check.py finds only duplicates, with the same centre and size.
 The model is read as the game stores it. A few lines are normal on an open part, such as a turret base seen without its
-turret, so look at each place listed, and at any count above the last export's. export_scenes.py prints the lists after
+turret, so look at each place listed, and at any count above the last export's. Each .mwm is read alone: culling faces
+that a moving part always covers raises the count with nothing wrong in game. To tell, join the parts in their rest pose
+and cast rays from outside at several turret angles, once per LOD, old model against new, counting first hits on a back. export_scenes.py prints the lists after
 every export.
 """
 from __future__ import annotations
