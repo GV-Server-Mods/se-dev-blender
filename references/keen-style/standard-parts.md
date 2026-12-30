@@ -49,6 +49,13 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
   deboss into the hull plate and seat a single portrait `Terminal` screen quad (~146 × 250 mm, left-half UV crop
   `u 0.015–0.530, v 0.052–0.990`) inside it (`references/bpy-recipes/decals.md`, "Flush vanilla `Terminal` keypad
   screen").
+- **A keypad in a deck or a turret base sits in a low spot, never behind a bare raised collar** [HARD, ray cast through
+  the game's models]:
+  - Drill (`DrillReskin`, on top beside the port): the painted rim panel dips 32 mm across its full width, on 45 mm long
+    ramps of about 45 degrees. The dark housing stands on that floor, back up level with the panel, with about 35 mm of
+    floor showing at each end.
+  - Gatling and rocket turret bases: a pocket with painted, near vertical sides, its dark floor about 34 mm below the
+    panel and 45 mm below the raised lip. The keypad leans back 10 degrees, its middle level with that floor.
 - **A large port on a small block** keeps the 1.36 m frame (1.34 m on the small survival kit), the shutter and the
   large bars, but can be much shallower (small cargo container below). The classic small medium cargo container
   (S_CargoContainerMedium) mixes 2 large and 2 small ports.
