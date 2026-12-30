@@ -138,6 +138,7 @@ blender -b --factory-startup --python tests/blender_mwm_vs_blend.py      # after
 blender -b --factory-startup --python tests/blender_seam_grooves.py      # after a change to seam_grooves.py
 blender -b --factory-startup --python tests/blender_decal_overlaps.py    # after a change to decal_overlaps.py
 blender -b --factory-startup --python tests/blender_seam_joints.py       # after a change to seam_joints.py
+blender -b --factory-startup --python tests/blender_icon_render.py       # after a change to icon_render_bg.py
 blender -b --factory-startup --python tests/blender_panel_lines.py       # after a change to panel_lines.py or line_ends.py
 blender -b --factory-startup --python tests/blender_bend_ends.py         # after a change to bend_ends.py or line_ends.py
 blender -b --factory-startup --python tests/blender_build_stages.py     # after a change to scene_checks.py

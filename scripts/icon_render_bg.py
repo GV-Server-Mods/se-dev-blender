@@ -8,9 +8,9 @@ The saved .blend is read, never written, so the options below change only this r
 
     blender.exe -b <file.blend> --python icon_render_bg.py -- <out.png> [resolution] [SubtypeId] [--subparts] [--fit [FILL]] [--blue | --scene-style]
 
-Renders in full colour by default (matching vanilla icons since Warfare III / 1.211 by muting SEUT's blue-filter
-nodes, even when the .blend keeps SEUT's default renderColorOverlay = False). Pass --blue or --scene-style to use
-another style.
+Renders in full colour by default, lit and toned to match vanilla icons since Warfare III / 1.211 (SEUT's blue-filter
+nodes muted, even when the .blend keeps SEUT's default renderColorOverlay = False). Pass --blue or --scene-style for
+SEUT's own lighting. Every style renders at 4 times the size and shrinks: straight to 128 px blurs decals and edges.
 
 --subparts      instance every subpart empty to its subpart scene's Main collection, so a turret shows whole
                 (SEUT's own renderer shows the base only).
@@ -19,13 +19,14 @@ another style.
                 renders. The saved rotation still sets the angle. Past 7.5 m the camera backs off with the size
                 (lights to match), so a very large block is neither cropped nor bent by perspective.
 --blue          apply SEUT's legacy blue-grey colour overlay (pre-Warfare III style).
---scene-style   follow the .blend scene's saved renderColorOverlay setting instead of forcing full colour.
+--scene-style   SEUT's own lighting, with the .blend scene's saved renderColorOverlay and view transform.
 
 Works on Blender 4.x (scene.node_tree compositor, as SEUT) and 5.x (compositing_node_group; the Composite and
 MixRGB nodes are gone; the engine is BLENDER_EEVEE again). The Render Layers node is pointed at the icon scene:
 left alone it renders the file's active scene, which in a turret file can be a subpart scene ("no camera").
 """
 import bpy, sys, math, os
+import numpy as np
 from mathutils import Euler, Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -48,6 +49,8 @@ RES = int(pos[1]) if len(pos) > 1 else None
 SUB = pos[2] if len(pos) > 2 else None
 BLUE = "--blue" in argv
 SCENE_STYLE = "--scene-style" in argv
+KEEN = not (BLUE or SCENE_STYLE)
+OVERSAMPLE = 4
 B5 = bpy.app.version >= (5, 0, 0)
 
 bad = [a for a in argv if a.startswith("--") and a not in ("--fit", "--subparts", "--blue", "--scene-style")]
@@ -91,11 +94,13 @@ empty.scale = (d, d, d)
 cam_data = bpy.data.cameras.new("ICON")
 cam_data.lens = s.renderZoom
 sc.camera = obj("ICON", cam_data, (0.0, -15.0, 0.0), (math.radians(90), 0, 0), empty)
+lights = {}
 for name, kind, loc, rot, e in (("Key Light", "POINT", (-12.5, -12.5, 5.0), (0, 0, 0), 7500.0),
                                  ("Fill Light", "POINT", (10.0, -10.0, -2.5), (0, 0, 0), 5000.0),
                                  ("Rim Light", "SPOT", (0.0, 15.0, 0.0), (math.radians(-90), 0, 0), 10000.0)):
     ld = bpy.data.lights.new(name, kind)
     ld.energy = e * d
+    lights[name] = ld
     obj(name, ld, loc, rot, empty)
 
 
@@ -157,6 +162,20 @@ def alpha_box(path, n):
     return min(xs) / n, (max(xs) + 1) / n, min(ys) / n, (max(ys) + 1) / n
 
 
+def shrink(path, n, k):
+    """Average each k x k block of a rendered PNG into one pixel of an n x n PNG, colour weighted by alpha."""
+    big = bpy.data.images.load(path, check_existing=False)
+    px = np.array(big.pixels[:], dtype=np.float32).reshape(n, k, n, k, 4)
+    bpy.data.images.remove(big)
+    px[..., :3] *= px[..., 3:]
+    px = px.mean(axis=(1, 3))
+    px[..., :3] /= np.maximum(px[..., 3:], 1e-6)
+    small = bpy.data.images.new("Icon (bg)", n, n, alpha=True)
+    small.pixels = px.ravel().tolist()
+    small.filepath_raw, small.file_format = path, "PNG"
+    small.save()
+
+
 if FIT:
     # Small test renders without compositing; each one moves the empty across the view by the box's offset and
     # scales the lens by the fill error. Instanced subparts are measured as they render.
@@ -198,6 +217,7 @@ rl, cc, bw, comb, rgb, bc = (N_("CompositorNodeRLayers"), N_("CompositorNodeColo
                              N_("CompositorNodeRGBToBW"), N_("CompositorNodeCombineColor"),
                              N_("CompositorNodeRGB"), N_("CompositorNodeBrightContrast"))
 rl.scene = sc                              # else it renders the file's active scene (a subpart scene in a turret file)
+gain, contrast = ((1.0, 1.0), (0.0, 0.25)) if KEEN else ((2.0, 2.5), (0.35, 0.35))      # SEUT's lift suits the blue look
 L = t.links.new
 L(rl.outputs[0], cc.inputs[0])
 L(cc.outputs[0], bw.inputs[0])
@@ -215,7 +235,7 @@ if B5:
     L(next(x for x in mix.outputs if x.enabled), bc.inputs[0])
     L(bc.outputs[0], out.inputs[0])
     gains = [x for x in cc.inputs if x.name == "Gain"]   # master, highlights, midtones, shadows
-    gains[2].default_value, gains[3].default_value = 2.0, 2.5
+    gains[2].default_value, gains[3].default_value = gain
 else:
     mix, comp = N_("CompositorNodeMixRGB"), N_("CompositorNodeComposite")
     mix.blend_type = "COLOR"
@@ -223,19 +243,29 @@ else:
     L(rgb.outputs[0], mix.inputs[2])
     L(mix.outputs[0], bc.inputs[0])
     L(bc.outputs[0], comp.inputs[0])
-    cc.midtones_gain, cc.shadows_gain = 2.0, 2.5
+    cc.midtones_gain, cc.shadows_gain = gain
 rgb.outputs[0].default_value = (0.23074, 0.401978, 0.514918, 1)
-bc.inputs[1].default_value = bc.inputs[2].default_value = 0.35
+bc.inputs[1].default_value, bc.inputs[2].default_value = contrast
 full_color = bool(s.renderColorOverlay) if SCENE_STYLE else not BLUE
 for n in (rgb, bw, comb):
     n.mute = full_color
 
-r.resolution_x = r.resolution_y = RES or s.renderResolution
+if KEEN:                                   # fitted to Keen's own icons: references/bpy-recipes/icons.md
+    sc.view_settings.view_transform, sc.view_settings.look = "Standard", "None"
+    sc.view_settings.exposure = 1.4
+    lights["Key Light"].energy *= 1.6
+    lights["Key Light"].color = (1.0, 0.95, 0.95)
+    lights["Key Light"].use_shadow = False
+    lights["Fill Light"].energy *= 0.25
+
+size = RES or s.renderResolution
+r.resolution_x = r.resolution_y = size * OVERSAMPLE
 r.use_compositing = True
 r.filepath = OUT
 bpy.ops.render.render(write_still=True, scene=sc.name)
-box = alpha_box(OUT, r.resolution_x) if FIT else None
+shrink(OUT, size, OVERSAMPLE)
+box = alpha_box(OUT, size) if FIT else None
 fill = "" if box is None else " fill %.2f, centre offset %+.3f %+.3f" % (
     max(box[1] - box[0], box[3] - box[2]), (box[0] + box[1]) / 2 - 0.5, (box[2] + box[3]) / 2 - 0.5)
-print("ICON", OUT, r.resolution_x, round(cam_data.lens, 1), d, tuple(s.renderEmptyRotation),
+print("ICON", OUT, size, round(cam_data.lens, 1), d, tuple(s.renderEmptyRotation),
       "color" if full_color else "blue", fill)

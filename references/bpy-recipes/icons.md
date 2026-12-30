@@ -6,7 +6,7 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
 
 Vanilla icons since Warfare III (1.211) are **full colour** with no blue filter ("Icon style and SE Icon Studio"),
 so take the camera angle from "Keen's icon cameras" below, never by eye, and render new icons in full colour by default unless the user specifies another preferred style (for example, legacy
-blue-grey with `--blue`, Keen-matched lighting below, or a custom paint/lighting look). Try Keen's SE Icon Studio
+blue-grey with `--blue`, or a custom paint/lighting look). Try Keen's SE Icon Studio
 first ("Icon style and SE Icon Studio"); it is hit and miss [owner, 2026-12-05]. Render in Blender when it fails
 (a crash, a freeze, or a wrong icon) or when that section names Blender for the block (animated subparts beyond
 azimuth and elevation, `.mwm` files older than `01157001`). In Blender, render in a background Blender with
@@ -20,9 +20,10 @@ piled up in one session]. Both Blender routes use SEUT's rig and compositor. A S
 [HARD, tested] Render the saved .blend in a background Blender:
 `blender.exe -b <file.blend> --python <skill>/scripts/icon_render_bg.py -- <out.png> [res] [SubtypeId] [--subparts] [--fit [FILL]] [--blue | --scene-style]`.
 It rebuilds SEUT's rig and compositor from the scene's saved render settings, renders Main only and never writes the
-.blend. By default it renders in **full colour** (muting SEUT's blue-filter nodes even when the `.blend` still has
-SEUT's default `renderColorOverlay = False`). Pass `--blue` for SEUT's legacy blue-grey overlay, or `--scene-style`
-to follow the `.blend` scene's saved `renderColorOverlay` setting instead. `<out.png>` is resolved with
+.blend. By default it renders in **full colour** with Keen's lighting and tone ("Full colour that matches Keen's icons"
+below), whatever the `.blend`'s `renderColorOverlay` says. `--blue` gives SEUT's legacy blue-grey overlay, and
+`--scene-style` the scene's saved `renderColorOverlay`, both under SEUT's own lighting. Every style renders at 4 times
+the size and shrinks. `<out.png>` is resolved with
 `os.path.abspath`, so relative output paths write relative to the current working directory. An unknown `--` option
 stops the script, so a typo such as `--blu` cannot quietly give the wrong style. `--subparts` instances every subpart empty to its subpart
 scene's Main for this render, so a turret shows whole (what step 4 of "SEUT's icon renderer" does by hand, without
@@ -131,19 +132,28 @@ renders right. Blocks with other animated subparts usually came out with those p
 Keen's own torpedo launcher (its hatch). Render those in Blender (`icon_render_bg.py --subparts`, "Without a
 window").
 
-**Full colour that matches Keen's icons** [HARD, measured; the owner asked for it, 2026-11-22: "make the lighting
-match a little closer to keens", "white balance and tone"]. With `renderColorOverlay` on, SEUT's compositor still
-applies the lift it tunes for the blue look (Color Correction midtones gain 2.0, shadows gain 2.5; Bright/Contrast
-0.35/0.35), and Blender 4.x renders with the AgX view transform, which SEUT never sets. Together they flatten the
-render: shadows at 44 of 255 against Keen's 12, highlights 154 against 176, no warmth. Leave SEUT's rig as built
-unless the user asks for this; when they do, calibrate on a vanilla model they share a style with: render Keen's
-own block through the same rig and compare it with Keen's icon (percentiles of luminance over opaque pixels, channel
-means). For a vanilla suspension and 3x3 wheel against `WheelSuspension3x3Right` these matched (average colour
-78/76/74 against 81/77/77): view transform Standard, Color Correction gains 1/1, contrast 0.25, fill light x0.15,
-key light x1.6 with colour (1, 0.95, 0.95), exposure +1.4, and a gentle curve (display points 0.16->0.15,
-0.36->0.44, 0.68->0.70). A tone curve alone pushed hard enough to match the histogram speckled the rubber texture,
-and a white-balance gain tinted the blacks red: get the contrast and warmth from the lights, and use the curve only
-to finish. Keen's full colour icons come from Icon Studio, about 75 to 79% fill. Its default camera is 35 degrees up
+**Full colour that matches Keen's icons** [HARD, measured on Blender 5.3; the owner asked for it, 2026-11-22: "make the
+lighting match a little closer to keens", "white balance and tone"]. `icon_render_bg.py` does this by default. SEUT's
+full colour keeps the compositor lift tuned for its blue look, and AgX flattens it further; a render straight to 128 px
+also blurs decals. The script uses view transform Standard, Color Correction gains 1/1, brightness 0, contrast 0.25,
+exposure +1.4, key light x1.6 with colour (1, 0.95, 0.95) and no shadow, fill light x0.25. Checked on Keen's small cargo
+container, gyroscope and assembler against Keen's icons, and a modded turret against its Icon Studio icon:
+
+| | Before | Now | Keen's |
+|---|---|---|---|
+| Luminance percentiles 10/50/90 over opaque pixels, mean miss (of 255) | 16 | 6 | |
+| Detail (mean step between neighbouring pixels) | 9 to 10 | 13 to 15 | 13 to 16 |
+
+- With the key light's shadow on, the miss is 10 and the turret's 10th percentile falls to 30 against 52. Blender 4.5 is
+  reported to show no such shadow from the same rig [SOFT, one comparison, not rerun]; the script turns it off in
+  every version.
+- A model in darker materials comes out darker. Values tuned until one dark turret matched a lighter one (fill x0.35,
+  exposure +2.2) missed these four by 28, nearly all too bright. To tune further, render a vanilla block that shares the model's style
+  through the script and compare it with Keen's icon.
+- Get contrast and warmth from the lights: a hard tone curve speckled rubber, and a white-balance gain tinted the blacks
+  red.
+
+Keen's full colour icons come from Icon Studio, about 75 to 79% fill. Its default camera is 35 degrees up
 and 135 around (the 45 degree diagonal; SEUT's default is 20 up), but Keen sets many blocks by hand.
 
 **Keen's icon cameras** [HARD, read in Keen's override file, the copy built into `SEIconStudio.pck`: 438 of its

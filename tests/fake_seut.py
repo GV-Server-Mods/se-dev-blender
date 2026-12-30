@@ -2,7 +2,7 @@
 from typing import Iterable, Sequence
 
 import bpy
-from bpy.props import BoolProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntProperty, PointerProperty, StringProperty
 
 Vertex = Sequence[float]
 MAIN = "Main (T)"
@@ -27,6 +27,12 @@ class FakeScene(bpy.types.PropertyGroup):
     mod_path: StringProperty()
     export_sbc_type: StringProperty()
     export_deleteLooseFiles: BoolProperty()
+    renderDistance: FloatProperty(default=1.0)
+    renderZoom: IntProperty(default=70)
+    renderResolution: IntProperty(default=128)
+    renderColorOverlay: BoolProperty()
+    renderEmptyLocation: FloatVectorProperty()
+    renderEmptyRotation: FloatVectorProperty(default=(-0.35, 0.0, 0.785))
 
 
 class FakeObject(bpy.types.PropertyGroup):
