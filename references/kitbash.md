@@ -154,6 +154,19 @@ from a vanilla block can take that block's own LODs and construction stages. The
   15,816 / 9,546 triangles, and the 5x5 conveyor platform's (`Structural_5_platformConveyorConstruction_1..3`) are
   20,960 / 18,604 / 11,406, against the gatling turret's 2,000 to 3,600 faces per stage.
 
+### Continuing the platform's corner octagon
+
+[HARD, vertices of `Content/Models/Cubes/large/Structural_5_platform.mwm`; the owner saw the mismatch in game] Each corner
+of the Structural Platform holds a quarter of an octagon, so four blocks meeting at a corner complete one. A base that
+stands among platforms needs the same quarter on its top and underside. In metres from the block's corner:
+
+- The seam strip (`Atlas4_Colorable`) runs parallel to each edge from 0.976 to 1.005, straight for about 0.36, then
+  bends in small steps and takes the 45 degree cut through (0.69, 0.69). The other half mirrors it.
+- Five bolts (`Atlas3_Colorable`) sit inside the quarter: (0.04, 0.04), (0.05, 0.94), (0.37, 0.93) and the mirrors of
+  the last two.
+
+Check it with a render from above and below, with real platforms on the other three quarters.
+
 ### Armor skins on kitbashed parts
 
 [HARD, `Data\AssetModifiers\ArmorModifiers.sbc`; owner saw it in game under Battered] A kitbashed vanilla part
