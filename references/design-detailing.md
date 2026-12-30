@@ -35,11 +35,14 @@ layers, part sizes, line, bolt and sign sizes and spacing) are in `keen-style.md
    renders, next), so a context compaction or a fresh session continues from the files. For multi-round builds,
    also save a lightweight `progress.html` gallery alongside `build-log.md` with clearly titled, overlay-free
    milestone renders per round so the user can compare progress at a glance [SOFT].
+   **Say what is a mock-up** [owner, 2026-12-29]. A concept picture may use rough stand-ins for demonstration
+   (plain struts as suspension arms) if the picture and its caption make unmistakable which parts are mock-up and
+   which you propose to build. An unmarked stand-in reads as your design and gets turned down.
    **Sketch a layout over a render before building it** [owner: "doing that sketch for me is super helpful"].
    When a request reads a layout off a reference (panel seams, plate breaks, decal or stripe positions, cut-outs)
    and your reading involves choices, draw it as coloured lines over the last orthographic checkpoint render,
    with a notes column in a margin (positions, sizes, what goes away), and show it before you build. It costs one
-   Pillow image against a build, render and rework round, and the user answers by approving it or marking it up.
+   Pillow image against a build and rework round.
    Project from the model's numbers, not by eye: an ortho render maps a point to the image centre plus its offset
    from the camera target along the camera's right and up axes, times pixels per metre (longer image side over
    `ortho_scale`); a point on a cylinder wall of radius R at azimuth θ from the camera's right axis lands
@@ -51,9 +54,8 @@ layers, part sizes, line, bolt and sign sizes and spacing) are in `keen-style.md
    [owner: picked one of two layouts after turning down a single uneven one].
    Skip it when nothing is open to choice (a size the user stated).
 3. **Silhouette first: blockout, then iterate proportions only.** Plain shapes at the doc's sizes, rendered at
-   the concept art's angle and as an orthographic side view. Expect several rounds (the turret's base thickness,
-   leg height and stance, pivot height and plate size changed seven times). Do not detail until the user
-   signs off the silhouette.
+   the concept art's angle and as an orthographic side view. Expect several rounds (one turret's took
+   seven). Do not detail until the user signs off the silhouette.
 4. **Kitbash check, honestly.** Look for a vanilla part first (`kitbash.md`), but compare its proportions with
    the concept: a vanilla gatling barrel was too short and stubby for a long-barrelled concept, so custom
    barrels were right.
