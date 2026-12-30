@@ -80,6 +80,19 @@ broken line or mitre]:
   height z on the face is 1.5 mm times the face normal's z higher on the decal (0.6 mm on a face sloping 66 degrees).
   A cutting plane at the face's height left the two lines meeting there overlapping or parted by that much [measured].
 
+## A line that breaks at an outer corner
+
+A line can stop where the bevel begins on both sides of an upright corner and leave the bevel bare [HARD, measured:
+16.7 mm bare at 8 corners of a stretched vanilla platform; owner: "you have a broken seam here on the plinth corners"].
+Cutting or stretching a vanilla mesh does it: the narrow decal piece that closes the corner collapses to no width or is
+lost. **The giveaway is decal faces with no area at a corner.** Delete them and lay a quad across the bevel from one
+end to the other, in every LOD and build stage, or copy the piece from the vanilla mesh.
+
+`scripts/line_ends.py` reports each such end as CORNER, with the bare width; `bend_ends.py` passes it as "rim" or "off
+the part". It reads Atlas4 piece 3 with the clear margin Keen's faces take in (V 0.4756-0.5230 on that platform's
+groove, against the piece's 0.4834-0.5166) [HARD, measured]. A "NOT READ" row means a strip just outside the known
+ones went unchecked: run again with its V box in `--bands`.
+
 ## Check the fit
 
 Measure a line's gap along each face's own normal, to surfaces within 30 degrees of it. The nearest point also finds walls

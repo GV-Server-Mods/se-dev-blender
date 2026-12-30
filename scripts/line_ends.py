@@ -12,14 +12,17 @@ too. Each end is one of:
     part      it runs into another part, which has no edge of its own there
     covered   another face stands over it
     LOOSE     it stops in open plate
+    CORNER    it stops at an outer corner and the same line starts again round it, with up to 4 cm bare between
 
-OFF, GAP and LOOSE are faults; look before fixing: two lines that end on either side of one rim read as a GAP. A line
+OFF, GAP, LOOSE and CORNER are faults; look before fixing: two lines that end on either side of one rim read as a GAP. A line
 that stops up to 12 mm short of a rim or a part reads as "edge" or "part", so look at those ends close up. "NOTHING
-READ" means there are no line faces in the bands: not a pass.
+READ" means there are no line faces in the bands: not a pass. A "NOT READ" row names faces just outside a strip's box: probably
+lines, which nothing here looked at. Line faces with no area are left out, so a collapsed piece doesn't count as a join.
 Checks each exported collection (Main, each LOD, each build stage) on its own, or the whole scene in a file with no SEUT
 collections. Default bands: seam_joints.py's. Blender 4.1 or later. Live: ns = {"__name__": "line_ends"};
 exec(open(r"<skill>/scripts/line_ends.py").read(), ns), then ns["check"](scene, objects).text().
 """
+import itertools
 import math
 import os
 import sys
@@ -36,7 +39,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import shading_check  # noqa: E402
 import triangulate  # noqa: E402
-from seam_joints import BANDS, V_SLACK, Band, band_of, parse_bands  # noqa: E402
+from seam_joints import BANDS, Band, banded_faces, in_strip, not_read, parse_bands  # noqa: E402
 
 ACROSS = 0.35           # of the strip's V: an edge crossing this much is an end (a pointed end's halves cross half each)
 TOUCH = 0.0004          # metres: both corners this close to another line's edge meet it
@@ -46,8 +49,12 @@ NEAR_EDGE = 0.012       # metres from the part's edge that still reads as runnin
 FOLD = math.radians(3)
 COVER = 0.05            # metres: a face this close above an end hides it
 INSIDE = 0.5            # metres: how far to look for the wall of a part the end lies inside
-FAULTS = ("OFF", "GAP", "LOOSE")
-SHOWN = 20
+NO_AREA = 1e-8          # square metres: a face this small is a collapsed piece
+CORNER = 0.04           # metres of bare corner between two ends of one line (bend_ends.py looks round wider bends)
+CORNER_TURN = math.radians(20)
+FACING = 0.3            # cosine: how squarely an end points at the one round the corner
+FAULTS = ("OFF", "GAP", "LOOSE", "CORNER")
+SHOWN = 20              # rows per kind of fault
 
 
 @dataclass
@@ -57,26 +64,52 @@ class LineFace:
     normal: Vector
     obj: str
 
+    def middle(self) -> Vector:
+        return sum(self.corners, Vector()) / len(self.corners)
+
+
+@dataclass
+class OpenEnd:
+    """A line's end that meets no other line, the corners a and b of its cut."""
+    a: Vector
+    b: Vector
+    face: LineFace
+
+    def middle(self) -> Vector:
+        return (self.a + self.b) / 2
+
+    def width(self) -> float:
+        return (self.b - self.a).length
+
+    def cut(self) -> Vector:
+        return (self.b - self.a).normalized()
+
+    def ahead(self) -> Vector:
+        way = self.cut().cross(self.face.normal)
+        return way if way.dot(self.middle() - self.face.middle()) > 0 else -way
+
 
 @dataclass
 class Fault:
     kind: str
     obj: str
     place: Vector
-    amount: float               # GAP and LOOSE: mm to the nearest line or edge; OFF: share of the strip
+    amount: float               # GAP and LOOSE: mm to the nearest line or edge; CORNER: mm bare; OFF: share of the strip
 
 
 @dataclass
 class Report:
     kinds: Counter[str] = field(default_factory=Counter)
     faults: list[Fault] = field(default_factory=list)
+    not_read: list[str] = field(default_factory=list)
 
     def text(self) -> str:
         if not self.kinds:
-            return "LINE_ENDS NOTHING READ: no line faces in the bands"
+            return "\n".join(["LINE_ENDS NOTHING READ: no line faces in the bands"] + self.not_read)
         rows = ["LINE_ENDS " + ", ".join(f"{k} {n}" for k, n in sorted(self.kinds.items())) + f"; faults {len(self.faults)}"]
-        rows += [f"  {f.kind} {f.obj} {f.amount:.2f} at ({f.place.x:.3f}, {f.place.y:.3f}, {f.place.z:.3f})" for f in self.faults[:SHOWN]]
-        return "\n".join(rows)
+        rows += [f"  {f.kind} {f.obj} {f.amount:.2f} at ({f.place.x:.3f}, {f.place.y:.3f}, {f.place.z:.3f})"
+                 for kind in FAULTS for f in [f for f in self.faults if f.kind == kind][:SHOWN]]
+        return "\n".join(rows + self.not_read)
 
 
 class Edges:
@@ -104,19 +137,10 @@ def is_decal(material: bpy.types.Material | None) -> bool:
 
 def line_faces(ob: bpy.types.Object, bands: dict[str, Band]) -> list[LineFace]:
     mesh, world = ob.data, ob.matrix_world
-    layer = mesh.uv_layers.active
-    slots = [band_of(m, bands) for m in mesh.materials]
-    if layer is None or not any(slots):
-        return []
     turn = world.to_3x3().inverted().transposed()
     faces = []
-    for p in mesh.polygons:
-        band = slots[p.material_index] if p.material_index < len(slots) else None
-        if band is None:
-            continue
-        low, high = band
-        v = [layer.data[i].uv.y for i in p.loop_indices]
-        if not all(low - V_SLACK < one < high + V_SLACK for one in v):
+    for p, (low, high), v in banded_faces(mesh, bands):
+        if not in_strip(v, (low, high)) or p.area < NO_AREA:
             continue
         faces.append(LineFace([world @ mesh.vertices[i].co for i in p.vertices], [(one - low) / (high - low) for one in v],
                               (turn @ p.normal).normalized(), ob.name))
@@ -190,16 +214,63 @@ def runs_into(tree: BVHTree, face: LineFace, middle: Vector) -> bool:
     return place is not None and normal.dot(face.normal) > 0
 
 
+def round_corner(one: OpenEnd, other: OpenEnd) -> Vector | None:
+    """The way across from one end to the other, square to the first's cut, when they point at each other round an outer corner."""
+    cut = one.cut()
+    way = other.middle() - one.middle()
+    slide = way.dot(cut)
+    way -= cut * slide
+    half, other_half = one.width() / 2, other.width() / 2
+    shared = min(half, slide + other_half) - max(-half, slide - other_half)
+    if way.length > CORNER or shared < min(half, other_half) or abs(cut.dot(other.cut())) < 0.98:
+        return None
+    normal, other_normal = one.face.normal, other.face.normal
+    if normal.angle(other_normal) < CORNER_TURN or normal.dot(way) > TOUCH or other_normal.dot(way) < -TOUCH:
+        return None
+    towards = way.normalized()
+    return way if min(one.ahead().dot(towards), -other.ahead().dot(towards)) > FACING else None
+
+
+def is_bare(parts: BVHTree, lines: BVHTree, one: OpenEnd, other: OpenEnd, way: Vector) -> bool:
+    """Whether nothing shows the line at the corner: no part stands over it, and rays from outside meet no line face."""
+    if other.width() < one.width():
+        one, other, way = other, one, -way
+    turn = one.face.normal.angle(other.face.normal)
+    out = (one.face.normal + other.face.normal).normalized()
+    rise = way.length / 2 * math.tan(turn / 2)          # to where the two faces' planes meet, outside any bevel
+    start = one.middle() + way / 2 + out * (rise + 1e-4)
+    place, normal, _, away = parts.ray_cast(start, out, INSIDE)
+    if place is not None and (away < COVER or normal.dot(out) > 0):
+        return False
+    # Off the middle: a ray down the edge two half-width strips share can slip between them.
+    return any(lines.ray_cast(start + (one.b - one.a) * t + out * NEAR_EDGE, -out, rise + 2 * NEAR_EDGE)[0] is None for t in (-0.3, 0.3))
+
+
+def corner_breaks(ends: list[OpenEnd], parts: BVHTree, faces: list[LineFace]) -> dict[int, float]:
+    """The ends whose line starts again round an outer corner after a bare stretch, by index, with its metres."""
+    points = [p for face in faces for p in face.corners]
+    numbers = itertools.count()
+    lines = BVHTree.FromPolygons(points, [[next(numbers) for _ in face.corners] for face in faces])
+    found: dict[int, float] = {}
+    for (i, one), (j, other) in itertools.combinations(enumerate(ends), 2):
+        way = round_corner(one, other)
+        if way is not None and is_bare(parts, lines, one, other, way):
+            for k in (i, j):
+                found[k] = min(way.length, found.get(k, math.inf))
+    return found
+
+
 def check(scene: bpy.types.Scene, objects: Iterable[bpy.types.Object], bands: dict[str, Band] = BANDS) -> Report:
     """Every line end among these objects. Leave copies in the same place (LODs, build stages) out, or each hides the other's loose ends."""
-    report = Report()
     scene.view_layers[0].update()
     meshes = [o for o in objects if o.type == "MESH" and not o.hide_render]
+    report = Report(not_read=not_read(meshes, bands))
     faces = [f for o in meshes for f in line_faces(o, bands)]
     if not faces:
         return report
     lines = Lines(faces)
     folds, tree = solid(scene, meshes)
+    at_edge: list[OpenEnd] = []
     for n, k in lines.ends():
         face = faces[n]
         middle = (face.corners[k] + face.corners[(k + 1) % len(face.corners)]) / 2
@@ -210,6 +281,7 @@ def check(scene: bpy.types.Scene, objects: Iterable[bpy.types.Object], bands: di
             kind, amount = "GAP", gap * 1000
         elif any(folds.distance(i, middle)[0] <= NEAR_EDGE for i in folds.near(middle, NEAR_EDGE)):
             kind, amount = "edge", 0.0
+            at_edge.append(OpenEnd(face.corners[k], face.corners[(k + 1) % len(face.corners)], face))
         elif tree and runs_into(tree, face, middle):
             kind, amount = "part", 0.0
         elif tree and tree.ray_cast(middle + face.normal * 1e-4, face.normal, COVER)[0] is not None:
@@ -220,6 +292,10 @@ def check(scene: bpy.types.Scene, objects: Iterable[bpy.types.Object], bands: di
         report.kinds[kind] += 1
         if kind in FAULTS:
             report.faults.append(Fault(kind, face.obj, middle, amount))
+    breaks = corner_breaks(at_edge, tree, faces) if tree else {}
+    report.kinds.update(edge=-len(breaks), CORNER=len(breaks))
+    report.kinds = +report.kinds
+    report.faults += [Fault("CORNER", at_edge[i].face.obj, at_edge[i].middle(), bare * 1000) for i, bare in breaks.items()]
     return report
 
 

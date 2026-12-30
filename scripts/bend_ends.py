@@ -7,8 +7,9 @@ as good there. This walks on from each free end, over the part's own surface and
 something that can end a line: a wall standing up from the surface, a groove or gap, another material, a sharp rim (80
 degrees within 2 cm), another line, or another decal (a hinge, a hatch). A line that stops more than --short metres
 before that is a fault, printed with how far it still had to go, what would have ended it, and how far the surface
-turned on the way. Reads each exported collection with modifiers applied (every scene when there is none) and changes
-nothing. Exits 1 on a fault or when it read no line at all.
+turned on the way. A line that ends at a rim and starts again past it passes here: line_ends.py reports that as CORNER.
+"NOT READ" rows are line_ends.py's. Reads each exported collection with modifiers applied (every scene when there is
+none) and changes nothing. Exits 1 on a fault or when it read no line at all.
 
 Live or from a builder: bend_ends.check(scene, objects) returns a Report.
 """
@@ -55,11 +56,12 @@ class End:
 class Report:
     kinds: Counter[str] = field(default_factory=Counter)
     faults: list[str] = field(default_factory=list)
+    not_read: list[str] = field(default_factory=list)
 
     def text(self) -> str:
         if not self.kinds:
-            return "NOTHING CHECKED: no free line end found (--bands names other strips)"
-        return "\n".join([", ".join(f"{kind} {n}" for kind, n in sorted(self.kinds.items()))] + sorted(self.faults))
+            return "\n".join(["NOTHING CHECKED: no free line end found (--bands names other strips)"] + self.not_read)
+        return "\n".join([", ".join(f"{kind} {n}" for kind, n in sorted(self.kinds.items()))] + sorted(self.faults) + self.not_read)
 
 
 @dataclass
@@ -183,9 +185,9 @@ def walk(s: Skin, lines: line_ends.Lines, own: int, middle: Vector, ahead: Vecto
 def check(scene: bpy.types.Scene, objects: Iterable[bpy.types.Object], bands: dict[str, line_ends.Band] = line_ends.BANDS,
           short: float = SHORT) -> Report:
     """Every free line end among these objects. Leave LODs and build stages out, as for line_ends.check()."""
-    report = Report()
     scene.view_layers[0].update()
     meshes = [o for o in objects if o.type == "MESH" and not o.hide_render]
+    report = Report(not_read=line_ends.not_read(meshes, bands))
     faces = [f for o in meshes for f in line_ends.line_faces(o, bands)]
     if not faces:
         return report

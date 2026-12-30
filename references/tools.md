@@ -28,7 +28,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Find faces the game shows as holes or flicker: parts wound inside out, slots you can see through, faces that partly share a plane | `scripts/mesh_faults.py`, background, on exported `.mwm` files, about 5 s each; also run by `export_scenes.py` |
 | Check or lay a one-sided seam strip's groove direction and keep strip 58's U off its scratches | `scripts/seam_grooves.py`, background (`-- --fix --save` on a copy) or live |
 | Lay a face's panel lines in one call: corners, pointed stems, the cut under them, draped over bevels | `scripts/panel_lines.py`, live or in a builder (`references/atlas-regions/line-network.md`) |
-| Find line ends that stop in open plate, short of a line, or beside it | `scripts/line_ends.py`, background or live |
+| Find line ends that stop in open plate, short of a line, beside it, or on both sides of an outer corner | `scripts/line_ends.py`, background or live |
 | Find lines that stop where a bevel or rounded corner begins, which `line_ends.py` passes | `scripts/bend_ends.py`, background or live |
 | Check a finished line network: broken mitres, sharp turns, mixed corner styles, decal faces facing into their surface | `scripts/seam_joints.py`, background or live |
 | Prove a scripted build repeats (drift check) | `scripts/rebuild_check.py`, background, on a copy |

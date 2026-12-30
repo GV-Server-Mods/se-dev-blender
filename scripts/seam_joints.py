@@ -6,7 +6,9 @@ surface (inside out). seam_grooves.py checks groove direction and decal_overlaps
     blender -b <file>.blend --python seam_joints.py [-- --bands NAME,NAME=v0,v1;NAME=v0,v1]
 
 --bands: which materials hold line strips and each strip's V box; names match a material name's start. Default:
-Decals, PanelingColorable, PanelingDarker on strip 58 (0.0073-0.0239) and Atlas4 on piece 3 (0.4834-0.5166).
+Decals, PanelingColorable, PanelingDarker on strip 58 (0.0073-0.0239) and Atlas4 on piece 3 (0.4834-0.5166), with the
+clear margin Keen's faces take in on either side of it. A "NOT READ" row names faces just outside a strip's box: they are
+probably lines, and nothing here looked at them.
 Live: ns = {"__name__": "seam_joints"}; exec(open(r"<skill>/scripts/seam_joints.py").read(), ns), then
 report = ns["check"](scene), a Report; report.text() prints it.
 
@@ -22,6 +24,7 @@ import math
 import os
 import sys
 from collections import defaultdict
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
 import bpy
@@ -35,9 +38,11 @@ if HERE not in sys.path:
 import shading_check  # noqa: E402
 
 Band = tuple[float, float]
+PIECE_3: Band = (0.4834, 0.5166)
 BANDS: dict[str, Band] = {"Decals": (0.0073, 0.0239), "PanelingColorable": (0.0073, 0.0239),
-                          "PanelingDarker": (0.0073, 0.0239), "Atlas4": (0.4834, 0.5166)}
+                          "PanelingDarker": (0.0073, 0.0239), "Atlas4": PIECE_3}
 V_SLACK = 0.002
+PIECE_3_MARGIN = 0.04   # Atlas4 is clear for 0.047 or more either side of piece 3, and Keen's faces run up to 0.038 into it
 MEET = 0.003            # end middles this close meet
 MISS = 0.0015           # a corner farther than this from every corner of the other end breaks the mitre
 SAME = 0.0001           # corners this close are one corner
@@ -100,6 +105,7 @@ class Report:
     corners: list[Corner] = field(default_factory=list)
     inside_out: dict[str, list[Vector]] = field(default_factory=dict)
     faces: list[LineFace] = field(default_factory=list)
+    not_read: list[str] = field(default_factory=list)
 
     def broken(self) -> list[Joint]:
         return [j for j in self.joints if j.gap > MISS]
@@ -116,7 +122,7 @@ class Report:
 
     def text(self) -> str:
         if not self.faces:
-            return "\n".join(["SEAM_JOINTS NOTHING CHECKED: no line face in the bands"] + self.inside_out_rows())
+            return "\n".join(["SEAM_JOINTS NOTHING CHECKED: no line face in the bands"] + self.not_read + self.inside_out_rows())
         styles = self.styles()
         rows = ["SEAM_JOINTS joints %d, broken %d, sharp %d, corner styles %s%s, inside out %d" % (
             len(self.joints), len(self.broken()), len(self.sharp()), styles or "{}",
@@ -130,7 +136,7 @@ class Report:
             rows += ["  %s %s total %.1f [%s] at %s" % (c.kind(), c.obj, c.total(),
                                                        " ".join("%.1f" % j.turn for j in c.joints), at(c.joints[0].a.middle))
                      for c in self.corners if c.total() >= FULL_CORNER][:SHOWN]
-        return "\n".join(rows + self.inside_out_rows())
+        return "\n".join(rows + self.not_read + self.inside_out_rows())
 
     def inside_out_rows(self) -> list[str]:
         return ["  inside out %s: %d, first at %s" % (name, len(points), at(points[0]))
@@ -147,20 +153,46 @@ def band_of(material: bpy.types.Material | None, bands: dict[str, Band]) -> Band
     return next((b for name, b in bands.items() if material.name.startswith(name)), None)
 
 
+def in_strip(v: list[float], band: Band) -> bool:
+    room = PIECE_3_MARGIN if band == PIECE_3 else V_SLACK
+    return all(band[0] - room < one < band[1] + room for one in v)
+
+
+def banded_faces(mesh: bpy.types.Mesh, bands: dict[str, Band]) -> Iterator[tuple[bpy.types.MeshPolygon, Band, list[float]]]:
+    """Every face whose material holds a strip, with that strip's V box and the V of the face's corners."""
+    slots = [band_of(m, bands) for m in mesh.materials]
+    uv = mesh.uv_layers.active
+    if uv is None or not any(slots):
+        return
+    for p in mesh.polygons:
+        band = slots[p.material_index] if p.material_index < len(slots) else None
+        if band is not None:
+            yield p, band, [uv.data[i].uv.y for i in p.loop_indices]
+
+
+def not_read(objects: Iterable[bpy.types.Object], bands: dict[str, Band]) -> list[str]:
+    """A row per material with faces that share a quarter of their strip's V box or more, are at most twice its height,
+    and don't fit it: probably lines, with their V laid wider or beside it."""
+    found: dict[str, list[float]] = defaultdict(list)
+    count: dict[str, int] = defaultdict(int)
+    for obj in objects:
+        for p, (low, high), v in banded_faces(obj.data, bands):
+            shared = min(max(v), high) - max(min(v), low)
+            if in_strip(v, (low, high)) or shared < (high - low) / 4 or max(v) - min(v) > 2 * (high - low):
+                continue
+            name = obj.data.materials[p.material_index].name
+            found[name] += v
+            count[name] += 1
+    return ["  NOT READ %s: %d faces at v %.4f-%.4f, just outside its strip; pass that box with --bands" % (
+        name, count[name], min(v), max(v)) for name, v in sorted(found.items())]
+
+
 def strip_faces(obj: bpy.types.Object, bands: dict[str, Band], sides: int) -> list[StripFace]:
     """Every face of obj with this many sides that lies inside a strip's V box."""
     me, world = obj.data, obj.matrix_world
-    slot_bands = [band_of(m, bands) for m in me.materials]
-    uv = me.uv_layers.active
-    if uv is None or not any(slot_bands):
-        return []
     out = []
-    for p in me.polygons:
-        band = slot_bands[p.material_index] if p.material_index < len(slot_bands) else None
-        if band is None or p.loop_total != sides:
-            continue
-        v = [uv.data[i].uv.y for i in p.loop_indices]
-        if all(band[0] - V_SLACK < one < band[1] + V_SLACK for one in v):
+    for p, band, v in banded_faces(me, bands):
+        if p.loop_total == sides and in_strip(v, band):
             spots = [world @ me.vertices[me.loops[i].vertex_index].co for i in p.loop_indices]
             out.append(StripFace(spots, [(one - band[0]) / (band[1] - band[0]) for one in v]))
     return out
@@ -296,7 +328,7 @@ def check(scene: bpy.types.Scene, bands: dict[str, Band] = BANDS) -> Report:
     """Joints, corners and inside-out decal faces of the scene's rendered meshes."""
     meshes = [o for o in scene.objects if o.type == "MESH" and not o.hide_render]
     decals = [o for o in meshes if shading_check.is_decal_mesh(o)]
-    report = Report()
+    report = Report(not_read=not_read(decals, bands))
     ends: list[End] = []
     for obj in decals:
         ends += line_ends(obj, bands, report.faces)

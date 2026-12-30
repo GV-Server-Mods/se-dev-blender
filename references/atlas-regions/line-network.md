@@ -57,7 +57,7 @@ A one-sided strip (`Decals_Atlas_A_01` 51 or 58) also needs `scripts/seam_groove
 
 Run all four after each round of line work; a pass from one says nothing about the others:
 
-- `scripts/line_ends.py`: where every end goes. OFF, GAP and LOOSE are faults. An end up to 12 mm short of a rim or a
+- `scripts/line_ends.py`: where every end goes. OFF, GAP, LOOSE and CORNER are faults. An end up to 12 mm short of a rim or a
   part still reads as "edge" or "part", so look at those close up.
 - `scripts/bend_ends.py`: lines that stop where a bevel or rounded corner begins, which `line_ends.py` passes as "edge"
   [HARD, run; owner on a model that passed: "a lot of seams that just end in the middle of nowhere and don't continue
@@ -66,7 +66,8 @@ Run all four after each round of line work; a pass from one says nothing about t
 - `scripts/seam_joints.py`: broken mitres, sharp turns, mixed corner styles, faces laid inside out.
 - `scripts/decal_overlaps.py`: lines lying over each other.
 
-"NOTHING READ" or "NOTHING CHECKED" is not a pass: no face lies in the strips it looks for (`--bands`).
+"NOTHING READ" or "NOTHING CHECKED" is not a pass: no face lies in the strips it looks for (`--bands`). Nor is
+a "NOT READ" row: that strip wasn't checked.
 
 ## Cutting overlaps in your own code
 
