@@ -49,8 +49,7 @@ texture. Model counts in brackets are out of 28 newer large or 12 newer small mo
   deboss into the hull plate and seat a single portrait `Terminal` screen quad (~146 × 250 mm, left-half UV crop
   `u 0.015–0.530, v 0.052–0.990`) inside it (`references/bpy-recipes/decals.md`, "Flush vanilla `Terminal` keypad
   screen").
-- **A keypad in a deck or a turret base sits in a low spot, never behind a bare raised collar** [HARD, ray cast through
-  the game's models]:
+- **A keypad in a deck or a turret base sits in a low spot** [HARD, ray cast through three of the game's models]:
   - Drill (`DrillReskin`, on top beside the port): the painted rim panel dips 32 mm across its full width, on 45 mm long
     ramps of about 45 degrees. The dark housing stands on that floor, back up level with the panel, with about 35 mm of
     floor showing at each end.
