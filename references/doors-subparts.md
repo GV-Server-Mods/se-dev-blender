@@ -143,6 +143,6 @@ pieces may part or clip midway: fine for a fast animation; for a slow door the p
   subparts by file name as well as by dummy, so identical names produce a duplicated, stationary ghost part
   with no collision [SOFT, video]. Use generic scene names (`subpart_1` to `subpart_8` in the video) and
   descriptive empty names.
-- Every subpart needs collision (above), and subpart changes need a full game restart, not a model reload
-  (`references/export-and-test.md`).
+- Every subpart needs collision (above), and adding or moving one needs a game restart; a change to its own mesh needs only a
+  reload (`references/export-and-test.md`, "Fast in-game loop").
 - Keep a subpart scene on the same grid scale and export settings as the main scene (W001, W020).

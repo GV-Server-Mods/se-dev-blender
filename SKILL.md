@@ -64,9 +64,9 @@ the user choose.
 7. **Hard gate**: export, or offer to, only after `references/pipeline.md` stages 10 and 11 are done and logged
    and the checklist in `references/errors.md` passes [owner: an export offered before stage 10 shipped
    z-fighting its scan would have caught].
-8. **Export** with `scripts/export_scenes.py` (runs the export checks and fixes LOD base `_section` names), then give the user in-game test steps. Debug Draw
-   "Reload models" covers mesh and texture changes only; after a dummy (highlight, conveyor, muzzle), subpart or
-   collision change, they must restart the game.
+8. **Export** with `scripts/export_scenes.py` (runs the export checks and fixes LOD base `_section` names), then give the user in-game test steps:
+   a restart only to test a collision or dummy (highlight, muzzle, subpart empty) change, else a reload
+   (`references/export-and-test.md`, "Fast in-game loop").
 9. **Commit the .blend and its scripts** (`references/export-and-test.md`, "Save the source").
 
 **Wrong in game?** Run `scripts/mwm_vs_blend.py` on the export before opening the .blend, then render the

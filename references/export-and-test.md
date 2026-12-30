@@ -30,16 +30,23 @@ the Mods folder as soon as it is ready and tell the user to reload. If a copy fa
 and your copy would replace the build under test. Look for one before you copy (the repo's other branches and worktrees,
 other agent sessions); if you find one, or signs of one, ask the user first.
 
-**Fast in-game loop: Reload models, and when to restart** [HARD, owner]: for simple model and texture updates, no game restart is needed. In
-offline singleplayer open the admin Debug Draw menu (Alt+F11 on the owner's keys) and press "Reload
-models" or "Reload textures". Do a full game restart after changing subparts [owner: reload has failed
-to pick up subpart changes] or collision (`references/silent-failures.md`, "Collision shapes ignore rotation"), and after any dummy change to a model file the game
-has already loaded, even when the meshes changed too [HARD, game code]: "Reload models" reloads only the
-render side (meshes, materials, section names), while the game keeps each model's dummies, with their
-`highlight` names and conveyor points, until it closes; on PC a world reload keeps them too. A model under a
-new file name loads fresh. A reload that shows old dummies, or a highlight that stays dark, is stale data,
-not a model fault [owner, 2026-11-17: a corrected port highlight stayed dark after a reload and lit up after
-a full restart].
+**Fast in-game loop: name the smallest step that shows the change** [HARD, game code 1.211.019; owner, 2026-12-29, told
+to restart after a mesh and texture change: "stop telling me to do this when it isn't needed"]. Go through what this
+export changed, take the lowest row that applies, and tell the user only that step:
+
+| Changed | Step |
+|---|---|
+| Mesh, UVs, materials or LODs, in the main model or a subpart's own file | "Reload models" in the admin Debug Draw menu (offline singleplayer, Alt+F11 on the owner's keys). It has missed subpart changes [owner]; reload the world for those |
+| A texture under the same file name | "Reload textures" in the same menu; a world reload can keep the old one |
+| Block definitions, mod scripts, sounds, particles, or a model under a new file name | Reload the world |
+| Collision, dummies (highlights, conveyor points, muzzles), or a subpart added, moved or removed (its empty is a dummy), when the user is about to test that | Restart the game, or export under a new file name and reload the world |
+
+A mesh or texture change in the same export needs only the reload: tell the user to reload and check the look, and that
+the new highlight, muzzle or collision stays old until a restart, so they can save the restart for when they test it.
+
+Why the last row needs more: a world reload empties the renderer's models, but on PC the game keeps each model's dummies
+and collision until it closes. So old dummies, or a highlight that stays dark, after a reload are stale data, not a
+model fault [owner, 2026-11-17: a corrected port highlight lit up only after a restart].
 
 ## When something looks wrong in game
 

@@ -142,8 +142,8 @@ chamfered or cylindrical armored pods fit the design [SOFT, owner].
 - Newer vanilla blocks (1.211) mostly switch at 8 / 25 / 45 m on large grid, give big weapons four LODs, and give
   every build stage its own LODs: table in `block-scenes.md`, "Vanilla reference numbers".
 - Without a collision model the game makes a box from the bounding box. Construction (BS) models share the
-  main block's collision (`block-scenes.md`, "Collision"). Collision, subpart and dummy changes need a full game
-  restart; mesh and texture changes only a Debug Draw reload (`references/export-and-test.md`).
+  main block's collision (`block-scenes.md`, "Collision"). Which changes need a game restart and
+  which a reload: `references/export-and-test.md`, "Fast in-game loop".
 - `BS1..BS3` are construction stages (typically shells with less geometry). `Apply Construction` assigns
   the Construction material; `Cut and Solidify` makes the scaffold look [HARD]. Both were run: Cut and Solidify
   leaves zero-area UVs that need a re-unwrap, `Add Bevels` uses a hairline 2.5 mm width whatever you ask for,
