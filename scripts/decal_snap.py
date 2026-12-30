@@ -3,7 +3,8 @@
 SE stores each vertex as half floats times floor(max |x|, |y|, |z|) (`VRage.Import.PositionPacker`; the mwm
 "Vertices" tag is HalfVector4), so a vertex lands on a grid of about 1 mm per whole metre of its largest coordinate,
 along that axis: 3.9 mm at 4 m, 5.9 mm at 6 m. Model decals write no depth and draw only where they test in front of
-the surface, so a decal 1.5 mm up can round onto or behind it and vanish, or break into wedges.
+the surface, with a small pull toward the camera (references/decals.md, "Flush or a storage step off"), so a decal
+1.5 mm up can round behind it and vanish, or break into wedges.
 
 snap(collection) moves every decal vertex to the nearest stored grid point at least GMIN in front of every rounded
 surface under it, so the game's rounding leaves it where it was checked, then restores the shading normals the
@@ -12,9 +13,16 @@ triangle broken also looks for a surface along each of its faces' normals, not j
 edge those rays find different faces. Run it as the last step of a scripted build, in the pose that is exported,
 on the exported coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns,
 per object: triangles broken by rounding before, after, and triangles already under KEEP in the design itself
-(reported, not chased unless `lift=True`; a lifted fault counts in before and after too). Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`. It stops with
-an error when SEUT is not loaded or a material's library is missing: every technique would read empty, and the
-snap would find no decals and report nothing.
+(reported, not chased unless `lift=True`; a lifted fault counts in before and after too). It moves every decal in
+the collection, sound ones too, so to seat one decal by hand put the other objects' vertices back afterwards.
+
+GMIN in front means a whole grid step in front: 5.9 mm on a side 6 m out, where lines look like they float.
+snap(collection, flush=True) then lays the decals of faces looking sideways on the stored metal itself, as Keen's
+large platforms have most of theirs; a spot that would sink there keeps its snapped place.
+
+Load it as a text block (`bpy.data.texts[...].as_module()`) or with `exec`. It stops with an error when SEUT is
+not loaded or a material's library is missing: every technique would read empty, and the snap would find no decals and
+report nothing.
 """
 import bpy
 import numpy as np
@@ -23,6 +31,10 @@ from mathutils.bvhtree import BVHTree
 
 DEC = {"DECAL", "DECAL_NOPREMULT", "DECAL_CUTOUT"}
 GMIN, RAISE, UP, KEEP = 0.0006, 0.0005, 0.0025, 0.0003
+SIDEWAYS = 0.1      # flush: a face whose normal's z is under this looks sideways
+SINK = 0.0003       # flush: how far a laid face may dip; the game's decal depth bias hides that from 0.15 m on
+NOISE = 0.00003     # flush: float noise of a point on its stored plane, in metres
+LOW = 1.5           # flush: a point's height off the metal counts this much more than its distance from the built place
 BARY = ((.96, .02, .02), (.02, .96, .02), (.02, .02, .96), (1 / 3, 1 / 3, 1 / 3), (.5, .5, 0), (0, .5, .5), (.5, 0, .5))
 
 
@@ -103,9 +115,33 @@ def gaps(bvh, o, kind, rounded=True):
     return out
 
 
-def snap(col, passes=4, lift=False):
+def lay_flush(rb, o, kind, W0, groups):
+    """Move snap()'s sideways decal vertices onto the stored metal; returns the vertices laid."""
+    me = o.data; Mi = o.matrix_world.inverted_safe(); snapped = {}
+    for key, (_, idx, _, _, _, looks) in groups.items():
+        under = [h for h in (base(rb, p, n) for n, p in looks) if h is not None]
+        if not under or all(abs(n.z) >= SIDEWAYS for n, _ in looks):
+            continue
+        w = W0[min(idx)]; C = grid(w, 3); up = np.array([(C - H) @ nh for H, nh in under]); ok = (up >= -NOISE).all(0)
+        if ok.any():
+            c = Mi @ Vector(C[ok][np.argmin(np.linalg.norm(C[ok] - w, axis=1) + LOW * up[:, ok].mean(0))])
+            snapped[key] = [(i, me.vertices[i].co.copy()) for i in idx]
+            for i in idx:
+                me.vertices[i].co = c
+    while True:
+        me.update()
+        sunk = {i for v, g in gaps(rb, o, kind).values() if g is not None and g < -SINK for i in v}
+        back = [key for key, old in snapped.items() if any(i in sunk for i, _ in old)]
+        if not back:
+            return {i for old in snapped.values() for i, _ in old}
+        for i, co in (pair for key in back for pair in snapped.pop(key)):
+            me.vertices[i].co = co
+
+
+def snap(col, passes=4, lift=False, flush=False):
     """Snap every decal in col; returns {object: (broken by rounding before, after, design faults)}. With lift=True
-    the design faults are chased too: they stand off further until rounding leaves them clear."""
+    the design faults are chased too: they stand off further until rounding leaves them clear. With flush=True the
+    decals of sideways faces end on the metal."""
     rb, tb, dec = surfaces(col); report = {}
     for o, kind in dec:
         me = o.data; M = o.matrix_world; Mi = M.inverted_safe(); N = Mi.transposed().to_3x3()
@@ -117,16 +153,16 @@ def snap(col, passes=4, lift=False):
         groups = {}
         for p in me.polygons:
             if kind(p.material_index) in DEC:
-                n = (N @ p.normal).normalized()
+                n = (N @ p.normal).normalized(); mid = W0[list(p.vertices)].mean(0)
                 for i in p.vertices:
-                    g = groups.setdefault(tuple(np.round(W0[i] * 1e5).astype(np.int64)), [Vector(), set(), GMIN, [], False])
-                    g[0] += n; g[1].add(i)
+                    g = groups.setdefault(tuple(np.round(W0[i] * 1e5).astype(np.int64)), [Vector(), set(), GMIN, [], False, []])
+                    g[0] += n; g[1].add(i); g[5].append((n, W0[i] + (mid - W0[i]) * 0.02))   # just inside: a corner's ray can miss
                     if all(n.dot(m) < 0.98 for m in g[3]):
                         g[3].append(n)
         todo, left, moved = list(groups), [], False
         for _ in range(passes):
             for key in todo:
-                n, idx, need, fn, fold = groups[key]; w = W0[min(idx)]; c = pack(w[None])[0]
+                n, idx, need, fn, fold, _ = groups[key]; w = W0[min(idx)]; c = pack(w[None])[0]
                 hits = [h for h in (base(rb, w, m) for m in [n.normalized()] + (fn if fold else [])) if h is not None]
                 if hits:
                     # Clear every surface found; where no nearby grid point can, clear the one under the average.
@@ -153,6 +189,10 @@ def snap(col, passes=4, lift=False):
                     g[4] = True
                 else:
                     g[2] += RAISE
+        if flush and (laid := lay_flush(rb, o, kind, W0, groups)):
+            moved = True
+            left = [v for i, (v, g) in gaps(rb, o, kind).items()
+                    if g is not None and i not in skip and g < (-SINK if laid.intersection(v) else KEEP)]
         # The move tilts small faces by up to ~10 degrees; keep every corner's built normal so nothing shades in facets.
         # Only after a real move: re-setting unchanged custom normals drifts them a little on every rebuild.
         if moved:

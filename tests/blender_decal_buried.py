@@ -1,4 +1,5 @@
-"""decal_buried.buried() finds a decal under a raised face, and passes one on its surface, in a recess, or under glass.
+"""decal_buried.faults() finds a decal under a raised face and one a storage step off its surface, and passes one on its
+surface, in a recess, or under glass.
 
     blender -b --factory-startup --python tests/blender_decal_buried.py
 
@@ -46,10 +47,24 @@ CASES: dict[str, tuple[Model, int]] = {
     "30 mm below another part": (plate_with_decal().square("MESH", 0.0315, 0.5), 0),
 }
 
+# Decal height over a plate at 6.25 m, where the game's heights are 5.9 mm apart, or at 1.25 m, where they are 1.2 mm apart.
+STAND_OFF: dict[str, tuple[float, float, int]] = {
+    "flush 6 m out": (6.25195, 0.0, 0),
+    "a storage step off 6 m out": (6.25195, 0.00586, 2),
+    "two storage steps off 1 m out": (1.25, 0.0024, 0),
+    "modelled 4 mm off 1 m out": (1.25, 0.004, 2),
+}
+
 failed = False
 for name, (model, expected) in CASES.items():
-    found = decal_buried.buried(model.positions, model.parts)
+    found = decal_buried.faults(model.positions, model.parts).buried
     ok = len(found) == expected and all(abs(hit.depth - 0.0086) < 1e-4 for hit in found if "8.6" in name)
     failed |= not ok
     print("%-4s %s: %d found, %d expected" % ("ok" if ok else "FAIL", name, len(found), expected))
+for name, (plate, height, expected) in STAND_OFF.items():
+    model = Model().square("MESH", plate, 1.0).square("DECAL_CUTOUT", plate + height, 0.1)
+    found_floating = decal_buried.faults(model.positions, model.parts).floating
+    ok = len(found_floating) == expected and not any(hit.sideways for hit in found_floating)
+    failed |= not ok
+    print("%-4s %s: %d found, %d expected" % ("ok" if ok else "FAIL", name, len(found_floating), expected))
 sys.exit(1 if failed else 0)

@@ -40,7 +40,20 @@ written fastener plan, check text direction and obstruction with a render and a 
 Decal quads sit just off the surface (not coplanar) to avoid z-fighting: about 1.5 mm [owner: bolt decals at
 3-4 mm looked like they floated in game]. Measure every decal's gap with a ray cast before export
 (`references/bpy-recipes/decals.md`, "Decal offset"); past 2 m from the origin the game's vertex rounding sets the real gap
-(`references/silent-failures.md`, "The game rounds vertex positions"). See `references/materials-catalog/paint-decal-dlc.md` ("Decal families" and "DLC materials (W012)") for normals and DLC pitfalls.
+(`references/silent-failures.md`, "The game rounds vertex positions"), so judge it on the exported `.mwm`, not in the
+.blend ("Flush or a storage step off", below). See `references/materials-catalog/paint-decal-dlc.md` ("Decal families" and "DLC materials (W012)") for normals and DLC pitfalls.
+**Flush or a storage step off.** So that none sinks, the export's snap stands a decal at the next height the game can
+store over the metal: 2.9 mm off a side 3 m out, 5.9 mm at 6 m. On flat sides such lines look like they float [owner, in game]. A decal exactly
+on the stored metal still draws [HARD, `Shaders/Geometry/Passes/GBuffer/VertexStage.hlsli` adds 0.0001 to a decal's
+clip z; with the 0.05 m near plane and reversed depth that pulls it 2 mm toward the camera per metre of distance]. One
+under the metal vanishes up close and shows from afar: 1 mm under is hidden nearer than 0.5 m, seen straight on. Keen's
+`Structural_5_platform` lays its long lines and small rivets on the metal and stands its gusset outlines and larger vents one
+step off [HARD, `.mwm` read]. After an export, read the `DECALS OFF THE SURFACE` lines
+(`scripts/decal_buried.py`); if they count sideways faces of a flat-sided block, export that scene again with
+`scripts/export_scenes.py ... --flush` [HARD, run: 2,628 of a turret base's 2,846 sideways decal triangles stood 2.5 mm
+or more off, 18 with it]. Decals cast no shadow (the depth pass, below), so a "shadow" under a line is a gap.
+Decimation can shrink a LOD's bevel and leave its side metal one step in, so its lines float: level that metal after
+decimating [SOFT, one model].
 **Lay layered decals side by side, not stacked.** Model decals are drawn with a depth test but no depth write,
 and the depth pass skips them [HARD, `VRage.Render11` `MyGBufferRenderPass.InitPartForDecal` line 139,
 `DepthTestReadOnly` (`MyDepthStencilStateManager`: depth on, `DepthWriteMask.Zero`); `MyDepthRenderPass.GetDepthPartType`

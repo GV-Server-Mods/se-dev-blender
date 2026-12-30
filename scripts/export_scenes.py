@@ -1,9 +1,11 @@
 """Export SEUT scenes from a background Blender: build the export mesh in memory, check it, export, read it back.
 
-    blender -b <file>.blend --python export_scenes.py -- [scene ...] [--sbc none|update|new] [--mod <mod folder>]
+    blender -b <file>.blend --python export_scenes.py -- [scene ...] [--sbc none|update|new] [--mod <mod folder>] [--flush]
 
 Run it in a fresh Blender for every export, never in bg_worker.py, and only once pipeline.md stages 10 and 11 are
 done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled.
+--flush lays the decals on sideways faces flat on the metal (decal_snap.py), for flat sides about 3 m or more from the
+origin; look at the DECALS OFF THE SURFACE lines first. It applies to every scene of the run.
 --mod exports into another mod folder, for this run only. An export folder in another checkout (git worktree) of the
 .blend's own repository prints an EXPORT WARNING line and is still written to. The run stops while another export writes
 to the same folder, and on linked materials that are missing. Steps:
@@ -24,7 +26,8 @@ to the same folder, and on linked materials that are missing. Steps:
    mwm_dummies readback for every exported main `.mwm`, and sbc_emissive: a block whose model has `Emissive` or
    `Display` parts and whose SBC names no EmissiveColorPreset prints an EMISSIVE PRESET: FAULT line.
 6. decal_buried.report() on the exported files: DECALS UNDER A SURFACE: LOOK lines name decals more than 2.5 mm
-   under another surface, which the snap cannot see, with the last export's count beside them.
+   under another surface, which the snap cannot see, and DECALS OFF THE SURFACE: LOOK lines name decals standing a
+   whole storage step off the metal, with the last export's count beside them.
 7. mesh_faults.report() on the exported files: LOOK lines name faces seen from behind, slots you can see through and
    faces that partly share a plane, with the last export's counts beside them.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
@@ -288,14 +291,15 @@ if __name__ == "__main__":
         i = args.index("--mod")
         mod = args[i + 1]
         del args[i:i + 2]
-    todo = main_scenes(args)
+    flush = "--flush" in args
+    todo = main_scenes([a for a in args if a != "--flush"])
     if mod:
         redirect(todo, mod)
     folders = sorted({bpy.path.abspath(sc.seut.export_exportPath) for sc in todo})
     export_target.warn_other_checkouts(bpy.data.filepath, folders)
     check_materials()
     locks = [export_target.lock(d) for d in folders]       # held until Blender exits
-    export_prep.prepare()
+    export_prep.prepare(flush=flush)
     problems = {k: v for k, v in export_prep.check().items() if v}
     if problems:
         raise RuntimeError("EXPORT STOPPED, nothing written: %s" % {k: dict(list(v.items())[:8]) for k, v in problems.items()})

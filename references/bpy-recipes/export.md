@@ -34,7 +34,7 @@ materials.
 
 `scripts/export_scenes.py` is this recipe as a tool [HARD, SEUT 1.2.2-alpha.3, Blender 5.3, 2026-12-02: all 31
 models of a turret came out the same as the ones built the old way]:
-`blender -b <file>.blend --python <skill>/scripts/export_scenes.py -- [scene ...] [--sbc none|update|new]`. Run
+`blender -b <file>.blend --python <skill>/scripts/export_scenes.py -- [scene ...] [--sbc none|update|new] [--flush]`. Run
 each export in its own fresh background Blender, never in a kept-open check worker (`scripts/bg_worker.py`): an
 SEUT error popup crashes a background Blender (`ui::popup_menu_end`), so the tool swaps SEUT's popup for a print
 (`SEUT_POPUP` lines), and its in-memory export mesh must never be saved. The worker can stay open meanwhile.

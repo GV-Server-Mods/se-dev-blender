@@ -54,9 +54,10 @@ fix, before the first export. Tags as in SKILL.md.
 - **The game rounds vertex positions, about 1 mm per whole metre from the model origin** [HARD,
   `VRage.Import.PositionPacker`; an exported `.mwm` matched it exactly]. Each vertex is stored as half floats times
   floor(max |x|, |y|, |z|), so 4 m out it lands on a 3.9 mm grid along its largest axis, 6 m out on 5.9 mm. A decal
-  1.5 mm off a surface there rounds onto or behind it and vanishes or breaks into wedges [owner, in game]. On a model
+  1.5 mm off a surface there can round behind it and vanish up close or break into wedges [owner, in game]. On a model
   that reaches past 2 m, `scripts/export_scenes.py` runs `scripts/decal_snap.py` last, in memory, on Main, every
-  LOD and every build stage. `references/bpy-recipes/decals.md`, "Decal offset". A turret split into subpart
+  LOD and every build stage. `references/bpy-recipes/decals.md`, "Decal offset". That puts decals up to a whole step
+  off, which reads as floating on flat sides: `references/decals.md`, "Flush or a storage step off". A turret split into subpart
   scenes gets its own grid per subpart origin: put the origin near the decals,
   `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
   **Solid faces need a full grid step between them too** [HARD, same code; measured on a 17.5 m block]: two
@@ -66,6 +67,13 @@ fix, before the first export. Tags as in SKILL.md.
   step. Pairs 2.2 mm apart came out 1.0 to 1.5 mm apart at 1.5 m, 148 of 194 on one model [HARD, measured in the `.mwm`]. A decal that crosses the edge of a raised
   face goes one step above the decals lying wholly on it. Separating every pair by one step cut that block's
   overlapping faces from 272 to 31, and its platform's from 498 to 0.
+  **A narrow bevel far out dents where a trim or boolean put a point part of the way across it** [HARD, computed with
+  the game's packing: up to 4.1 mm on a 14 mm bevel at 6.25 m, 2.1 mm at 3.2 m], and the dent renders as dark streaks
+  [SOFT, one model]. Move such points onto the bevel's edges and drop the triangle that collapses. Two more causes of
+  streaks there: tilted corner normals, which `scripts/shading_check.py` skips on faces of 0.01 m² or less [HARD], so
+  give the bevel its own flat normals; and UVs far from 0, which are half floats too [HARD]: at U 2.87 they step by
+  0.002, about 3 steps across 14 mm at 0.40 UV per metre, so shift the island near 0. When a script moves vertices, copy
+  `corner_normals` first: custom normals follow the moved faces [HARD, run].
 - **Shade curved parts smooth and bevel hard edges** [HARD, owner saw faceted cylinders]:
   `bpy.ops.object.shade_smooth_by_angle(angle=math.radians(30))` on every part. `references/modeling-rules.md`.
   Beside kitbashed vanilla parts, rebuild the normals by Keen's measured rule: `references/bpy-recipes/bevels-shading.md`,

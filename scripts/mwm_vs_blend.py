@@ -1,10 +1,10 @@
 """Faces the exported .mwm files lack: each SEUT scene's Main and LOD1..3 against <scene name>[_LODn].mwm.
 
-    blender -b <file>.blend --python mwm_vs_blend.py -- <export folder> [Main tolerance m, 0.004] [LOD tolerance m, 0.004]
+    blender -b <file>.blend --python mwm_vs_blend.py -- <export folder> [Main tolerance m, 0.004] [LOD tolerance m, 0.004] [--flush]
 
 A face is flagged when a triangle centre of it lies farther than the tolerance from every .mwm triangle. Run on its
 own, it first builds the export mesh in memory (export_prep.prepare(): triangles, degenerate faces, decal snap), so
-it compares what export_scenes.py exported, then reverts the file. export_scenes.py calls compare() after every
+it compares what export_scenes.py exported (give --flush if that run had it), then reverts the file. export_scenes.py calls compare() after every
 export. Run it first whenever something looks wrong in game: the .blend can look right while the export lost faces.
 Main scenes and subparts are read in their own axes (compare()). Read in subpart axes, a turret base's LODs had
 shown 195 faces about 1 cm off and another base's keypad 199 faces 3 cm off, all present; in the right axes both
@@ -92,7 +92,8 @@ if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:]
     sys.modules.pop("export_prep", None)
     import export_prep  # noqa: E402
-    export_prep.prepare(log=lambda s: None)
+    export_prep.prepare(log=lambda s: None, flush="--flush" in argv)
+    argv = [a for a in argv if a != "--flush"]
     try:
         compare(argv[0], *(float(a) for a in argv[1:3]))
     finally:

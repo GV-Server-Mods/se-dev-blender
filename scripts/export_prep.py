@@ -3,7 +3,7 @@ game's vertex grid, then checked. The .blend on disk keeps its faces as modelled
 snap is never out of date. Blender 4.1 or later, with SEUT loaded.
 
     sys.path.insert(0, r"<skill>/scripts"); import export_prep
-    export_prep.prepare()            # changes the meshes in memory
+    export_prep.prepare()            # changes the meshes in memory; flush=True lays sideways decals on the metal
     problems = export_prep.check()   # {check: findings}; all empty means ready to export
 
 Never save after prepare(): quit without saving, or revert (bpy.ops.wm.revert_mainfile()). export_scenes.py and
@@ -59,7 +59,7 @@ def decals_with_modifiers(ns):
             if o.type == "MESH" and o.modifiers and any(ns["tech"](m) in ns["DEC"] for m in o.data.materials)}
 
 
-def prepare(log=print):
+def prepare(log=print, flush=False):
     """Shading/geometry scan (before triangulation writes custom normals), then triangles, degenerates, decal snap. -> {step: summary}."""
     global _LAST_SHADING, _LAST_MAIN_DECAL_FAULTS
     out = {}
@@ -85,7 +85,7 @@ def prepare(log=print):
         sc.view_layers[0].update()
         with bpy.context.temp_override(window=win, scene=sc, view_layer=sc.view_layers[0]):
             # One call: a second one starts again from no lift and counts design faults on rounded vertices.
-            rep = ns["snap"](c, passes=SNAP_PASSES)
+            rep = ns["snap"](c, passes=SNAP_PASSES, flush=flush)
         fixed, left = sum(v[0] for v in rep.values()), sum(v[1] for v in rep.values())
         design = sum(v[2] for v in rep.values())
         if fixed or left or design:

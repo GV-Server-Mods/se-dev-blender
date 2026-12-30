@@ -1,5 +1,5 @@
-"""export_prep: thin decals leave no degenerate face after the snap, large ones and folded seams come out clean, a decal
-object with a modifier, a file with nothing to export and a material with all its UVs at one point are reported.
+"""export_prep: thin decals leave no degenerate face after the snap, large ones and folded seams come out clean, seams
+round a block's side 6 m out stand a storage step off, or lie on the metal with flush=True, a decal object with a modifier, a file with nothing to export and a material with all its UVs at one point are reported.
 
     blender -b --factory-startup --python tests/blender_export_prep.py
 
@@ -8,8 +8,10 @@ Exits 1 on a failure. Not collected by unittest discovery: it needs bpy.
 import os
 import random
 import sys
+from typing import Callable
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -116,6 +118,36 @@ def seams_over_a_chamfer(seed: int) -> None:
     add_decals(main, laid, faces)
 
 
+def seams_round_a_block(bend: str) -> bpy.types.Object:
+    """Seams from a side 6.25 m out over a 14 mm bevel, round the block's corner or over its rim onto the top."""
+    end = 6.25 if bend == "corner" else 1.25
+    place: Callable[[float, float, float], Vector] = (
+        (lambda x, other, along: Vector((x, other, along))) if bend == "corner" else
+        (lambda x, other, along: Vector((x, along, other))))
+    main, bevel, tilt = fake_seut.new_main(), 0.014, 0.4142
+    body = [(6.25, end - 1), (6.25, end - bevel), (6.25 - bevel, end), (5.25, end)]
+    add_body(main, [place(x, z, y) for y in (-1, 1) for x, z in body], grid_faces(3, 1))
+    line = [(6.25 + GAP, end - 0.5), (6.25 + GAP, end - bevel + GAP * tilt), (6.25 - bevel + GAP * tilt, end + GAP), (5.75, end + GAP)]
+    along = [y for i in range(6) for y in (-0.9 + 0.3 * i, -0.87 + 0.3 * i)]
+    faces = [tuple(8 * i + k for k in quad) for i in range(6) for quad in grid_faces(3, 1)]
+    seams = add_decals(main, [place(x, z, y) for y in along for x, z in line], faces)
+    for ob in main.objects:
+        if ob.data.polygons[0].normal.x < 0:
+            ob.data.flip_normals()
+    return seams
+
+
+def side_gaps(bend: str, flush: bool) -> tuple[list[float], dict]:
+    """Each stored seam corner's height over the block's side in mm once prepared, and the snap faults."""
+    seams = seams_round_a_block(bend)
+    side = export_prep._snap_ns()["pack"](np.array([[6.25, 0, 0]]))[0][0]
+    bpy.context.view_layer.update()
+    export_prep.prepare(quiet, flush=flush)
+    stored = export_prep._snap_ns()["pack"](np.array([v.co for v in seams.data.vertices]))
+    on_side = {i for p in seams.data.polygons if p.normal.x > 0.95 for i in p.vertices}
+    return [float(stored[i][0] - side) * 1000 for i in sorted(on_side)], export_prep.check()[SNAP_FAULTS]
+
+
 def collapsed_uvs(whole_material: bool) -> None:
     """A plate whose first face has all its UVs at one point, alone in its material or beside the other faces."""
     main = fake_seut.new_main()
@@ -150,6 +182,11 @@ def main() -> int:
     seams_over_a_chamfer(FOLD_SEED)
     if found := prepared()[SNAP_FAULTS]:
         failures.append("seams over a chamfer: %s" % found)
+    # The plain snap fails on the corner's narrow bevel, so only the rim shows its storage step.
+    for bend, flush, wanted in (("rim", False, 5.86), ("rim", True, 0.0), ("corner", True, 0.0)):
+        found_gaps, faults = side_gaps(bend, flush)
+        if faults or not found_gaps or any(abs(gap - wanted) > 0.01 for gap in found_gaps):
+            failures.append("side seams, %s, flush %s: %s, gaps %s mm" % (bend, flush, faults, sorted(set(found_gaps))))
     large_decals(0).modifiers.new("Bevel", "BEVEL")
     if list(prepared()[UNSNAPPED].values()) != [["Bevel"]]:
         failures.append("a decal object with a modifier must be reported")

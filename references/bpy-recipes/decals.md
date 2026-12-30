@@ -62,7 +62,7 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     `references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes", step 9.
   - Apply every modifier on a decal object before the export: the snap leaves such an object out, so its decals sink
     in game. `export_scenes.py` stops and names it [HARD, run].
-  - What the snap costs: the gap becomes 0.6 mm up to one grid step (up to 6 mm at 6 m), and vertices shift
+  - What the snap costs: the gap becomes 0.6 mm up to one grid step (up to 6 mm at 6 m; `flush=True` lays sideways faces on the metal), and vertices shift
     sideways about as much as the game's own rounding (1.4 mm against 1.25 mm on a window 4.6 m out), so a round
     decal there shows a slight wobble either way. It records each corner's normal first and restores it as custom
     split normals, since the move tilts small faces by up to 10 degrees.
@@ -81,7 +81,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     surface, not the modelled one. To compare a later edit, count gaps after rounding (`gaps(rb, ...)`).
     `snap(col, lift=True)` chases the design faults as well, standing them off like any broken triangle [HARD, run
     2026-11-29: it cleared the 8 left on a 7.5 m plate and its last build stage]; use it once the faults are known
-    to be shallow wraps, not a decal under another part.
+    to be shallow wraps, not a decal under another part. Run live on a whole collection, `snap()` also moves decals that
+    were sound, with or without `lift`, and can break them: one object went from 0 broken triangles to 4 [HARD, run]. To
+    seat one decal, put the other objects' vertices back afterwards; the export snaps them itself.
   - **Decals an edit has covered** [HARD, measured on exported `.mwm` files; owner, 2026-12-20: "a few seams on
     the cone disappear under the surface when I get close"]: the snap and its gap count look down from 2.5 mm
     above a decal, so a face raised further than that over it goes unseen: the ray starts below that face and
