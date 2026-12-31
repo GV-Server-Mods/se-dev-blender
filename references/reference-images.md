@@ -142,6 +142,20 @@ Measure it instead:
   image with its full path, and keep every shown file in place under its name: chats that fold tool steps
   when a reply ends (Orca) hide pictures opened only with a file-read tool.
 
+## 6. Show a shape choice in the game's light [owner, one wheel]
+
+Studio light oversells soft shapes. A wheel barrel approved from a spotlit AgX High Contrast render read "really flat and
+boring" in game; in light matched to the user's screenshot the same mesh looked just as flat. So for any render the user
+judges or picks a shape from:
+
+- **Use daylight, twice:** once with the sun about 35 degrees up and once overhead. Settings that agreed with a daylight
+  screenshot [SOFT, one match]: view transform Standard, exposure 0.2, a sun of strength 2.9 at 36 degrees, a plain pale
+  sky at 0.95. Icons keep their own light (`references/bpy-recipes/icons.md`).
+- **With a screenshot of the part in game, match that first:** set the camera from it, render the current model beside
+  it, and change the light until the two agree. Only then render the options.
+- **Offer shapes that read there:** a change of angle that catches the sun or drops into shade (a step, a bevel). A long
+  gentle curve doesn't.
+
 ## When a generator is tempting
 
 An image-to-3D mesh is a shape reference to model over at most, never the final mesh. Why, and asking before

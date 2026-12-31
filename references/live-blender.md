@@ -31,7 +31,8 @@ checkable steps and leave the scene tidy.
    `scripts/views.py` [HARD on Blender 5.3, live and background; SOFT on 4.x, written for it] tiles the
    views into one small PNG: `graze` (the low-angle view below), `camera` or any direction; solid, material,
    wireframe, xray or rendered shading; `center` with `distance` for close-ups.
-   Compare with the reference, fix the largest difference first.
+   Compare with the reference, fix the largest difference first. A render the user judges a shape from uses daylight like
+   the game's: `references/reference-images.md`, "6. Show a shape choice in the game's light".
    For milestone and critic reviews, include a **low-angle / mount-face grazing view** (catches floating, sunken
    or overhanging parts) and a **wireframe shot** (catches intersecting geometry) alongside the 3/4 and close-up
    views (`design-detailing.md`, `measured-modelling.md`).
