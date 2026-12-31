@@ -82,6 +82,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   - Lock every vertex of a shell face that a kept decal lies on (decal points within about 1 cm): put the free
     vertices in a vertex group, set the modifier's `vertex_group` and `vertex_group_factor` 1000. Otherwise the
     shell moves under its decals and they float or sink.
+  - Lock the faces round a dip or notch in a long edge the same way [SOFT, one turret deck]: collapsing pulled the edge
+    away from a 24 mm dip and opened a dark crack along the whole side from LOD2 on. Locking every vertex of the edge's
+    faces within about 9 cm of the dip cured it for 34 to 49 more triangles a level.
   - Thin frames break first: a port frame lost its crossbars at a ratio of 0.2 and folded into a V at 0.06. Give
     such parts their own, higher ratio.
   - A mesh split at every UV seam (Keen's kitbashed shells: 12,119 vertices for 8,674 triangles) bends its braces
@@ -92,7 +95,9 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   - New long edges blend two big panels' shading. Read each new corner's normal from the full mesh a few cm inside
     the corner (ray cast along the normal, then nearest point, then the barycentric blend of that triangle's corner
     normals), and fall back to a computed normal where nothing lies under it. It cures shading, not folded geometry:
-    check which of the two a wedge is before fixing it.
+    check which of the two a wedge is before fixing it. On a face narrower than those few cm, such as the strips beside
+    a notch, the reading lands on the next face: a face the decimation kept whole keeps its own normals [SOFT, same
+    deck].
   - Score each switch from 8 azimuths x 2 elevations at the game's draw size (`block-scenes.md`, LODs) with
     `scripts/lod_switch.py`, in a background Blender. A worst view of 12.8% changed pixels at 300 m came down to 1.4%
     once the frames and the split mesh kept their own ratios. Score with Workbench's object outline and cavity off
