@@ -27,11 +27,9 @@ block the Scratched variant shows scratched edges, and paint does not cover them
 about 35% of `PaintedMetalScratchedColorable_cm`'s texels have metalness 0.7 or more (75th percentile 0.965), so the
 metalness rule in `references/materials-catalog.md`, "Reading the ADD texture", leaves those scratches bare metal, while the clean `PaintedMetalColorable_cm` sits at 0.40. Paint
 also keeps the colour map's brightness, and the scratched map varies about three times as much (std 0.026 against
-0.009). Its 100% paint share in the measured table (`references/materials-catalog.md`) is the flat 4 x 4 ADD alone. Pick it for that look; to match a vanilla
-part, use the clean material.
-One in-game look showed no wear on a paintable part [owner, `references/bpy-recipes/bevels-shading.md`, "Edge-only wear"]; that part may have
-carried the clean material SEUT's importer swaps in for Scratched names [SOFT]. Before changing edge-wear advice,
-give the user an in-game test with a part freshly linked to SEUT's `PaintedMetalScratched_Colorable`.
+0.009). Its 100% paint share in the measured table (`references/materials-catalog.md`) is the flat 4 x 4 ADD alone. The owner saw the bare
+scratches in game on a painted wheel rim and took them for a mistake, so use the clean material unless the user asks for
+wear (`references/design-detailing.md`, "Edge wear only when the user asks").
 
 Paint keeps a colour map's brightness: in game, in sRGB HSV, the painted value is the colour map's value plus the
 paint's full value offset less 0.1, and the saturation is the paint's saturation offset plus 0.8 [HARD, `ColorizeGray` in

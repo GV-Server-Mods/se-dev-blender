@@ -157,15 +157,15 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   Then `use_smooth = True` on every face and `me.normals_split_custom_set()`, after the last Bevel or Weighted
   Normal modifier is applied (both replace custom normals, above). A rerun changes nothing. Afterwards seams over
   15 degrees remained only on tiny faces (small chamfers where two trims meet) and in the vanilla model itself.
-- **Edge-only wear:** `md = ob.modifiers.new('bev','BEVEL'); md.material = 1`, then give the mesh the slots
+- **Edge-only wear**, only when the user asks for wear (`references/design-detailing.md`, "Edge wear only when the user asks"):
+  `md = ob.modifiers.new('bev','BEVEL'); md.material = 1`, then give the mesh the slots
   `[PaintedMetal_Darker, PaintedMetalScratched_Darker]` so only the bevel faces get scratches. For meshes that
   are already bevelled, set `material_index = 1` on faces where `area / longest edge < 0.03`.
-  On paintable surfaces, use unpainted worn edges (`*Scratched_Darker` / `_VeryDark`) or no wear for now. By the
-  game's shader the scratches of `PaintedMetalScratched_Colorable` show through paint [HARD, shader and textures
-  read]: its ADD is flat (colour mask 1 everywhere), but paint is also cut by metalness, scaled down above 0.4 and
-  to zero at 0.7 unless an armor skin sets `MetalnessColorable`, and about 35% of the texels in SEUT's scratched
-  colour map sit at 0.7 or more, so those scratches stay bare metal. The owner saw no wear in game on such a part
-  [owner], perhaps because it carried the clean textures that SEUT's importer or Keen's library swap in for
-  Scratched names (`vanilla-materials.md`, "Where Keen's SDK library differs from SEUT's"). In-game test before relying on
-  painted wear: link a fresh part to SEUT's library `PaintedMetalScratched_Colorable`, export, paint the block a
-  light colour in game and look for bare metal along the edges.
+  On painted metal, `PaintedMetalScratched_Colorable` shows bare metal through the paint [HARD, shader and textures read;
+  owner saw it in game on 17 mm bevel strips]: its ADD is flat (colour mask 1 everywhere), but paint is also cut by
+  metalness, scaled down above 0.4 and to zero at 0.7 unless an armor skin sets `MetalnessColorable`, and about 35% of
+  the texels in SEUT's scratched colour map sit at 0.7 or more. A part that shows no wear probably carries the clean
+  textures that SEUT's importer or Keen's library swap in for Scratched names (`vanilla-materials.md`, "Where Keen's SDK
+  library differs from SEUT's").
+  Taking such strips out again: a script that finds bevels by their Scratched material stops finding them, and the flat
+  faces beside them go soft. Mark bevel faces with their own flag (a bmesh int layer) instead.

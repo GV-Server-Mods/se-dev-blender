@@ -28,7 +28,8 @@ down above metalness 0.4 (the `_cm` alpha) and to zero at 0.7, unless an armor s
 
 1. Surface detail (lines, vents, stripes, labels, buttons): decal first (`PanelingColorable`, `Atlas*`,
    `ButtonsAtlas_*`, `TextAtlas`).
-2. Main body: a Colorable tiling material (`PaintedMetal_Colorable`, or the Scratched / Glossy variant).
+2. Main body: a Colorable tiling material (`PaintedMetal_Colorable`, or the Glossy variant; Scratched only when the user
+   asks for wear).
 3. Fixed-colour accents: `*_Darker`, `*_VeryDark`, `*_Yellow`, `*_Chrome` of the same atlas.
    For a hole that must read as black, use `CockpitScreen_01`: its colour averages 1 of 255 and it has no metal, while
    `*_VeryDark` (63, half metal) shows as grey metal [HARD, textures read; owner: not dark enough].

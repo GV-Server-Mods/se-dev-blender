@@ -70,9 +70,6 @@ Other owner sightings are tagged [owner] where they are used.
   in game.
 - The large twin-barrel turret: its planning, roof-part and shading notes come from Blender work, and the turret
   has not been loaded in game.
-- Paint over scratched metal: the source says scratches with metalness 0.7 or more stay bare under paint
-  (`references/materials-catalog/paint-decal-dlc.md`, "Paintable (colorable) families"); the owner's no-wear sighting may come from the clean material SEUT's importer swaps in.
-  Re-test with a part freshly linked to SEUT's `PaintedMetalScratched_Colorable`.
 - The structural platform conveyor's model was not found, so its dummies are unchecked.
 - Atlas region names: every atlas was re-catalogued at full resolution and its boxes and groupings checked against
   owner markup, but the piece names were read by eye; the X-panel triangle depths come from edge steepness in the

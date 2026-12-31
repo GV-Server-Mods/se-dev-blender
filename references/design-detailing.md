@@ -172,13 +172,12 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   Lay the longest rows first; trim a later row to its clear stretches and re-space each stretch evenly instead of
   dropping single bolts, and skip a stretch shorter than two insets. Line up the two rows of a seam, and parallel
   rows on one plate, so the bolts pair across the joint.
-- **Edge wear**: for wear on the edges only, keep the clean material on faces and put the `*Scratched*` sibling
-  on bevel strips (`references/bpy-recipes/bevels-shading.md`, "Edge-only wear"). On a paintable `*_Colorable` part the scratches stay bare
-  metal through the paint, because the game cuts paint on high-metalness texels [HARD, shader and textures read;
-  `references/materials-catalog/paint-decal-dlc.md`, "Paintable (colorable) families"]. One in-game look showed no wear [owner], so put edge
-  wear in the user's in-game test steps.
-  How much wear, and where, is a matter of taste: ask before putting it over whole faces or along the block's
-  main outline.
+- **Edge wear only when the user asks** [owner, in game: "a bunch of thin scratched metal edges all over the rim and I
+  don't know why they are there"]: a bevel strip takes the material of the face beside it. `*Scratched*` strips stay bare
+  metal through paint (`references/materials-catalog/paint-decal-dlc.md`, "Paintable (colorable) families") and look like
+  a mistake beside vanilla blocks, whose Scratched names carry clean textures. Tire lugs are the exception
+  (`references/keen-style/materials.md`, "Tires and wheel prints"). When the user wants wear, ask how much and where,
+  then follow `references/bpy-recipes/bevels-shading.md`, "Edge-only wear".
 - **Panel seams as decals**, not 3D grooves, with mitred T-joins and pointed ends; give the tip vertex its own U
   or the groove shades flipped (`references/atlas-regions/seams.md`, "Joins and ends"). Seams must sit on surface: check each seam
   vertex with a short ray cast against the face behind it, and route seams round recesses and pockets, since a
