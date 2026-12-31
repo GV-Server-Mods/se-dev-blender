@@ -93,15 +93,27 @@ Shares in this table count every face, hidden ones included.
 
 ### Tires and wheel prints
 
-- **Keen's large tires** [HARD, `WheelSuspension3x3.mwm` and `WheelSuspension5x5.mwm` measured]: lug tops and
-  sidewall `RubberWheels`, groove walls `RubberDry`, and a 45-degree bevel in `RubberWheelsScratched` on every lug
-  edge, 39 to 53 mm wide (median 47 on the 3x3, 48 on the 5x5). The 3x3 suspension with its wheel has about 13,500
-  triangles, LODs at 5, 60 and 120 m; the offroad 3x3 has 27,000 in its rubber alone. A smooth bevel that wide fails
-  the shading check (`references/bpy-recipes/bevels-shading.md`, "Shading check"); about 39 mm passes.
+- **Keen's large tires** [HARD, the large-grid `WheelSuspension*.mwm` measured]: lug tops and sidewall
+  `RubberWheels`, groove walls `RubberDry`, and a 45-degree bevel in `RubberWheelsScratched` on every lug edge, the foot
+  where the lug meets the groove included (about as wide as the top one). Median width 23 mm on the 1x1, 34 on the 2x2,
+  52 on the 3x3 (mostly 38 to 57) and 50 on the 5x5. A smooth bevel that wide fails the shading check
+  (`references/bpy-recipes/bevels-shading.md`, "Shading check"); about 39 mm passes.
+- **Offroad wheels use one rubber** [HARD, `WheelSuspension*_Racing.mwm` measured]: `RubberWheels` on the whole tire,
+  bevels included; plain `Rubber` only inside the rim.
+- **Triangles, suspension with its wheel, main model then LOD1 to LOD3** [HARD, measured]: 3x3 13,500 / 5,700 / 1,500 /
+  360, 5x5 19,900 / 8,000 / 2,300 / 370, offroad 3x3 44,600 / 21,700 / 11,500 / 4,300, offroad 5x5 86,200 / 44,200 /
+  25,700 / 7,400. The 3x3's LODs start at 5, 60 and 120 m.
+- **A modded wheel needs no motion model** [HARD, `MyFakes.WHEEL_ALTERNATIVE_MODELS_ENABLED` is false and
+  `MyWheel.SwapModelLogic` returns on it, 1.211]: `Data/WheelModels.sbc` names a blurred `*_Motion1.mwm` per wheel for
+  high spin, but the game never swaps to it.
 - **Rubber textures show a line where they repeat** [HARD, measured on the 4096 px files]: across the wrap,
   `RubberWheels`, `RubberDry` and `RubberWheelsScratched` jump about three times as much in brightness as between two
   rows inside. Keep whole-number UV lines off a tire's centre line and other places players look at, and give each part
   that fits inside one tile its own offset. Keen's own 3x3 has the line down its tread.
+- **Hide the change from `RubberDry` to `RubberWheels` on a row where they match** [HARD, `_cm` files compared]: at V 0.03
+  to 0.06 the two differ by 0.3 of 255 on average, at 0.31 to 0.36 by 0.6, and in most other rows by 1 to 7. V counts from
+  the top of the picture here; Blender counts from the bottom. `RubberWheels` is lightest at V 0.375 to 0.56, 24% above
+  `RubberDry`'s average, so lug tops mapped there stand out from the grooves.
 - **Wheel print decals: keep `MinSize` x `Spacing` between 1 and about 1.3** [HARD, `MyWheel.cs` `CheckTrail`,
   `ProcessTrails`, `AddTrails`]. The game reads that product as the distance between prints squared. After a skip
   (a jump, a bump) it steps on by the product instead of its root: above 1.3 prints land where nobody drove, and
