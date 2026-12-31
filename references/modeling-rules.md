@@ -119,6 +119,11 @@ chamfered or cylindrical armored pods fit the design [SOFT, owner].
 - Subparts only get collision if vanilla blocks of that type have it on subparts too. Door subparts all need
   it (`doors-subparts.md`).
 - An external `.hkt` file set on the collection overrides objects and errors if objects also exist (E055).
+- **A wheel's own collision decides whether it can be placed** [HARD, `MyMotorSuspension.CanPlaceRotor`]: the game tests
+  the wheel model's first collision shape against the vehicle and other grids before it attaches the wheel. When it
+  overlaps too much, no wheel appears and only the player placing it sees a short "wheel not placed" notice. So size
+  the shape to the wheel, on a scaled copy of a model too (the small-grid version), and test with wheels on both sides
+  of a vehicle: with too big a ball the first wheel attached and the second didn't [HARD, run].
 
 ## LODs and build stages
 
