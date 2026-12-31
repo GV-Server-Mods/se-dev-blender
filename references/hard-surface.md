@@ -80,6 +80,15 @@ bm.free()
   corner and covers it [HARD, owner saw it as a "texture error" on a glow slot]. Zip by each loop's angle on its
   own half-width and half-height, `atan2((z - zc) / hz, x / hx)`, and check that no ring face covers a point inside
   the hole.
+- Triangulating an outline with holes: `mathutils.geometry.delaunay_2d_cdt` fills the holes with output type 0 or 1, and
+  types 4 and 5 give the wrong area, when the outlines go in as faces [HARD, run on Blender 5.3; one model's two holes
+  came out filled with type 3 as well]. The shading check passes a filled hole. Pass every outline as edges with output
+  type 0, then keep the triangles whose centre is inside by an odd-even count over all the edges.
+- Cutting faces along a UV line (where a texture repeats or folds): a line that passes 1 to 2 mm from a corner leaves a
+  hair-thin piece, which the game's vertex rounding (`silent-failures.md`, "The game rounds vertex positions") collapses,
+  and its long neighbours no longer share an edge: four see-through cracks, 3.8 m in all, about 8.7 m from
+  the model origin [HARD, measured in the `.mwm`]. Count a corner within about 2 mm of the line as on it and cut nothing there.
+  `scripts/export_scenes.py` lists the cracks as `SEE-THROUGH GAPS` but still writes the model.
 - Decals draped across several faces (projected along one direction onto each face, cut where faces meet, offset
   along the mitred normal at the creases): a piece under about 1 mm² where a cut meets a mitre folds, because its
   crease point moves off both faces, and its tangent frame flips [HARD, measured]. Delete such slivers after building;
