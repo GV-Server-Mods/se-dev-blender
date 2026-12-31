@@ -1,9 +1,7 @@
 # Designing and detailing a block
 
 How to take any detailed block (machinery, functional block, turret, prop) from an idea to a model that reads
-like Space Engineers. Built from community ship-building advice, what vanilla parts do, and a long build of a
-large turret with an owner reviewing every pass. Turret-only points are in `turret-design.md`. Tags as in
-SKILL.md.
+like Space Engineers. Turret-only points are in `turret-design.md`. Tags as in SKILL.md.
 
 ## Contents
 - Workflow
@@ -26,8 +24,7 @@ layers, part sizes, line, bolt and sign sizes and spacing) are in `keen-style.md
    part moves with, if any), materials per part, limits, and open questions. Add where they apply: the
    replacement contract (next section), kitbash candidates, a decal table per surface for large and small
    features with each piece of geometry kept and why (`references/decals.md`), and the review
-   checkpoints (step 2). Concept art and notes disagree more often than they look; settling that on paper is far
-   cheaper than in a model.
+   checkpoints (step 2). Settle there where concept art and notes disagree.
 2. **Review checkpoints and a build log** [owner: check progress often]. List the checkpoints in the doc, each
    with a user sign-off: blockout, kitbash, each part group, each decal group (contact sheet first), the
    split, LODs and stages, the icon. Render each at the concept art's angle, the owner's reference angle and
@@ -41,24 +38,20 @@ layers, part sizes, line, bolt and sign sizes and spacing) are in `keen-style.md
    **Sketch a layout over a render before building it** [owner: "doing that sketch for me is super helpful"].
    When a request reads a layout off a reference (panel seams, plate breaks, decal or stripe positions, cut-outs)
    and your reading involves choices, draw it as coloured lines over the last orthographic checkpoint render,
-   with a notes column in a margin (positions, sizes, what goes away), and show it before you build. It costs one
-   Pillow image against a build and rework round.
+   with a notes column in a margin (positions, sizes, what goes away), and show it before you build.
    Project from the model's numbers, not by eye: an ortho render maps a point to the image centre plus its offset
    from the camera target along the camera's right and up axes, times pixels per metre (longer image side over
    `ortho_scale`); a point on a cylinder wall of radius R at azimuth θ from the camera's right axis lands
    R·cos θ right of the axis. Use the same camera as the checkpoint orthos so the sketch and the next render
    line up. Before drawing, check one known part (a dome, a mast) lands where the render shows it: a camera aimed
-   straight down with `to_track_quat('-Z', 'Y')` came out turned 180 degrees [HARD, seen], and a sketch drawn
-   the wrong way round put each cut-out on the other part. Where the reference leaves a real choice (two parts
-   in the way of a plate ring, say), draw two or three versions side by side and let the user pick one
-   [owner: picked one of two layouts after turning down a single uneven one].
+   straight down with `to_track_quat('-Z', 'Y')` came out turned 180 degrees [HARD, seen].
+   Where the reference leaves a real choice (two parts in the way of a plate ring, say), draw two or three versions
+   side by side and let the user pick one [owner].
    Skip it when nothing is open to choice (a size the user stated).
 3. **Silhouette first: blockout, then iterate proportions only.** Plain shapes at the doc's sizes, rendered at
-   the concept art's angle and as an orthographic side view. Expect several rounds (one turret's took
-   seven). Do not detail until the user signs off the silhouette.
+   the concept art's angle and as an orthographic side view. Expect several rounds. Do not detail until the user signs off the silhouette.
 4. **Kitbash check, honestly.** Look for a vanilla part first (`kitbash.md`), but compare its proportions with
-   the concept: a vanilla gatling barrel was too short and stubby for a long-barrelled concept, so custom
-   barrels were right.
+   the concept (a vanilla gatling barrel was too stubby for a long-barrelled one).
 5. **If anything moves, detail in one scene and split at the end.** Tag every object with the part it moves
    with (a custom property) so the split is mechanical, and keep pivots and dummies as plain marker empties
    until then (`references/weapons-turrets/vanilla-and-splitting.md`, "Splitting a turret into subpart scenes").
@@ -88,19 +81,23 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
 
 ## Shape and structure
 
-- **Break up every large flat face**: a recess, a raised frame, panel lines or a decal. A blank face is the
-  commonest reason a block looks unfinished. Prefer decals for this.
-  A room's walls are the exception: big plain plates, detail along the joints
-  (`references/design-detailing/interiors.md`).
+- **Detail with restraint** [owner: "whoa that is way too complicated! you went about 2.5x overboard"]. The rules below
+  say how to detail, not how much. Where vanilla detail or triangle budgets matter, suggest comparing with Keen's nearest
+  block of the same kind and size; the user may not care to spend the tokens [owner]. On a yes, count its forms, bolts,
+  tones and triangles into the design doc and stay close.
+  - One main idea per face: a large plain face is fine once an edge, a step or a bolt ring frames it.
+  - The side players rarely see, and a block's small sizes, get less.
+  - Sell a big size with more repeats of one simple shape at its real size, not with more kinds of parts.
+- **Break up a large flat face that nothing frames**: a recess, a raised frame, panel lines or, best, a decal. A room's
+  walls are the exception: big plain plates, detail along the joints (`references/design-detailing/interiors.md`).
 - **Two or three tones, not one**: a paintable base, a darker trim material, and one small accent (a lit strip,
   a warning stripe, a lamp). Vanilla blocks do this with `Colorable` plus `Darker` plus a small accent material.
   On a mostly dark mechanical block, give the player a few paintable spots [owner]: flat plates framed by dark
   trim read best (a hub plate inside a race ring, gearbox lids, bolted corner plates), switched to
   `PaintedMetal_Colorable` so they take paint and skins.
 - **Small raised hatches and plates can be decals** [owner]: a pair of 3D coin hatches with handles cost 576
-  triangles; an `Atlas3_Darker` hatch decal (handle slot and screws) replaced them. A later pass turned thin
-  panels, pads and tabs into decals too (about 1,600 triangles), keeping the pieces that give real relief
-  (round flanges, a small handle, cooling fins) [owner]. Where a vent or hatch does need light recess relief,
+  triangles; an `Atlas3_Darker` hatch decal replaced them. Thin panels, pads and tabs too; keep the pieces that give real
+  relief (round flanges, a small handle, cooling fins) [owner]. Where a vent or hatch does need light recess relief,
   a small shallow pocket (about `10 mm` deep with lightly sloped walls) holding a fine vent decal inside reads
   far cleaner than heavy 3D bars or bulky boxes [owner]. Before stage 8 freeze, list every remaining non-silhouette
   3D detail `<= 2 cm` proud or recessed and ask the user which to flatten. When a part becomes a decal: delete the bolt decals
@@ -158,8 +155,7 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
 - **Bolts clamp something** [owner]: a ring, flange, lid, plate or lug that visibly overlaps the part it holds,
   not heads scattered on a plain face. Mostly decal heads, each at a random angle so they look individually
   tightened; few, low 3D bolts (`references/bpy-recipes/decals.md`, "Bolt decals").
-- **One fastener plan for the whole model** [owner: bolts of random size and spacing looked inconsistent, and one
-  part had a quarter of all the bolts]. Before placing any, measure the concept art (pixels to metres) and write
+- **One fastener plan for the whole model** [owner: bolts of random size and spacing looked inconsistent]. Before placing any, measure the concept art (pixels to metres) and write
   down: one head size (a second, smaller size only where a part is too narrow, such as a ring band), one inset
   from the seam or plate edge, one pitch, and which edges get bolts at all (usually what the art draws: plate
   corners and the edge that clamps, not every edge). Place every row from those numbers. Never ring every face
@@ -196,8 +192,7 @@ keep working. Put it in the design doc as a "fixed by the block it replaces" tab
   either side of anything in the way. Only signs, labels and the odd hazard mark go asymmetric.
 - **Labels** (`TextAtlas` letters and digits, badges, gauges): text direction is easy to get wrong on any
   face, so render every label once. On a downward face, read by someone
-  looking up from in front (front at Blender -Y): letter right = +X, letter up = -Y, face normal -Z [HARD, took
-  three renders to get right].
+  looking up from in front (front at Blender -Y): letter right = +X, letter up = -Y, face normal -Z [HARD].
 
 ## Checking and reviewing
 
