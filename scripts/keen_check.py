@@ -1357,7 +1357,10 @@ def main():
         if HERE not in sys.path:
             sys.path.insert(0, HERE)
         import shading_check  # noqa: E402
-        sh_faults = shading_check.scan(scenes=[S['name']])
+        shading = shading_check.survey(scenes=[S['name']])
+        sh_faults = shading.faults
+        for k, msg in sorted(shading.warnings.items()):
+            print('\nSHADING ACCEPTED  %s: %s' % (k, msg))
         if sh_faults:
             print('\nSHADING WARN (%d mesh(es) — fix before freeze/export):' % len(sh_faults))
             for k, msg in sorted(sh_faults.items()):

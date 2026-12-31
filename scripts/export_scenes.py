@@ -1,11 +1,14 @@
 """Export SEUT scenes from a background Blender: build the export mesh in memory, check it, export, read it back.
 
     blender -b <file>.blend --python export_scenes.py -- [scene ...] [--sbc none|update|new] [--mod <mod folder>] [--flush]
+            [--vanilla <baseline>.json ...]
 
 Run it in a fresh Blender for every export, never in bg_worker.py, and only once pipeline.md stages 10 and 11 are
 done and logged (no script can see that). It never saves the .blend, which keeps its faces as modelled.
 --flush lays the decals on sideways faces flat on the metal (decal_snap.py), for flat sides about 3 m or more from the
 origin; look at the DECALS OFF THE SURFACE lines first. It applies to every scene of the run.
+--vanilla names Keen's model that Main was built from (vanilla_baseline.py): faults its parts have as badly print as EXPORT
+WARN lines and no longer stop the run. Only the user can accept them: pass it on their word, and give them the lines.
 --mod exports into another mod folder, for this run only. An export folder in another checkout (git worktree) of the
 .blend's own repository prints an EXPORT WARNING line and is still written to. The run stops while another export writes
 to the same folder, and on linked materials that are missing. Steps:
@@ -44,7 +47,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-for _n in ("export_prep", "shading_check", "scene_checks", "mwm_vs_blend", "mwm_mesh", "mwm_dummies"):
+for _n in ("export_prep", "shading_check", "scene_checks", "vanilla_baseline", "mwm_vs_blend", "mwm_mesh", "mwm_dummies"):
     sys.modules.pop(_n, None)
 import decal_buried  # noqa: E402
 import export_prep  # noqa: E402
@@ -53,6 +56,7 @@ import mesh_faults  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
 import sbc_emissive  # noqa: E402
+import vanilla_baseline  # noqa: E402
 
 SEC_SUFFIX_RE = re.compile(r"_section(_?\d+)?\.\d+$")
 DUMMY_SUFFIX_RE = re.compile(r"^muzzle_[A-Za-z0-9_]+\.\d+$")
@@ -291,6 +295,7 @@ if __name__ == "__main__":
         i = args.index("--mod")
         mod = args[i + 1]
         del args[i:i + 2]
+    vanilla = vanilla_baseline.take_options(args)
     flush = "--flush" in args
     todo = main_scenes([a for a in args if a != "--flush"])
     if mod:
@@ -299,7 +304,9 @@ if __name__ == "__main__":
     export_target.warn_other_checkouts(bpy.data.filepath, folders)
     check_materials()
     locks = [export_target.lock(d) for d in folders]       # held until Blender exits
-    export_prep.prepare(flush=flush)
+    export_prep.prepare(flush=flush, vanilla=vanilla)
+    for part, text in export_prep.warnings().items():
+        print("EXPORT WARN %s: %s" % (part, text))
     problems = {k: v for k, v in export_prep.check().items() if v}
     if problems:
         raise RuntimeError("EXPORT STOPPED, nothing written: %s" % {k: dict(list(v.items())[:8]) for k, v in problems.items()})

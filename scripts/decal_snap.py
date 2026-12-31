@@ -12,8 +12,8 @@ decal was built with. A vertex where decal faces fold (a weld bead or a seam ove
 triangle broken also looks for a surface along each of its faces' normals, not just their average: on a convex
 edge those rays find different faces. Run it as the last step of a scripted build, in the pose that is exported,
 on the exported coordinates (a subpart's own origin, not the block's, when the part is a subpart scene). It returns,
-per object: triangles broken by rounding before, after, and triangles already under KEEP in the design itself
-(reported, not chased unless `lift=True`; a lifted fault counts in before and after too). It moves every decal in
+per object: triangles broken by rounding before, after, triangles already under KEEP in the design itself, and how
+far under KEEP the deepest of those lies, in metres (reported, not chased unless `lift=True`; a lifted fault counts in before and after too). It moves every decal in
 the collection, sound ones too, so to seat one decal by hand put the other objects' vertices back afterwards.
 
 GMIN in front means a whole grid step in front: 5.9 mm on a side 6 m out, where lines look like they float.
@@ -139,7 +139,7 @@ def lay_flush(rb, o, kind, W0, groups):
 
 
 def snap(col, passes=4, lift=False, flush=False):
-    """Snap every decal in col; returns {object: (broken by rounding before, after, design faults)}. With lift=True
+    """Snap every decal in col; returns {object: (broken by rounding before, after, design faults, deepest)}. With lift=True
     the design faults are chased too: they stand off further until rounding leaves them clear. With flush=True the
     decals of sideways faces end on the metal."""
     rb, tb, dec = surfaces(col); report = {}
@@ -147,7 +147,7 @@ def snap(col, passes=4, lift=False, flush=False):
         me = o.data; M = o.matrix_world; Mi = M.inverted_safe(); N = Mi.transposed().to_3x3()
         W0 = np.array([M @ v.co for v in me.vertices], np.float32).reshape(-1, 3)
         cn = [tuple(c.vector) for c in me.corner_normals]   # shading as built, restored after the move
-        design = {i for i, (v, g) in gaps(tb, o, kind, False).items() if g is not None and g < KEEP}
+        design = {i: KEEP - g for i, (v, g) in gaps(tb, o, kind, False).items() if g is not None and g < KEEP}
         skip = set() if lift else design
         was = sum(1 for i, (v, g) in gaps(rb, o, kind).items() if g is not None and g < KEEP and i not in skip)
         groups = {}
@@ -199,5 +199,5 @@ def snap(col, passes=4, lift=False, flush=False):
             for p in me.polygons:
                 p.use_smooth = True
             me.normals_split_custom_set(cn)
-        report[o.name] = (was, len(left), len(design))
+        report[o.name] = (was, len(left), len(design), max(design.values(), default=0.0))
     return report

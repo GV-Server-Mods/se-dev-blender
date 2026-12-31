@@ -26,20 +26,23 @@ needs only stages 1, 2 and 7 to 13.
    Each interaction point's mesh is built with the part that carries it, as its own object with its detector
    (`references/interaction-highlights/build-steps.md`, "Build steps", step 1).
 5. **Shading check.** Run `scripts/shading_check.py` (`--strict`). Done when it passes with zero faults across
-   `Main` (no flat-face tilt / soft fold > 3.5 degrees, no flat-shaded curved surfaces, every smooth mesh carrying
-   weighted/custom normals; `references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is
+   `Main` (no flat-face tilt / soft fold > 3.5 degrees, no flat-shaded or hard-faceted round shape, every smooth mesh
+   carrying weighted/custom normals; `references/bpy-recipes/bevels-shading.md`, "Shading check"), no `Bevel` modifier is
    silently clamped by `use_clamp_overlap`, and `scripts/keen_check.py` reports no WARN the user has not accepted
    (`references/keen-style.md`, "Checking a model"). Some fixes add or move geometry, so this comes before decals.
    **The user decides what a failed check may keep [owner].** Fix each fault and WARN, or list it for the user with
    what the fix changes in the look (a before and after of that part), and ask. Another model with the same fault
    (the part's source file, an older or unfinished block, a kitbashed vanilla part) is a fact for that question,
-   never a reason to keep the fault: the user called that "a dumbass excuse ... how about you ask me?" and "don't
-   assume anything on another block overrides the skill, ask me". Faults the model had before your task count the
+   never a reason to keep the fault by yourself: the user called that an "excuse ... how about you ask me?" and said
+   "don't assume anything on another block overrides the skill, ask me". Faults the model had before your task count the
    same: never keep a list of known findings to skip, in your own script or a wrapper round the export (eight
    shading faults rode through several exports of one turret that way; the user: "stop using was already there on
-   an old model, that doesn't mean it was made right"). A line that starts "NOTHING CHECKED" is a failure, not a pass:
-   the file has no mesh in a SEUT collection, or Blender started without SEUT (`--factory-startup`). Before calling a finding intended, read what the
-   check measures in its script, so the reason you give is the check's own.
+   an old model, that doesn't mean it was made right"). Once the user has named the vanilla model a part came from and
+   said its faults may stay, `--vanilla` lets through what is no worse than Keen's and stops the rest; give them its
+   WARN lines (`references/bpy-recipes/bevels-shading.md`, "Shading check"). A line that starts "NOTHING CHECKED" is a
+   failure, not a pass: the file has no mesh in a SEUT collection, or Blender started without SEUT
+   (`--factory-startup`). Before calling a finding intended, read what the check measures in its script, so the reason
+   you give is the check's own.
 6. **Triangle trim of the parts that will carry decals** (`references/bpy-recipes/shaped-parts.md`, "Triangle budget"). Decals are laid
    onto the surface, so cutting segments or bevel steps under them afterwards means laying them again. To find
    which heavy parts carry decals, count decal vertices within 6 mm of each part (`BVHTree.find_nearest`)

@@ -65,12 +65,33 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
   On `Main` and non-BS `LOD*` collections (evaluated with modifiers), it checks:
   1. **Missing custom normals**: any smooth mesh (> 6 faces) lacking `WeightedNormal` / custom split normals.
   2. **Flat-shaded curved surfaces**: `>= 4` connected flat faces meeting across shallow `4-34` degree turns (faceted
-     drums/cylinders on `Main` or hand-built far LODs).
+     drums/cylinders on `Main` or hand-built far LODs). Judged by the normals shown, not the smooth flag.
   3. **Flat-face tilt / soft folds (`Main`)**: flat faces over `0.01 m²` and at least `4 cm` wide (area over longest
-     edge; uniform smooth cylinder rings excluded) whose corner normals deviate over `3.5` degrees from the face normal.
+     edge) whose corner normals deviate over `3.5` degrees from the face normal, unless they shade a round shape (below).
      These limits are metres whatever the model's size, so a design scaled up can fail where its small twin passes:
      narrow its bevels under 4 cm, or crease them. Look at each face first; one of the kinds found that way was a real
      fault the small model hid.
+  4. **Hard facets on a round shape (`Main`)**: 3 or more hard folds in a row, up to 40 degrees each, turning the same way
+     between facets of like width.
+
+  **Round shapes stay smooth [owner: the flat facets "everywhere" looked "awful"].** Tires, cones, domes and slot ends pass
+  when smooth-shaded: the next facets turn on the same way by folds up to 40 degrees, none is a strip under a quarter of
+  the face's width (a bevel or cut), and each corner normal lies between those of the facets meeting there or, where the
+  round ends, leans out alike at both ends of the face's edges. So a tire skin of few, uneven triangles lit as the true
+  round passes. A long flat side may run into a fine curve (folds up to 16 degrees). Keen shades rounds so: on 18
+  vanilla models none had 3 hard folds in a row, and a slot end's last facet takes the flat side's normal, which keeps
+  the side flat [HARD, measured].
+  So clear a tilt on a round by smoothing the run and giving a flat neighbour its own normal; marking the folds sharp
+  fails check 4. Shapes meant to look faceted pass when they turn over 40 degrees a side (hexagon, octagon): the one
+  hard-edged band on those 18 is an octagon (`BulkyHydrogenTank`). Where the user asks for a finer faceted shape, set
+  `ob["faceted"] = "<their words>"` on that part: checks 2 and 4 then warn.
+
+  **Built from Keen's parts** [HARD, run on a stretched suspension arm]: Keen ships real smears too (a rail end 45 degrees
+  off). Ask the user which vanilla model to measure against and whether its faults may stay, then run
+  `scripts/vanilla_baseline.py` on its ModSDK FBX and pass the file as `--vanilla` to `shading_check.py` and
+  `export_scenes.py`. `Main` parts are matched by object name: a fault no worse than Keen's prints as WARN, for shading
+  and for decals the snap leaves; more places, a larger lean or a deeper decal still stops the export (past
+  2.5 mm the snap sees no decal: read the export's `DECALS UNDER A SURFACE`).
 
   Each scene is read with its own depsgraph, so parts in subpart scenes are checked with their modifiers. A check
   of your own does the same (`shading_check.scene_depsgraph(scene)`): the active scene's depsgraph returns other
@@ -149,10 +170,11 @@ Part of `references/bpy-recipes.md`, which lists the other parts.
     them and revert the file. A rounded edge shows as a thin line along the edge; a fault shows as a patch across a
     face. On a 12.5 m base, 217 corners up to 90 degrees off were all rounded rail edges or hidden behind other
     parts. A corner that changes no pixel in any view is not worth fixing.
-  - Kitbashed vanilla parts keep Keen's normals. On a vanilla mesh you extended, keep every corner whose normal is
-    more than 0.5 degrees off its face normal (Keen's shading) and recompute the flat ones; where a recomputed corner's
-    smooth fan reaches a kept corner, take the kept normal nearest the rule's, so new and vanilla faces join without
-    a shading seam (674 such seams on the block before this step).
+  - Kitbashed vanilla parts keep Keen's normals ("Built from Keen's parts" above gets them past the check). On a
+    vanilla mesh you extended, keep every corner whose normal is more than 0.5 degrees off its face normal (Keen's
+    shading) and recompute the flat ones; where a recomputed corner's smooth fan reaches a kept corner, take the kept
+    normal nearest the rule's, so new and vanilla faces join without a shading seam (674 such seams on the block
+    before this step).
 
   Then `use_smooth = True` on every face and `me.normals_split_custom_set()`, after the last Bevel or Weighted
   Normal modifier is applied (both replace custom normals, above). A rerun changes nothing. Afterwards seams over

@@ -1,5 +1,6 @@
 """export_prep: thin decals leave no degenerate face after the snap, large ones and folded seams come out clean, seams
 round a block's side 6 m out stand a storage step off, or lie on the metal with flush=True, a decal object with a modifier, a file with nothing to export and a material with all its UVs at one point are reported.
+A decal sunk no deeper than its vanilla part's only warns.
 
     blender -b --factory-startup --python tests/blender_export_prep.py
 
@@ -20,6 +21,7 @@ import fake_seut  # noqa: E402
 
 fake_seut.register()
 import export_prep  # noqa: E402
+from vanilla_baseline import VanillaModel  # noqa: E402
 
 GAP = 0.0015            # m, a decal's height over its surface
 CHAMFER = 0.025         # m
@@ -159,11 +161,35 @@ def collapsed_uvs(whole_material: bool) -> None:
         body.data.uv_layers.active.data[i].uv = (0.5, 0.5)
 
 
-def prepared() -> dict[str, dict]:
+def sunk_decal(depth: float) -> None:
+    """One decal triangle under a plate, less than the 2.5 mm the snap looks up."""
+    rng = random.Random(0)
+    main, spot = fake_seut.new_main(), Spot(rng, 1.0)
+    add_plate(main, spot, rng, 6, 0.0)
+    add_decals(main, [spot.place(x, y, -depth) for x, y in ((-0.1, -0.1), (0.1, -0.1), (-0.1, 0.1))], triangles(1))
+
+
+def prepared(vanilla: list[VanillaModel] | None = None) -> dict[str, dict]:
     """What check() reports once prepare() has run on the open scene."""
     bpy.context.view_layer.update()
-    export_prep.prepare(quiet)
+    export_prep.prepare(quiet, vanilla=vanilla)
     return export_prep.check()
+
+
+def baseline_failures() -> list[str]:
+    """A decal as deep as Keen's is let through as a warning; one 1 mm deeper, or with no baseline, is refused."""
+    failures: list[str] = []
+    sunk_decal(0.001)
+    if not prepared()[SNAP_FAULTS] or export_prep.warnings():
+        failures.append("a sunk decal without a baseline must be refused")
+    keen = [VanillaModel("Keen", export_prep.main_faults())]
+    sunk_decal(0.001)
+    if (found := prepared(keen)[SNAP_FAULTS]) or not any("no worse than Keen" in w for w in export_prep.warnings().values()):
+        failures.append("a decal as deep as Keen's must only warn: %s, warnings %s" % (found, export_prep.warnings()))
+    sunk_decal(0.002)
+    if not prepared(keen)[SNAP_FAULTS]:
+        failures.append("a decal deeper than Keen's must be refused")
+    return failures
 
 
 def main() -> int:
@@ -194,6 +220,7 @@ def main() -> int:
         collapsed_uvs(whole_material)
         if (found := export_prep.check()[export_prep.BAD_UV]) != wanted:
             failures.append("collapsed UVs, whole material %s: %s" % (whole_material, found))
+    failures += baseline_failures()
     for f in failures:
         print("FAIL", f)
     print("%d failure(s)" % len(failures))

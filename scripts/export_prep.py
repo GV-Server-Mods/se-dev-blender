@@ -13,6 +13,8 @@ mwm_vs_blend.py call it. Why each step [HARD, a turret's .mwm read back, 2026-12
 - decal snap (decal_snap.py) after both, on Main, every LOD and every build stage: they change decal geometry too, and
   a snap of Main alone left a LOD's weld beads to round into their surface;
 - degenerate faces again: the snap can put two corners of a thin decal triangle on one grid point.
+prepare(vanilla=vanilla_baseline.load([...])) lets through the Main shading and decal faults Keen's own parts have as
+badly; warnings() lists them for the user.
 check() also stops the export on a file with no exported mesh, and on a decal object with a modifier left, which the
 snap leaves out.
 """
@@ -23,19 +25,20 @@ import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-for _n in ("triangulate", "drop_degenerate", "shading_check", "scene_checks"):     # a worker may cache a stale copy or a project's own tool
+for _n in ("triangulate", "drop_degenerate", "curved_runs", "vanilla_baseline", "shading_check", "scene_checks"):     # a worker may cache a stale copy or a project's own tool
     sys.modules.pop(_n, None)
 import triangulate  # noqa: E402
 import drop_degenerate  # noqa: E402
 import shading_check  # noqa: E402
 import scene_checks  # noqa: E402
+from vanilla_baseline import Fault, VanillaModel, source_of  # noqa: E402
 
 BAD_UV = "UVs missing or all at one point (E032, E042, E044)"
 SNAP_PASSES = 8     # stands a decal up to about 4 mm off before a triangle counts as left
 
 _SNAP = {}
-_LAST_SHADING = None
-_LAST_MAIN_DECAL_FAULTS = None
+_LAST_SHADING: shading_check.Report | None = None
+_LAST_MAIN_DECALS: shading_check.Report | None = None
 
 
 def _snap_ns():
@@ -59,13 +62,23 @@ def decals_with_modifiers(ns):
             if o.type == "MESH" and o.modifiers and any(ns["tech"](m) in ns["DEC"] for m in o.data.materials)}
 
 
-def prepare(log=print, flush=False):
+def decal_faults(left: int, design: int, deepest: float) -> list[Fault]:
+    """What the snap left on one decal object."""
+    faults = []
+    if left:
+        faults.append(Fault("decal left", left, 0.0, f"left={left}"))
+    if design:
+        faults.append(Fault("decal design", design, deepest * 1000, f"design_faults={design}, deepest {deepest * 1000:.1f} mm"))
+    return faults
+
+
+def prepare(log=print, flush=False, vanilla: list[VanillaModel] | None = None):
     """Shading/geometry scan (before triangulation writes custom normals), then triangles, degenerates, decal snap. -> {step: summary}."""
-    global _LAST_SHADING, _LAST_MAIN_DECAL_FAULTS
+    global _LAST_SHADING, _LAST_MAIN_DECALS
     out = {}
-    _LAST_SHADING = shading_check.scan()
-    _LAST_MAIN_DECAL_FAULTS = {}
-    out["shading"] = "%d fault(s)" % len(_LAST_SHADING) if _LAST_SHADING else "0 faults"
+    _LAST_SHADING = shading_check.survey(vanilla=vanilla)
+    _LAST_MAIN_DECALS = shading_check.Report()
+    out["shading"] = "%d fault(s)" % len(_LAST_SHADING.faults) if _LAST_SHADING.faults else "0 faults"
     todo = [me for me in triangulate.exported_meshes() if any(p.loop_total > 3 for p in me.polygons)]
     n0 = n1 = 0
     for me in todo:
@@ -90,8 +103,11 @@ def prepare(log=print, flush=False):
         design = sum(v[2] for v in rep.values())
         if fixed or left or design:
             snapped[c.name] = (fixed, left, design)
-        if c.seut.col_type == "main" and (left or design):
-            _LAST_MAIN_DECAL_FAULTS[c.name] = f"left={left}, design_faults={design}"
+        for part, (_, part_left, part_design, deepest) in rep.items() if c.seut.col_type == "main" else ():
+            if faults := decal_faults(part_left, part_design, deepest):
+                sources = [source_of(part, fault, vanilla or []) for fault in faults]
+                _LAST_MAIN_DECALS.add(c.name, part, faults, [s and f"no worse than {s}" for s in sources])
+                _LAST_MAIN_DECALS.main_parts.setdefault(part, []).extend(faults)
     out["decals (fixed, left, design faults)"] = snapped
     out["degenerate after the snap"] = "%d meshes fixed" % _drop()     # a thin triangle's corners can share a grid point
     for k, v in out.items():
@@ -110,6 +126,21 @@ def one_point_uvs(me: bpy.types.Mesh) -> list[str]:
             for i, at in sorted(points.items()) if len(at) == 1]
 
 
+def main_faults() -> dict[str, list[Fault]]:
+    """-> {part: faults} of Main at the last prepare(), shading and decals together."""
+    parts: dict[str, list[Fault]] = {}
+    for report in (_LAST_SHADING, _LAST_MAIN_DECALS):
+        for part, faults in report.main_parts.items() if report else ():
+            parts.setdefault(part, []).extend(faults)
+    return parts
+
+
+def warnings() -> dict[str, str]:
+    """-> {collection/part: text}: faults the last prepare() let through, for the user to read."""
+    shading, decals = (report.warnings if report else {} for report in (_LAST_SHADING, _LAST_MAIN_DECALS))
+    return {key: "; ".join(d[key] for d in (shading, decals) if key in d) for key in sorted({*shading, *decals})}
+
+
 def check():
     """-> {check: findings} on the meshes as they are; run after prepare(). Empty findings everywhere: ready."""
     found = {"faces over 3 corners": {me.name: n for me in triangulate.exported_meshes()
@@ -126,9 +157,9 @@ def check():
     found["nothing to export"] = {"file": triangulate.nothing_to_check()} if triangulate.nothing_to_check() else {}
     found[BAD_UV] = bad_uv
     found["shading / normals / decals / z-fight (scripts/shading_check.py)"] = (
-        dict(_LAST_SHADING) if _LAST_SHADING is not None else shading_check.scan()
+        dict(_LAST_SHADING.faults) if _LAST_SHADING is not None else shading_check.scan()
     )
-    found["Main decal snap faults (left / design)"] = dict(_LAST_MAIN_DECAL_FAULTS or {})
+    found["Main decal snap faults (left / design)"] = dict(_LAST_MAIN_DECALS.faults) if _LAST_MAIN_DECALS else {}
     found["decals not snapped: apply the object's modifiers"] = decals_with_modifiers(_snap_ns())
     found.update(scene_checks.check_all())
     return found

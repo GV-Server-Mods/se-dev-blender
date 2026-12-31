@@ -1,32 +1,45 @@
 """Check shading, custom normals, clamped bevels, decal UV area, and coplanar z-fighting across Main and non-BS LODs.
 
-    blender -b <file>.blend --python shading_check.py [-- --strict]
+    blender -b <file>.blend --python shading_check.py [-- --strict] [--vanilla <baseline>.json] [scene ...]
 
-Runs five checks across Main and non-BS LOD collections, evaluated with modifiers:
+Runs six checks across Main and non-BS LOD collections, evaluated with modifiers:
 1. Missing custom normals: any smooth mesh (> 6 faces) lacking Weighted Normal / custom split normals.
 2. Flat-shaded curved surfaces: >= 4 connected flat faces meeting across shallow 4-34 deg turns (faceted drums/cylinders).
 3. Soft folds / tilted flat faces (Main): flat faces > 0.01 m^2 and >= 4 cm wide whose corner normals deviate > 3.5 deg
-   from the face normal (uniform smooth cylinder rings are excluded automatically).
-4. Clamped live Bevel modifiers (Main): live BEVEL with use_clamp_overlap=True whose base mesh has beveled edges
+   from the face normal. Smooth round shapes pass: a face whose neighbours turn on the same way by shallow folds, with
+   each corner normal between the normals of the facets that meet there (curved_runs.py).
+4. Hard facets on a round shape (Main): ROW or more hard shallow folds in a row, turning the same way.
+5. Clamped live Bevel modifiers (Main): live BEVEL with use_clamp_overlap=True whose base mesh has beveled edges
    shorter than half the requested bevel width (silent bevel collapse).
-5. Zero-area decal UVs (Main & LODs) and coplanar overlapping faces (Main z-fighting within 0.25 mm).
+6. Zero-area decal UVs (Main & LODs) and coplanar overlapping faces (Main z-fighting within 0.25 mm).
 
-export_prep.py calls scan() before triangulation so export_scenes.py stops when faults remain.
+Sizes are metres in the exported pose, object scale included. A part the user wants faceted carries the custom property
+`faceted` (ob["faceted"] = "<their words>"): checks 2 and 4 then print a WARN line. --vanilla: vanilla_baseline.py.
+
+export_prep.py calls survey() before triangulation so export_scenes.py stops when faults remain.
 Each scene is evaluated with its own depsgraph: the active scene's one leaves other scenes' modifiers unapplied.
 """
 from collections import defaultdict, deque
+from dataclasses import dataclass, field
 import math
 import os
 import sys
 from typing import Dict, List, Optional, Set, Tuple
 
 import bpy
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import curved_runs  # noqa: E402
 import triangulate  # noqa: E402
+from vanilla_baseline import Fault, VanillaModel, source_of, take_options  # noqa: E402
 
+ROW = 3             # hard folds in a row that read as facets; Keen's round parts have at most 2 (18 models measured)
+WIDE_AREA = 0.01    # m^2, a face big enough for a lean to show
+FACETED = "faceted"
+FLAT_CURVE, HARD_FACETS = "flat-shaded curve", "hard facets"
 DECAL_PREFIX = ("Atlas", "ButtonsAtlas", "Decals", "Paneling", "TextAtlas")
 DECAL_TECH = {"ALPHA_MASKED", "DECAL", "DECAL_NOPREMULT"}
 
@@ -56,27 +69,13 @@ def shading_collections():
         yield col, (col_type == "main")
 
 
-def _edge_adjacency(me) -> Tuple[Dict[int, List[Tuple[int, float, bool]]], Dict[int, float]]:
-    """Build per-polygon neighbor list (nbr_idx, dihedral_deg, is_sharp) and per-polygon max edge length."""
+def _edge_adjacency(me) -> Dict[int, List[Tuple[int, float, bool]]]:
+    """Build per-polygon neighbor list (nbr_idx, dihedral_deg, is_sharp)."""
     edge_polys: Dict[Tuple[int, int], List[int]] = defaultdict(list)
-    edge_sharp: Dict[Tuple[int, int], bool] = {}
-    for e in me.edges:
-        k = (e.vertices[0], e.vertices[1]) if e.vertices[0] < e.vertices[1] else (e.vertices[1], e.vertices[0])
-        edge_sharp[k] = bool(e.use_edge_sharp)
-    max_edge: Dict[int, float] = {}
-    verts = me.vertices
+    edge_sharp = {tuple(sorted(e.vertices)): bool(e.use_edge_sharp) for e in me.edges}
     for p in me.polygons:
-        vs = list(p.vertices)
-        longest = 0.0
-        n = len(vs)
-        for i in range(n):
-            a, b = vs[i], vs[(i + 1) % n]
-            k = (a, b) if a < b else (b, a)
-            edge_polys[k].append(p.index)
-            elen = (verts[a].co - verts[b].co).length
-            if elen > longest:
-                longest = elen
-        max_edge[p.index] = longest
+        for key in p.edge_keys:
+            edge_polys[key].append(p.index)
 
     adj: Dict[int, List[Tuple[int, float, bool]]] = defaultdict(list)
     polys = me.polygons
@@ -88,16 +87,26 @@ def _edge_adjacency(me) -> Tuple[Dict[int, List[Tuple[int, float, bool]]], Dict[
         sharp = edge_sharp.get(k, False)
         adj[i0].append((i1, ang, sharp))
         adj[i1].append((i0, ang, sharp))
-    return adj, max_edge
+    return adj
 
 
-def _curved_components(me, adj, want_smooth: bool, min_deg: float, max_deg: float, min_faces: int = 4) -> Set[int]:
+def _shown_smooth(me) -> List[bool]:
+    """Per polygon: marked smooth, or marked flat with custom normals that lean (some of Keen's models import so)."""
+    corners = np.empty(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", corners)
+    corners = corners.reshape(-1, 3)
+    lean = math.cos(math.radians(curved_runs.FLAT_DEG))
+    return [p.use_smooth or bool((corners[p.loop_start:p.loop_start + p.loop_total] @ np.array(p.normal)).min() < lean)
+            for p in me.polygons]
+
+
+def _curved_components(me, adj, smooth: List[bool], want_smooth: bool, min_deg: float, max_deg: float, min_faces: int = 4) -> Set[int]:
     """Return polygon indices belonging to >= min_faces connected curved strips matching want_smooth."""
     visited: Set[int] = set()
     curved: Set[int] = set()
     polys = me.polygons
     for p in polys:
-        if p.index in visited or bool(p.use_smooth) != want_smooth:
+        if p.index in visited or smooth[p.index] != want_smooth:
             continue
         comp: List[int] = []
         q = deque([p.index])
@@ -106,7 +115,7 @@ def _curved_components(me, adj, want_smooth: bool, min_deg: float, max_deg: floa
             cur = q.popleft()
             comp.append(cur)
             for nb, ang, sharp in adj.get(cur, ()):
-                if nb in visited or bool(polys[nb].use_smooth) != want_smooth:
+                if nb in visited or smooth[nb] != want_smooth:
                     continue
                 if want_smooth and sharp:
                     continue
@@ -118,48 +127,65 @@ def _curved_components(me, adj, want_smooth: bool, min_deg: float, max_deg: floa
     return curved
 
 
-def inspect_mesh(me, is_main: bool, tilt_deg: float = 3.5) -> List[str]:
-    """Inspect an evaluated mesh and return a list of shading fault descriptions (empty when clean)."""
+def _tilted_faces(me, surface: curved_runs.Surface, adj, smooth: List[bool],
+                  tilt_deg: float) -> Dict[int, float]:
+    """-> {face: lean in degrees}, for every wide flat face pulled over by something that is not its own round shape."""
+    # min_deg 0: a triangulated quad's two halves meet at 0 degrees; 2.0 cut curves into pairs and flagged every face.
+    smooth_curves = _curved_components(me, adj, smooth, want_smooth=True, min_deg=0.0, max_deg=34.0, min_faces=3)
+    leaning = np.maximum.reduceat(surface.loop_tilt, surface.start) > tilt_deg
+    wide = (surface.face_area > WIDE_AREA) & (surface.face_width > curved_runs.WIDE_M)
+    tilted: Dict[int, float] = {}
+    for face in np.nonzero(leaning & wide)[0].tolist():
+        corners = range(surface.start[face], surface.start[face] + surface.count[face])
+        worst = max(surface.loop_tilt[c] for c in corners)
+        smooth_folds = [ang for _, ang, sharp in adj.get(face, ()) if not sharp]
+        if face in smooth_curves and smooth_folds and worst <= max(smooth_folds) * 0.70 + 1.5:
+            continue
+        lean = [float(surface.loop_tilt[c]) for c in corners
+                if surface.loop_tilt[c] > tilt_deg and not surface.is_curved_corner(c)]
+        if lean:
+            tilted[face] = max(lean)
+    return tilted
+
+
+def inspect_faults(me, is_main: bool, tilt_deg: float = 3.5, matrix=None) -> List[Fault]:
+    """Inspect an evaluated mesh, placed by matrix, and return its shading faults (empty when clean)."""
     n_poly = len(me.polygons)
     if n_poly == 0:
         return []
-    faults: List[str] = []
-    has_smooth = any(p.use_smooth for p in me.polygons)
-    if has_smooth and n_poly > 6 and not me.has_custom_normals:
-        faults.append("missing custom/weighted normals (apply WeightedNormal FACE_AREA weight=100 keep_sharp)")
+    faults: List[Fault] = []
+    smooth = _shown_smooth(me)
+    if any(smooth) and n_poly > 6 and not me.has_custom_normals:
+        faults.append(Fault("missing normals", 1, 0.0, "missing custom/weighted normals (apply WeightedNormal FACE_AREA "
+                                                       "weight=100 keep_sharp)"))
 
-    adj, max_edge = _edge_adjacency(me)
-    flat_curves = _curved_components(me, adj, want_smooth=False, min_deg=4.0, max_deg=34.0, min_faces=4)
+    adj = _edge_adjacency(me)
+    flat_curves = _curved_components(me, adj, smooth, want_smooth=False, min_deg=4.0, max_deg=34.0, min_faces=4)
     if flat_curves:
-        faults.append("flat-shaded curved surface (%d faces)" % len(flat_curves))
-
+        faults.append(Fault(FLAT_CURVE, len(flat_curves), 0.0, "flat-shaded curved surface (%d faces)" % len(flat_curves)))
     if not is_main:
         return faults
 
-    # min_deg 0: a triangulated quad's two halves meet at 0 degrees; 2.0 cut curves into pairs and flagged every face.
-    smooth_curves = _curved_components(me, adj, want_smooth=True, min_deg=0.0, max_deg=34.0, min_faces=3)
-    cn = me.corner_normals
-    tilted: List[float] = []
-    for p in me.polygons:
-        if p.area <= 0.01:
-            continue
-        longest = max_edge.get(p.index, 0.0)
-        if longest <= 0.0 or (p.area / longest) <= 0.04:
-            continue
-        dev = max(math.degrees(cn[li].vector.angle(p.normal, 0.0)) for li in p.loop_indices)
-        if dev <= tilt_deg:
-            continue
-        if p.index in smooth_curves:
-            smooth_angs = [ang for _, ang, sh in adj.get(p.index, ()) if not sh]
-            if smooth_angs and dev <= max(smooth_angs) * 0.70 + 1.5:
-                continue
-        tilted.append(dev)
-    if tilted:
-        faults.append("flat-face tilt/soft fold (%d faces, max %.1f deg)" % (len(tilted), max(tilted)))
+    surface = curved_runs.Surface(me, matrix)
+    if tilted := _tilted_faces(me, surface, adj, smooth, tilt_deg):
+        patches = {int(surface.facet_of[face]) for face in tilted}      # a face cut in two is still one smear
+        worst = max(tilted.values())
+        faults.append(Fault("tilt", len(patches), worst,
+                            "flat-face tilt/soft fold (%d faces, max %.1f deg)" % (len(tilted), worst)))
+    folds = [len(row) - 1 for row in surface.hard_rows() if len(row) > ROW]
+    if folds and not flat_curves:
+        faults.append(Fault(HARD_FACETS, sum(folds), 0.0,
+                            "hard facets on a round shape (%d hard shallow folds, up to %d in a row, want smoothing)"
+                            % (sum(folds), max(folds))))
     return faults
 
 
-def check_decal_uv_area(me) -> Optional[str]:
+def inspect_mesh(me, is_main: bool, tilt_deg: float = 3.5, matrix=None) -> List[str]:
+    """inspect_faults() as descriptions."""
+    return [fault.text for fault in inspect_faults(me, is_main, tilt_deg, matrix)]
+
+
+def check_decal_uv_area(me) -> Optional[Fault]:
     """Flag decal polygons whose UVs collapse to a line (du < 1e-6 or dv < 1e-6 -> flipped normal map)."""
     uv_layer = me.uv_layers.active
     if uv_layer is None:
@@ -171,12 +197,12 @@ def check_decal_uv_area(me) -> Optional[str]:
         vs = [uvs[li].uv.y for li in p.loop_indices]
         if (max(us) - min(us)) < 1e-6 or (max(vs) - min(vs)) < 1e-6:
             bad += 1
-    return f"zero-area decal UV ({bad} faces; normal map flips)" if bad else None
+    return Fault("decal UV", bad, 0.0, f"zero-area decal UV ({bad} faces; normal map flips)") if bad else None
 
 
-def check_clamped_bevels(obj) -> List[str]:
+def check_clamped_bevels(obj) -> List[Fault]:
     """Flag live BEVEL modifiers with use_clamp_overlap where a base edge is far shorter than requested width."""
-    faults: List[str] = []
+    faults: List[Fault] = []
     me = obj.data
     if me is None or not me.edges:
         return faults
@@ -191,14 +217,13 @@ def check_clamped_bevels(obj) -> List[str]:
         verts = me.vertices
         shortest = min((verts[e.vertices[0]].co - verts[e.vertices[1]].co).length for e in me.edges)
         if shortest < req * 0.25:
-            faults.append(
-                f"clamped Bevel '{mod.name}' (width {req * 1000:.1f} mm vs {shortest * 1000:.2f} mm shortest edge)"
-            )
+            text = f"clamped Bevel '{mod.name}' (width {req * 1000:.1f} mm vs {shortest * 1000:.2f} mm shortest edge)"
+            faults.append(Fault("clamped bevel", 1, 0.0, text))
     return faults
 
 
-def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, str]:
-    """Scan Main non-decal meshes for exact duplicate or flush coplanar overlapping faces (within 0.25 mm)."""
+def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, Fault]:
+    """-> {part or pair of parts: fault}, for duplicate or flush overlapping faces of Main (within 0.25 mm)."""
     cell = 0.02
     buckets: Dict[Tuple[int, int, int], List[Tuple[str, object, object, float]]] = defaultdict(list)
     hits: Dict[str, int] = defaultdict(int)
@@ -225,12 +250,12 @@ def check_coplanar_zfight(col, dg, dist_tol: float = 0.00025) -> Dict[str, str]:
                                 if (c - oc).length > 0.001:
                                     continue
                                 if abs((c - oc).dot(n)) <= dist_tol and min(p.area, oarea) / max(p.area, oarea) > 0.8:
-                                    pair = f"{col.name}/{obj.name}" if obj.name == oname else f"{col.name}/{oname} <-> {obj.name}"
+                                    pair = obj.name if obj.name == oname else f"{oname} <-> {obj.name}"
                                     hits[pair] += 1
                 buckets[key].append((obj.name, c, n, p.area))
         finally:
             oe.to_mesh_clear()
-    return {k: f"coplanar duplicate/z-fight ({n} face pair(s))" for k, n in hits.items()}
+    return {k: Fault("z-fight", n, 0.0, f"coplanar duplicate/z-fight ({n} face pair(s))") for k, n in hits.items()}
 
 
 def scene_depsgraph(sc):
@@ -241,11 +266,46 @@ def scene_depsgraph(sc):
         return bpy.context.evaluated_depsgraph_get()
 
 
-def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
-    """Scan Main and non-BS LOD meshes (with modifiers evaluated); -> {collection/object: faults}."""
+@dataclass
+class Report:
+    """{collection/part: text}: faults stop the export, warnings are for the user to read."""
+    faults: Dict[str, str] = field(default_factory=dict)
+    warnings: Dict[str, str] = field(default_factory=dict)
+    main_parts: Dict[str, List[Fault]] = field(default_factory=dict)
+
+    def add(self, collection: str, part: str, faults: List[Fault], excuses: List[Optional[str]]) -> None:
+        for fault, excuse in zip(faults, excuses):
+            texts, text = (self.warnings, f"{fault.text} [{excuse}]") if excuse else (self.faults, fault.text)
+            key = f"{collection}/{part}"
+            texts[key] = f"{texts[key]}; {text}" if key in texts else text
+
+
+def _part_faults(obj, depsgraph, is_main: bool, tilt_deg: float) -> List[Fault]:
+    evaluated = obj.evaluated_get(depsgraph)
+    me = evaluated.to_mesh()
+    try:
+        if is_decal_mesh(obj):
+            uv_fault = check_decal_uv_area(me)
+            return [uv_fault] if uv_fault else []
+        faults = inspect_faults(me, is_main, tilt_deg, evaluated.matrix_world)
+        return faults + check_clamped_bevels(obj) if is_main else faults
+    finally:
+        evaluated.to_mesh_clear()
+
+
+def _excuse(fault: Fault, part: str, obj, vanilla: List[VanillaModel]) -> Optional[str]:
+    """Why the user lets this fault stay, or None."""
+    if obj is not None and obj.get(FACETED) and fault.kind in (FLAT_CURVE, HARD_FACETS):
+        return f"meant to be faceted: {obj[FACETED]}"
+    source = source_of(part, fault, vanilla)
+    return f"no worse than {source}" if source else None
+
+
+def survey(scenes=None, tilt_deg: float = 3.5, vanilla: Optional[List[VanillaModel]] = None) -> Report:
+    """Check Main and non-BS LOD meshes, with modifiers evaluated."""
     wanted = set(scenes) if scenes else None
     depsgraphs: Dict[str, object] = {}
-    findings: Dict[str, str] = {}
+    report = Report()
     for col, is_main in shading_collections():
         sc = col.seut.scene
         if wanted is not None and sc.name not in wanted:
@@ -253,37 +313,35 @@ def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
         if sc.name not in depsgraphs:
             depsgraphs[sc.name] = scene_depsgraph(sc)
         dg = depsgraphs[sc.name]
-        for obj in sorted(col.all_objects, key=lambda o: o.name):
-            if obj.type != "MESH" or obj.data is None or obj.data.library:
-                continue
-            oe = obj.evaluated_get(dg)
-            me = oe.to_mesh()
-            try:
-                if is_decal_mesh(obj):
-                    uv_err = check_decal_uv_area(me)
-                    faults = [uv_err] if uv_err else []
-                else:
-                    faults = inspect_mesh(me, is_main=is_main, tilt_deg=tilt_deg)
-                    if is_main:
-                        faults.extend(check_clamped_bevels(obj))
-            finally:
-                oe.to_mesh_clear()
-            if faults:
-                findings[f"{col.name}/{obj.name}"] = "; ".join(faults)
+        baseline = (vanilla or []) if is_main else []
+        meshes = [o for o in col.all_objects if o.type == "MESH" and o.data is not None and not o.data.library]
+        found = [(o.name, o, _part_faults(o, dg, is_main, tilt_deg)) for o in sorted(meshes, key=lambda o: o.name)]
         if is_main:
-            for k, msg in check_coplanar_zfight(col, dg).items():
-                findings[k] = f"{findings[k]}; {msg}" if k in findings else msg
-    return findings
+            found += [(pair, None, [fault]) for pair, fault in check_coplanar_zfight(col, dg).items()]
+        for part, obj, faults in found:
+            report.add(col.name, part, faults, [_excuse(fault, part, obj, baseline) for fault in faults])
+            if is_main and faults:
+                report.main_parts.setdefault(part, []).extend(faults)
+    return report
+
+
+def scan(scenes=None, tilt_deg: float = 3.5) -> Dict[str, str]:
+    """survey()'s faults alone: {collection/object: faults}."""
+    return survey(scenes, tilt_deg).faults
 
 
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    vanilla = take_options(argv)
     strict = "--strict" in argv
     scenes = [a for a in argv if not a.startswith("--")] or None
     if triangulate.nothing_to_check():
         print(triangulate.nothing_to_check())
         return 1
-    findings = scan(scenes=scenes)
+    report = survey(scenes=scenes, vanilla=vanilla)
+    findings = report.faults
+    for key, msg in sorted(report.warnings.items()):
+        print(f"SHADING WARN {key}: {msg}")
     if not findings:
         print("SHADING CHECK: PASS (0 faults across Main & LODs)")
         return 0
