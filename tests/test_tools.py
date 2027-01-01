@@ -6,7 +6,7 @@ import contextlib, io, json, os, re, struct, subprocess, sys, tempfile, textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tools')]
-import check_skill, export_target, find_decal, how, keen_check, mwm_mesh, mwm_rename, sbc_emissive  # noqa: E402
+import check_skill, export_target, find_decal, how, keen_check, mwm_mesh, mwm_rename, sbc_emissive, texture_stretch  # noqa: E402
 
 
 def write(root, rel, text):
@@ -359,6 +359,55 @@ class MwmFiles(unittest.TestCase):
                 with open(os.path.join(folder, name), 'wb') as f:
                     f.write(data)
             self.assertEqual(mwm_mesh.read(os.path.join(folder, 'Gun.mwm')), ([(1.0, 2.0, 3.0)], []))
+
+
+class TextureStretch(unittest.TestCase):
+    """A 1 m square of two triangles with a texture place for each corner."""
+    corners = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0)]
+    triangles = [(0, 1, 2), (0, 2, 3)]
+
+    def find(self, places, material='Rubber', technique='MESH'):
+        return texture_stretch.find(self.corners, places, [(material, technique, self.triangles)])
+
+    def square(self, across, up):
+        return [(0.0, 0.0), (across, 0.0), (across, up), (0.0, up)]
+
+    def test_an_even_texture_passes_however_it_is_turned(self):
+        for places in (self.square(0.4, 0.4), self.square(0.4, -0.4), [(0.0, 0.0), (0.3, 0.3), (0.0, 0.6), (-0.3, 0.3)]):
+            self.assertEqual(self.find(places), texture_stretch.Findings([], []))
+
+    def test_a_stretched_surface_is_one_line_and_no_smear(self):
+        found = self.find(self.square(0.2, 0.6))
+        self.assertEqual(found.smears, [])
+        self.assertAlmostEqual(found.stretches[0].ratio, 3.0)
+        self.assertAlmostEqual(found.stretches[0].area, 1.0)
+
+    def test_a_triangle_across_a_mirror_line_is_smeared(self):
+        smears = self.find([(0.0, 0.0), (0.4, 0.0), (0.4, 0.4), (0.4, 0.4)]).smears
+        self.assertEqual([(s.ratio, round(s.area, 6)) for s in smears], [(float('inf'), 0.5)])
+        self.assertAlmostEqual(smears[0].centre[2], 2 / 3)      # the game's y is Blender's z
+
+    def test_decals_lamps_and_plain_spots_are_left_out(self):
+        smeared = self.square(0.01, 0.9)
+        self.assertEqual(len(self.find(smeared).smears), 2)
+        for places, material, technique in ((smeared, 'Rubber', 'DECAL'), (smeared, 'EmissiveAtlas', 'MESH'),
+                                            (self.square(0.0, 0.001), 'Rubber', 'MESH')):
+            self.assertEqual(self.find(places, material, technique), texture_stretch.Findings([], []))
+
+    def test_report_reads_a_file_and_names_the_last_count(self):
+        s, i = MwmFiles.s, MwmFiles.i
+
+        def model(places):
+            part = bytes(4) + i(6) + struct.pack('<6i', 0, 1, 2, 0, 2, 3) + b'\x01' + s('Rubber') + i(0) + i(0) + s('MESH')
+            return mwm([('Vertices', i(4) + b''.join(struct.pack('<4e', *c, 1) for c in self.corners)),
+                        ('TexCoords0', i(4) + b''.join(struct.pack('<2e', *p) for p in places)), ('MeshParts', i(1) + part)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'Wheel.mwm')
+            with open(path, 'wb') as f:
+                f.write(model(self.square(0.2, 0.6)))
+            lines = texture_stretch.report([path], {path: model(self.square(0.4, 0.4))})
+        self.assertEqual(lines[0], 'STRETCHED TEXTURE: LOOK Wheel.mwm: 1, 0 in the last export')
+        self.assertIn('3.0 to 1 over 1.0 m2', lines[1])
 
 
 class DecalGapLimit(unittest.TestCase):

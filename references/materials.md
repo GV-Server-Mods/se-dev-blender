@@ -58,6 +58,15 @@ new textures. Many vanilla blocks share atlases and tiling materials, which is w
    Pick the scale by what the block is, then adjust by eye against a vanilla block of the same kind wearing the
    same skin and colour. Box-project each face (`uv = (a, b) * D + 0.5`, using the two axes across the face's
    dominant normal); overlapping islands are fine on a tiling material.
+   **Keep the texture even in both directions.** `scripts/texture_stretch.py` lists what went wrong on an exported
+   model. What avoids it:
+   - Count the repeats from the surface's metres, both ways. One repeat fitted between two edges stretches as soon as
+     the part is built in another size: a wheel's sidewall at 2.2 to 3.7 to 1 looked "very stretched" in game [owner];
+     Keen's own wheels measure 1.1 to 1.4 [HARD].
+   - Put a mesh edge along every line where the texture is mirrored. A triangle across it shrinks to a streak.
+   - Round a wheel or pipe, angles from `atan2` jump by a full turn at 180 degrees: add the turn back for the corners
+     past it, or one face runs the whole texture backwards.
+   - On a disc or sidewall, let the scale along the radius follow 1/radius, as the scale round it does.
    Vanilla armor does not use `PaintedMetal_Colorable` directly: `LargeBlockArmorBlock` builds each side from
    `Models\Cubes\Large\Armor\SquarePlate.mwm` (material `SquarePlate`, 4x2 pattern sheet, UV span 0.25 x 0.5
    per 2.5 m plate, 0.141 UV/m averaged) [HARD, SBC and SDK FBX]. Look up the model a vanilla block really

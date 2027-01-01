@@ -28,6 +28,7 @@ ready-made tools; each script's docstring gives its exact call.
 | Find decals an edit has covered: 2.5 to 20 mm under another surface, which the snap cannot see | `scripts/decal_buried.py`, background, on exported `.mwm` files; also run by `export_scenes.py` |
 | Find decals that float a whole storage step off the metal, as the snap leaves them far from the origin | the same `scripts/decal_buried.py` run, `DECALS OFF THE SURFACE` lines; `export_scenes.py --flush` lays those on flat sides |
 | Find faces the game shows as holes or flicker: parts wound inside out, slots you can see through, faces that partly share a plane | `scripts/mesh_faults.py`, background, on exported `.mwm` files, about 5 s each; also run by `export_scenes.py` |
+| Find a texture smeared across a face or stretched along a surface | `scripts/texture_stretch.py`, plain Python, on exported `.mwm` files, under 1 s each; also run by `export_scenes.py` |
 | Check or lay a one-sided seam strip's groove direction and keep strip 58's U off its scratches | `scripts/seam_grooves.py`, background (`-- --fix --save` on a copy) or live |
 | Lay a face's panel lines in one call: corners, pointed stems, the cut under them, draped over bevels | `scripts/panel_lines.py`, live or in a builder (`references/atlas-regions/line-network.md`) |
 | Find line ends that stop in open plate, short of a line, beside it, or on both sides of an outer corner | `scripts/line_ends.py`, background or live |

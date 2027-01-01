@@ -33,6 +33,8 @@ to the same folder, and on linked materials that are missing. Steps:
    whole storage step off the metal, with the last export's count beside them.
 7. mesh_faults.report() on the exported files: LOOK lines name faces seen from behind, slots you can see through and
    faces that partly share a plane, with the last export's counts beside them.
+8. texture_stretch.report() on the exported files: LOOK lines name faces with a smeared texture and materials stretched
+   more than 1.6 to 1, with the last export's counts beside them.
 The file must have been saved with a 3D viewport in its window (references/bpy-recipes/export.md, "From a background Blender").
 """
 import glob
@@ -56,6 +58,7 @@ import mesh_faults  # noqa: E402
 import mwm_dummies  # noqa: E402
 import mwm_vs_blend  # noqa: E402
 import sbc_emissive  # noqa: E402
+import texture_stretch  # noqa: E402
 import vanilla_baseline  # noqa: E402
 
 SEC_SUFFIX_RE = re.compile(r"_section(_?\d+)?\.\d+$")
@@ -327,3 +330,4 @@ if __name__ == "__main__":
     exported = [f for d in folders for f in sorted(glob.glob(os.path.join(d, "*.mwm")))]
     print("\n".join(decal_buried.report(exported, before)))
     print("\n".join(mesh_faults.report(exported, before)))
+    print("\n".join(texture_stretch.report(exported, before)))
